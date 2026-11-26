@@ -161,7 +161,9 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   checkout), `scripts/jobs/**` (the dispatcher's jobs) or the workflow
   changes: the runner pulls `/home/khe/homelab`
   with `git pull --ff-only` and deploys the stacks changed since
-  `.deploy/last-successful-sha`. A manual deploy after that push is a no-op.
+  `.deploy/last-successful-sha`, running a stack's `post-deploy.sh` after its
+  `up -d` when it has one (Alertmanager's reload). A manual deploy after that
+  push is a no-op.
   One is needed only for changes outside the paths filter or when CI is
   down, and then it is `gh workflow run deploy.yml` (inputs `mode`, `stack`,
   `force_recreate`, `dry_run`).

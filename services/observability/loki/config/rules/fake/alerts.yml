@@ -106,3 +106,34 @@ groups:
           severity: critical
         annotations:
           summary: "container {{ $labels.container_name }} emitted panic/fatal/OOM"
+
+  - name: meta
+    interval: 1m
+    rules:
+      # Always firing while logs come in and the ruler runs. Alertmanager
+      # sends it to healthchecks.io every 5 minutes; silence there pages the
+      # operator outside the homelab (docs/operational-notes.md#dead-mans-switch).
+      - alert: Watchdog
+        expr: |
+          sum(count_over_time({cluster="homelab"}[5m])) > 0
+        labels:
+          severity: none
+        annotations:
+          summary: "the log alert path is alive"
+
+      # Only the telegram receiver: a Watchdog ping lost in an internet blip
+      # must not fire it. 10 minutes, so a short outage's failed sends end
+      # before healthchecks.io's grace (docs/operational-notes.md#dead-mans-switch).
+      - alert: AlertDeliveryFailed
+        expr: |
+          sum by (container_name) (
+            count_over_time(
+              {container_name=~"alertmanager|uptime-kuma"}
+                |~ "msg=\"Notify for alerts failed\".* receiver=telegram |Cannot send notification to "
+              [10m]
+            )
+          ) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "an alert could not be delivered to Telegram"

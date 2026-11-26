@@ -60,6 +60,9 @@ deploy_stack() {
   docker compose -f "$compose" config -q
   docker compose -f "$compose" build --pull
   docker compose -f "$compose" up -d --build --pull missing --remove-orphans "$@"
+  if [ -x "$dir/post-deploy.sh" ]; then
+    "$dir/post-deploy.sh"
+  fi
   docker compose -f "$compose" ps
   echo "::endgroup::"
 }

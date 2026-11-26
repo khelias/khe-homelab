@@ -1,0 +1,50 @@
+# Alertmanager: fan-out for Loki ruler alerts. Committed; the secrets are
+# files in config/secrets/ (gitignored), written once on the VM
+# (docs/operational-notes.md#observability-loki--grafana--alloy--alertmanager).
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: telegram
+  group_by: ['alertname', 'container_name']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Dead-man's switch (docs/operational-notes.md#dead-mans-switch).
+    - matchers: ['alertname="Watchdog"']
+      receiver: watchdog
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 5m
+    # Resent every 5 minutes, so a dead bot keeps failing and keeps the
+    # alert firing, while a working one lets it resolve.
+    - matchers: ['alertname="AlertDeliveryFailed"']
+      receiver: telegram
+      group_interval: 1m
+      repeat_interval: 5m
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/config/secrets/telegram-bot-token
+        chat_id_file: /etc/alertmanager/config/secrets/telegram-chat-id
+        parse_mode: HTML
+        send_resolved: true
+        message: |
+          <b>{{ .Status | toUpper }}</b> {{ .CommonLabels.alertname }}
+          {{ range .Alerts }}
+          <b>Container:</b> {{ .Labels.container_name }}
+          <b>Severity:</b> {{ .Labels.severity }}
+          <b>Summary:</b> {{ .Annotations.summary }}
+          {{ end }}
+  - name: watchdog
+    webhook_configs:
+      - url_file: /etc/alertmanager/config/secrets/watchdog-url
+        send_resolved: false
+
+inhibit_rules:
+  # A Telegram path that drops alerts silences the Watchdog, so
+  # healthchecks.io pages through its own channels.
+  - source_matchers: ['alertname="AlertDeliveryFailed"']
+    target_matchers: ['alertname="Watchdog"']

@@ -32,7 +32,8 @@ Six layers, each catching what the others miss; how each works is in
 2. An autoheal sidecar restarts a container whose healthcheck turns unhealthy.
 3. Compose resource limits keep one runaway service from taking the VM.
 4. Uptime Kuma pushes a Telegram alert when a service goes down.
-5. External UptimeRobot alerts when the whole homelab is unreachable.
+5. UptimeRobot and healthchecks.io alert from outside when the homelab or
+   its alerting goes quiet.
 6. A Cloudflare Worker serves a static copy of khe.ee and games.khe.ee while
    the homelab is down.
 

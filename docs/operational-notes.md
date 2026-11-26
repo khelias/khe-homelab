@@ -822,12 +822,19 @@ the public one mounts the same directory read-only).
   removes that whole layer.
 - **First deploy.** Copy
   `services/observability/grafana/.env.example` → `.env` and pick a
-  Grafana admin password. Copy
-  `services/observability/alertmanager/config/alertmanager.yml.example`
-  → `alertmanager.yml`, paste the Telegram bot token + chat ID
-  (grab both from Uptime Kuma's web UI → Settings → Notifications;
-  the same bot is reused). The live `alertmanager.yml` is
-  `.gitignored`.
+  Grafana admin password. Alertmanager's `config/alertmanager.yml` is
+  committed and reads its secrets from files in `config/secrets/`
+  (gitignored): the Telegram bot token and chat ID (the bot Uptime Kuma
+  uses, from its Settings → Notifications) and the Watchdog's
+  healthchecks.io ping URL. The container runs as `nobody`, so the
+  operator writes them once with:
+  `ssh -t khe@docker-vm 'd=~/homelab/services/observability/alertmanager/config/secrets && mkdir -p "$d" && for f in telegram-bot-token telegram-chat-id watchdog-url; do read -rsp "$f: " v && echo && printf %s "$v" | sudo install -o 65534 -g 65534 -m 0400 /dev/stdin "$d/$f"; done'`.
+- **Alertmanager mounts its config directory**, not the file, against
+  the inode trap of `immich.config.json` (above), and reads the file only
+  at start or on a reload, which its `post-deploy.sh` posts after each
+  deploy of the stack (`deploy-stacks.sh` runs a stack's `post-deploy.sh`
+  when it has one). By hand:
+  `docker exec alertmanager wget -q -O /dev/null --post-data= http://localhost:9093/-/reload`.
 - **Loki storage.** Chunks + index live on the ZFS mirror at
   `/srv/data/loki`, not NVMe — log retention is 30 days and this
   is bulk data, not hot. First run will need the directory created:
@@ -850,7 +857,8 @@ the public one mounts the same directory read-only).
   `services/observability/loki/config/rules/fake/` — the `fake`
   subdir is Loki's default tenant ID when `auth_enabled: false`.
   Bind-mounted read-only; Loki polls every minute, fires via
-  Alertmanager v2 protocol.
+  Alertmanager v2 protocol. The `meta` group holds the dead-man's
+  switch's two rules ([below](#dead-mans-switch)).
 - **Log-content rules must exclude `container_name="loki"`.** Loki
   logs every executed query at info level *including the LogQL
   query string itself*. A rule like `... |~ "panic|fatal" ...`
@@ -937,6 +945,45 @@ the public one mounts the same directory read-only).
   or a decision to give it that socket.
 - **The LTS line** is held by a `renovate.json` rule; the next LTS is a
   reviewed bump.
+
+## Dead-man's switch
+
+Something outside the homelab notices when alerting itself stops: two
+checks at healthchecks.io (free plan, the operator's account), each
+paging through healthchecks.io's own e-mail and Telegram bot when it
+hears nothing.
+
+- **`homelab alerting`** (period 5 min, grace 20 min). The Loki rule
+  `Watchdog` fires while any log is ingested and the ruler runs;
+  Alertmanager's `watchdog` route sends it by webhook every 5 minutes.
+  Silence means docker-vm, the home internet, Alloy's shipping, Loki, its
+  ruler or Alertmanager is down. Worst case about 35 minutes to a page:
+  the 5-minute window, Alertmanager's last pings, then period and grace.
+- **`AlertDeliveryFailed` inhibits the Watchdog.** It fires on
+  Alertmanager's `Notify for alerts failed` for the `telegram` receiver
+  and on Kuma's `Cannot send notification to` over 10 minutes, so a
+  broken bot or chat also goes quiet at healthchecks.io. Its own route
+  resends it to Telegram every 5 minutes: a dead bot fails again and keeps
+  it firing, a working one lets it resolve. A home-internet outage of up
+  to about 8 minutes ends before the 20-minute grace, so it does not page;
+  a longer one does, rightly. Only the `telegram` receiver counts: a
+  Watchdog ping lost in an internet blip does not fire it. Nothing sends to
+  Telegram on a schedule, so a broken bot is noticed at the next alert or
+  Kuma state change, not before.
+- **`uptime kuma`** (period 1 min, grace 5 min). A Kuma HTTP monitor,
+  `Dead-man: healthchecks.io`, GETs this check's ping URL every 60 s, with
+  no notification of its own; silence means Kuma is down.
+- **The ping URLs are secrets:** anyone with one can keep a check green.
+  Kuma's lives in its database.
+- **Drills**, after a change to either path: stop `alertmanager` for 20
+  minutes (the first check pages, then recovers); `amtool
+  --alertmanager.url=http://localhost:9093 alert add
+  alertname=AlertDeliveryFailed severity=critical --end=<now+25m>` inside
+  the container (the Watchdog shows as inhibited and the check pages; the
+  fake alert's own Telegram message is expected);
+  stop `uptime-kuma` for 8 minutes (the second check pages).
+- The Grafana overview's Active alerts panel filters out `Watchdog`,
+  which always fires.
 
 ## Home Assistant
 
@@ -1174,9 +1221,10 @@ name ([cloudflare.md](../infrastructure/cloudflare.md)), every home name
 it watches. Monitors are added by hand in Kuma's UI under these exact names,
 which are fine to show on the public status page.
 
-Every monitor sends to the Telegram notification. `/metrics` does not show
-that, and Kuma runs a monitor whose database row has no owner while its UI
-lists it to nobody: the comparison below catches the second, not the first.
+Every monitor but `Dead-man: healthchecks.io` ([why](#dead-mans-switch)) sends
+to the Telegram notification. `/metrics` does not show that, and Kuma runs a
+monitor whose database row has no owner while its UI lists it to nobody: the
+comparison below catches the second, not the first.
 
 Most names are watched at the container behind them. `dash`, `vault`,
 `photos` and `stories` are Homepage, Vaultwarden, Immich and Unejänku request
@@ -1201,6 +1249,7 @@ table reaches the VM with the next deploy, and a docs-only push starts none:
 | AdGuard | http |
 | Alertmanager | http |
 | Alloy | http |
+| Dead-man: healthchecks.io | http |
 | Draft access gate | http |
 | Games | http |
 | Grafana | http |

@@ -75,6 +75,10 @@ Operational work is kept to a minimum by pushing everything into code and cron.
   the VM's update state to Uptime Kuma daily, which pages Telegram when a reboot is
   due or an update has waited 30 days, and on the host also when a ZFS pool, a
   disk's SMART verdict or the last scrub's age is bad.
+- **Dead-man's switch** — the Loki `Watchdog` (through Alertmanager) and Uptime
+  Kuma ping two healthchecks.io checks, which write by e-mail and their own
+  Telegram bot when the pings stop
+  ([notes](docs/operational-notes.md#dead-mans-switch)).
 - **Certificate renewal** — NPM auto-renews the wildcard cert via Cloudflare DNS API. No manual steps.
 - **Backups** — `scripts/backup.sh` dumps every Postgres DB, copies the Home
   Assistant, Vaultwarden and TREK databases and tars the service configs on a schedule; `scripts/offsite-backup.sh` then
@@ -106,10 +110,12 @@ Six layers, each catching what the others miss:
    DB is in `backup.sh`, so monitor + notification config survives a VM rebuild.
    The list of monitors is kept in git and the status timer compares Kuma with
    it ([`docs/operational-notes.md`](docs/operational-notes.md#uptime-kuma-monitors)).
-5. **Whole homelab down: external UptimeRobot.** Pings `khe.ee/healthz`
-   every 5 min from outside the home network, pushes to the UptimeRobot iOS
-   app. The only layer that can notify when the VM, Proxmox, or the home
-   internet itself is unreachable (when layers 1–4 can't reach any network).
+5. **Whole homelab or its alerting down: checks from outside.** UptimeRobot
+   pings `khe.ee/healthz` every 5 min from outside the home network and
+   pushes to its iOS app; healthchecks.io writes by e-mail and Telegram when
+   the alerting's heartbeats stop
+   ([dead-man's switch](docs/operational-notes.md#dead-mans-switch)). These
+   notify when the VM, Proxmox, the home internet or layer 4 itself is down.
 6. **Whole homelab down, static copy at the edge.** A Cloudflare Worker in
    front of `khe.ee` and `games.khe.ee` serves an hourly copy of the static
    sites when the homelab answers 5xx or not at all

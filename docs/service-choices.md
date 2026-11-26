@@ -56,6 +56,7 @@ comparable, the one that scores better on these wins.
 | Uptime monitoring     | Uptime Kuma           | High       | 2026-05-05    |
 | Logs and log alerts   | Loki + Alloy + Grafana| Medium     | 2026-10-01    |
 | Metrics and host alerts | Prometheus + node_exporter | High | 2026-11-29    |
+| Dead-man's switch     | healthchecks.io (hosted) | Medium  | 2026-11-27    |
 | Dashboard             | Homepage              | High       | 2026-05-05    |
 | Hypervisor            | Proxmox VE            | High       | 2026-05-05    |
 | Workspace agent       | agent-vm + Remote Control | Medium     | 2026-11-14    |
@@ -693,6 +694,28 @@ dashboard. Per-container numbers (cAdvisor) are missing for now
 **When we'd revisit:** the dashboard falls out of use and the alerts
 never fire, or Loki and Prometheus together cost more than one Victoria
 store.
+
+---
+
+## Dead-man's switch — healthchecks.io
+
+Every alert path in the homelab runs on docker-vm and ends in the one
+Telegram bot, so none of them can report its own death. healthchecks.io's
+hosted free plan (20 checks) waits for pings and pages through its own
+e-mail and Telegram bot when they stop
+([notes](operational-notes.md#dead-mans-switch)). It has to run outside the
+house, so the self-hosted edition is out.
+
+Realistic alternatives were UptimeRobot (already the outside-in HTTP
+check, but its heartbeat monitors are paid-plan only), Dead Man's Snitch,
+ilert or PagerDuty (the same at a price or with more set-up), and a
+Cloudflare Worker cron checking a timestamp (code to own for what a free
+service does). Constraint 7 holds: healthchecks.io is BSD-licensed open
+source, so the way out is running it on a small host off the homelab.
+
+**When we'd revisit:** the free plan loses Telegram, e-mail or the check
+count, its terms change, or a second outside host appears that could run
+the open-source edition.
 
 ---
 

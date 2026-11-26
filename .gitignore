@@ -18,9 +18,8 @@ services/core/adguard/config/AdGuardHome.yaml
 # VM these blocked deploy.yml's git pull --ff-only on 2026-05-13.
 services/core/adguard/config/AdGuardHome.yaml.bak*
 
-# Alertmanager live config — contains the Telegram bot token.
-# Baseline lives in alertmanager.yml.example; copy on first deploy.
-services/observability/alertmanager/config/alertmanager.yml
+# Alertmanager's secrets (Telegram token, chat id, the Watchdog's ping URL).
+services/observability/alertmanager/config/secrets/
 
 # Homepage auto-creates this sample file; we don't use Kubernetes.
 services/core/homepage/config/kubernetes.yaml
