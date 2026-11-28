@@ -53,5 +53,13 @@ printf 'token: ghp_%s\n' "$(printf 'A1b2C3d4E5%.0s' 1 2 3 4 | cut -c 1-36)" > "$
 expect "GitHub token is refused" 1 "$tmp/secret.md"
 printf '\xff\xfe not text\n' > "$tmp/binary.md"
 expect "non-UTF-8 digest is refused" 1 "$tmp/binary.md"
+run=https://github.com/khelias/khe-homelab/actions/runs/45902226187
+printf -- '- [Weekly Digest, 28 Nov](%s) failed\n' "$run" > "$tmp/run.md"
+expect "a run link passes" 0 "$tmp/run.md"
+# The ID code is built here, so no literal one sits in the repo.
+printf -- '- Pin bot failed: %s (ref %s%s)\n' "$run" 390010 10123 > "$tmp/run-id.md"
+expect "an ID code beside a run link is refused" 1 "$tmp/run-id.md"
+printf -- '- [Run %s](%s)\n' "${run##*/}" "$run" > "$tmp/run-bare.md"
+expect "a bare run number is refused" 1 "$tmp/run-bare.md"
 
 exit "$rc"

@@ -56,7 +56,9 @@ section). Sections, in this order, each left out when there is nothing in it:
   sentence on why. Leave the section out rather than guess.
 
 Rules for the text: refer to this repo's PRs and issues as `#<n>`; write
-other projects' issues as full URLs; never @-mention anyone. Do not copy
+other projects' issues as full URLs; never @-mention anyone. Link a run with
+its workflow's name and date as the link text, never its bare number: an
+11-digit number outside the run's URL reads as a personal ID code. Do not copy
 tokens, keys, LAN addresses, e-mail addresses or personal names from logs or
 pages into the digest; the post job refuses a digest that contains them, and
 then nothing is posted this week. Say plainly when you could not read
