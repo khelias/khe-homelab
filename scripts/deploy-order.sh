@@ -10,6 +10,7 @@ DEPLOY_ORDER=(
   "core/cloudflare-tunnel"
   "core/vaultwarden"
   "observability/loki"
+  "observability/prometheus"
   "core/uptime-kuma"
   "core/homepage"
   "core/autoheal"

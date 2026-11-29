@@ -61,6 +61,11 @@
       "allowedVersions": "!/^v4\\.0$/"
     },
     {
+      "description": "Prometheus stays on the 3.13 LTS line (supported to 2027-07-31); moving to the next LTS is a reviewed change.",
+      "matchPackageNames": ["prom/prometheus"],
+      "allowedVersions": "<3.14"
+    },
+    {
       "description": "Docker updates wait three days, so a bad release can be pulled upstream before the deploy recreates the stack. Renovate dates only Docker Hub images; an undated one (ghcr.io, lscr.io) goes ahead without the wait instead of being held for good.",
       "matchManagers": ["docker-compose", "dockerfile"],
       "minimumReleaseAge": "3 days",

@@ -612,15 +612,17 @@ the public one mounts the same directory read-only).
   (it would break user-authored inline JS); only `frame-ancestors 'none'`
   plus the origin-wide HSTS/nosniff/referrer/permissions headers are kept.
 
-## Observability (Loki + Grafana + Alloy + Alertmanager)
+## Observability (Loki + Prometheus + Grafana + Alloy + Alertmanager)
 
-- **Stack layout.** Four sub-stacks under `services/observability/`,
-  each with its own `docker-compose.yml`: `loki/`, `grafana/`,
-  `alloy/` (with a sibling `alloy-socket-proxy`), `alertmanager/`.
+- **Stack layout.** Five sub-stacks under `services/observability/`,
+  each with its own `docker-compose.yml`: `loki/`, `prometheus/` (with
+  node-exporter), `grafana/`, `alloy/` (with a sibling
+  `alloy-socket-proxy`), `alertmanager/`.
   Deploy order is `DEPLOY_ORDER` in `scripts/deploy-order.sh`, which
   `deploy.sh` and `deploy-stacks.sh` both source. loki owns the
   `observability` network, so it comes before every stack that joins it as
-  external: `core/uptime-kuma`, then alertmanager, grafana, alloy.
+  external: prometheus, `core/uptime-kuma`, then alertmanager, grafana,
+  alloy.
 - **Why Alloy, not OTel Collector contrib.** Grafana Alloy is an
   OpenTelemetry Collector distribution — 100% OTLP compatible — with
   native Docker discovery (`discovery.docker`) and a native Docker
@@ -675,14 +677,16 @@ the public one mounts the same directory read-only).
   HTTP 400 "timestamp too old" on every batch and silently drop
   all backlog. Anything inside the retention window is acceptable
   to ingest.
-- **Grafana datasources.** Loki + Alertmanager, both provisioned
+- **Grafana datasources.** Loki, Prometheus and Alertmanager, provisioned
   from `config/provisioning/datasources/` over the shared
   observability network. Alertmanager wires Grafana's
   `Alerting > Alert groups` page to the same Alertmanager the Loki
   ruler fires into, so alert review happens in Grafana rather than
   Alertmanager's bare UI.
-- **Grafana dashboards.** Two, both read-only via
+- **Grafana dashboards.** Three, all read-only via
   `config/provisioning/dashboards/files/`:
+  - `Homelab — Host` — the VM from Prometheus: CPU, memory, disk use
+    per filesystem, load, disk I/O and OOM kills.
   - `Homelab — Overview` — single-screen state: active alerts,
     log volume per container, top-5 ERROR/WARN/FAIL rate, top-10
     Loki ingestion rate stacked.
@@ -700,6 +704,40 @@ the public one mounts the same directory read-only).
 - **Telegram channel.** Reuses the existing Uptime Kuma bot for
   simplicity. If alert volume gets noisy, split into a second bot
   + chat to keep uptime pings and log alerts on different channels.
+
+## Prometheus
+
+- **What it scrapes.** Itself and `node-exporter`, every 60 s, on the
+  `observability` network; no published port. Retention is 15 days or
+  4 GB on the volume `prometheus_prometheus_data` on the VM's disk (its TSDB
+  does not support NFS), not backed up: losing it loses history only.
+- **node-exporter** reads the host's `/` read-only through
+  `--path.rootfs`, bound without the mounts under it, so the `/srv` NFS
+  shares (world-readable backups, the Vaultwarden database) stay out of its
+  reach and out of the disk alert; `homelab-status.sh` checks they are
+  mounted, and their fill shows in its `df`. Host network and PID namespace
+  are off, so its network figures are its own container's, and its mount
+  table also lists the files Docker binds in, which
+  `--collector.filesystem.mount-points-exclude` drops.
+- **A config change needs a recreate.** `config/` is mounted as a
+  directory and Prometheus has no reload API on, so after a change to
+  `prometheus.yml` or `alerts.yml` dispatch `deploy.yml` with
+  `stack=services/observability/prometheus` and `force_recreate`.
+- **Alerts** are in `prometheus/config/alerts.yml`, named `Metrics*` so
+  none clashes with the Loki ruler's: a filesystem over 85 % for 15 min,
+  memory over 90 % for 10 min, an OOM kill (`node_vmstat_oom_kill`), and
+  node-exporter unscraped for 5 min, without which the others go quiet. They
+  go to the same Alertmanager and Telegram route; the `node` job sets
+  `container_name: docker-vm`, the label the Telegram template prints.
+- **No cAdvisor yet.** Docker 29 on this VM uses the containerd image store
+  (`docker info` shows the `overlayfs` driver), and cAdvisor's docker
+  factory then needs the containerd socket, which is root on the VM, not a
+  read-only proxy; v0.53, the last without that client, cannot find the
+  layers and reports no containers (tried 2026-11-29). Per-container
+  numbers wait for cAdvisor PR #3910 (docker metadata without containerd)
+  or a decision to give it that socket.
+- **The LTS line** is held by a `renovate.json` rule; the next LTS is a
+  reviewed bump.
 
 ## Home Assistant
 

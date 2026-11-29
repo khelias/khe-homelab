@@ -128,6 +128,14 @@ the required `validate.yml` check:
   it, Grafana reads it, the ruler sends to Alertmanager, and Uptime Kuma
   probes it; Kuma's login is behind Access from
   outside.
+- **node-exporter** mounts the VM's `/` read-only without the mounts under
+  it, so the `/srv` NFS shares are not in it: the daily backups and the
+  Vaultwarden database there are world-readable today. It runs as `nobody`,
+  so it cannot enter `/home/khe` (mode 700, the checkout and its `.env`
+  files) or use the Docker socket. It serves only metrics. It and Prometheus sit only on the
+  `observability` network with no published port; Prometheus has no auth
+  and no admin or lifecycle API, so anything on that network can query it
+  and nothing more.
 - **Public Actions logs** get only aggregate output: `ops-status.yml` prints
   the snapshot's summary, and the snapshot itself goes to Loki.
 - **Homepage** (dash.khe.ee, internet-facing behind Access) reads Docker

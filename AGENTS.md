@@ -39,7 +39,7 @@ services/
   media/           Immich
   home/            Home Assistant (container only), Mosquitto, PAI (Paradox alarm)
   apps/            landing, games, pages, trips, stories
-  observability/   Loki, Grafana, Alloy, Alertmanager (one stack)
+  observability/   Loki, Prometheus, Grafana, Alloy, Alertmanager
 infrastructure/    Proxmox, network, Cloudflare, Tailscale docs; agent-vm.md and
                    agent-vm/ (units and settings template) for the workspace
                    agent's VM; edge-fallback/ holds the edge copy's Worker

@@ -1,0 +1,72 @@
+services:
+  # Prometheus: host metrics for Grafana and three alerts to the Loki
+  # ruler's Alertmanager (docs/operational-notes.md > Prometheus).
+  prometheus:
+    image: prom/prometheus:v3.13.5@sha256:aafa9d694e6a883c02db516d9f6e5b84e14195f49a2a6456a4cca815edda72b9
+    container_name: prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=4GB
+    environment:
+      - TZ=Europe/Tallinn
+    volumes:
+      # The directory, not the files: a checkout replaces a file's inode,
+      # which a single-file mount keeps pointing at the old one.
+      - ./config:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks:
+      - observability
+    # /-/healthy, not /-/ready: ready is 503 while the WAL replays.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.50'
+
+  # The host's / without what is mounted under it: the /srv NFS shares hold
+  # world-readable backups and the Vaultwarden database, which an exporter
+  # has no need to reach (SECURITY.md > Automated readers).
+  node-exporter:
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    container_name: node-exporter
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host
+      # Without the host's PID namespace it reads its own mount table, which
+      # also lists the files Docker binds into it (/etc/hosts and the like).
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|etc|tmp|var/lib/docker/.+|var/lib/containers/storage/.+)($|/)
+    volumes:
+      - type: bind
+        source: /
+        target: /host
+        read_only: true
+        bind:
+          recursive: disabled
+    networks:
+      - observability
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9100/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: '0.25'
+
+volumes:
+  prometheus_data:
+
+networks:
+  observability:
+    external: true

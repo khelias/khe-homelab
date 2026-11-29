@@ -54,6 +54,7 @@ comparable, the one that scores better on these wins.
 | Offsite backup        | restic → R2, bucket lock | High    | 2026-11-26    |
 | Uptime monitoring     | Uptime Kuma           | High       | 2026-05-05    |
 | Logs and log alerts   | Loki + Alloy + Grafana| Medium     | 2026-10-01    |
+| Metrics and host alerts | Prometheus + node_exporter | High | 2026-11-29    |
 | Dashboard             | Homepage              | High       | 2026-05-05    |
 | Hypervisor            | Proxmox VE            | High       | 2026-05-05    |
 | Workspace agent       | agent-vm + Remote Control | Medium     | 2026-11-14    |
@@ -603,7 +604,7 @@ records it after the fact. Realistic alternatives today are VictoriaLogs
 ELK/OpenSearch (a JVM search cluster, against constraint 1), and Dozzle
 (live tail only: no retention, alerts or query API). Alloy over Promtail
 and the OTel Collector is covered in
-[operational notes](operational-notes.md#observability-loki--grafana--alloy--alertmanager).
+[operational notes](operational-notes.md#observability-loki--prometheus--grafana--alloy--alertmanager).
 
 **Known cost:** five containers (Loki, Grafana, Alloy and its socket proxy,
 Alertmanager) for two alert rules, above the bar in constraint 1. What
@@ -612,9 +613,30 @@ channel: an agent queries Loki through Grafana read-only
 (`scripts/mcp-grafana.sh`), never through the Docker socket.
 
 **When we'd revisit:** the agent stops reading through Grafana and Grafana
-falls out of use; Loki needs per-release tuning; or Prometheus
-metrics arrive and a single store for logs and metrics (VictoriaMetrics +
-VictoriaLogs) becomes cheaper than adding Prometheus beside Loki.
+falls out of use; Loki needs per-release tuning; or a single store for
+logs and metrics (VictoriaMetrics + VictoriaLogs) becomes cheaper than
+Prometheus beside Loki, which runs since 2026-11-29.
+
+---
+
+## Metrics and host alerts — Prometheus + node_exporter
+
+Logs say what happened; metrics say how full and how busy. Prometheus
+scrapes node_exporter for the VM's CPU, memory and disks, Grafana shows
+them beside the logs, and three rules (disk, memory, OOM kill) page
+through the Alertmanager the Loki ruler uses. node_exporter is its own
+container rather than Alloy's built-in exporter, so Alloy keeps its
+logs-only job and its socket proxy. The estate roadmap had already
+chosen Prometheus; VictoriaMetrics (one binary, lighter) is the contender
+if logs and metrics move to one store (above).
+
+**Known cost:** two containers and a 4 GB volume for three alerts and a
+dashboard. Per-container numbers (cAdvisor) are missing for now
+([notes](operational-notes.md#prometheus)).
+
+**When we'd revisit:** the dashboard falls out of use and the alerts
+never fire, or Loki and Prometheus together cost more than one Victoria
+store.
 
 ---
 

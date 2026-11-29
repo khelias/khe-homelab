@@ -25,17 +25,20 @@ Direction and priorities for the homelab — what it should become, beyond curre
   - **`job` concurrency** unset — defaults are conservative against the 2-CPU
     cap, worth raising temporarily for bulk re-index runs.
   - **Metrics** — `IMMICH_TELEMETRY_INCLUDE` would expose job-queue and ML
-    latency on `:8081`, but Alloy only ships logs to Loki; no Prometheus in the
-    stack yet, so this is gated on adding one.
+    latency on `:8081`, which Prometheus could now scrape.
   - **Upload backup assumption** — `backup.sh` skips Immich uploads because
     they are mirrored to iCloud + Google Photos. That stops being true the
     moment a family account without such a mirror starts backing up.
-- **Host and container metrics** (Prometheus), then a Uptime Kuma monitor
-  for every address, with the list kept in git (estate roadmap 1.2 steps 2
-  and 3).
+- **A Uptime Kuma monitor for every address**, with the list kept in git
+  (estate roadmap 1.2 step 2).
+- **Backups readable only by `khe`** — `/srv/backups` and
+  `/srv/data/vaultwarden` are world-readable on the VM; a `umask 077` in
+  `backup.sh` and a one-time `chmod`.
+- **Per-container metrics** — cAdvisor, once it works without the containerd
+  socket ([notes](docs/operational-notes.md#prometheus)).
 - **Resource-limit tuning from metrics** — initial `deploy.resources.limits`
   now cover every long-running container. Tune the caps where Immich shows
-  real pressure, once the metrics above exist.
+  real pressure, once per-container metrics exist.
 
 ## Medium-term (when app phase starts)
 
@@ -112,8 +115,8 @@ The sections above come first.
     week from a Claude run on a GitHub-hosted runner
     ([estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md)).
     Next: count how many of its proposals the operator takes unchanged.
-  - *Waits for:* Prometheus metrics (estate roadmap), so diagnoses rest on
-    more than logs.
+  - *Waits for:* per-container metrics; host metrics are in Prometheus
+    since 2026-11-29.
   - *Risk and cost:* logs, changelogs and PR bodies are untrusted text an
     agent reads, so prompt injection is the main threat. Loki OSS has no
     per-stream access control, so the Vaultwarden, Home Assistant, Immich
