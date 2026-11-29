@@ -138,5 +138,6 @@ The order the setup scripts run in, from a fresh Proxmox install to running stac
 ./scripts/harden-docker-vm.sh         # 8. UFW firewall, fail2ban, SSH hardening
 ./scripts/setup-tailscale.sh          # 9. Install Tailscale as subnet router
 ./scripts/deploy.sh up                # 10. Start the stacks
-sudo ./scripts/setup-status-timer.sh  # 11. 5-min status snapshot into Loki
+./scripts/setup-matter-host.sh        # 11. Matter server's WebSocket rule, now that home-internal exists
+sudo ./scripts/setup-status-timer.sh  # 12. 5-min status snapshot into Loki
 ```

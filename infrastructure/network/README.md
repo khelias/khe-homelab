@@ -45,7 +45,17 @@ duplicated here.
 
 Homepage and Immich publish no host port either (`dash.khe.ee`,
 `photos.khe.ee` via NPM). Mosquitto and PAI have none and sit on the
-`home-internal` Docker network with Home Assistant, off `proxy`.
+`home-internal` Docker network with Home Assistant, off `proxy`. The Matter
+server is on the host network, its WebSocket on the `home-internal` gateway.
+
+## IPv6 and Thread
+- The LAN carries IPv6 unique local addresses (ULA) from the gateway's router
+  advertisements
+- The Google TV Streamer is the house's Thread border router; its router
+  advertisements give docker-vm a route to the Thread prefix, which the
+  Matter server uses to reach Thread devices
+- ufw on docker-vm admits unicast mDNS from the LAN's IPv6 prefixes for the
+  Matter server ([notes](../../docs/operational-notes.md#matter-server))
 
 ## Remote Access (Tailscale VPN)
 

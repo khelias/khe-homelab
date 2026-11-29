@@ -308,7 +308,10 @@ of docker-vm and the Proxmox host) and Home Assistant's 8123 (the
 NVR's event push and the HA scripts); Homepage and Immich publish none and
 open only through NPM and the tunnel. Mosquitto and PAI (the alarm bridge)
 are on `home-internal` only, shared with Home Assistant and not with
-cloudflared or the public sites. `dash`, `trips` and `stories` open without a
+cloudflared or the public sites. The Matter server runs on the host network,
+so ufw filters it: its unauthenticated WebSocket is open to `home-internal`
+alone, and only unicast mDNS from the LAN's IPv6 prefixes is let in for it
+([notes](docs/operational-notes.md#matter-server)). `dash`, `trips` and `stories` open without a
 login, and `status` without Access (Kuma keeps its own login), from the
 LAN and the tailnet, through AdGuard rewrites and NPM
 ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)).

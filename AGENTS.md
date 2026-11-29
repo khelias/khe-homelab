@@ -37,7 +37,8 @@ services/
   core/            NPM, AdGuard, Cloudflare Tunnel, Vaultwarden,
                    Uptime Kuma, Homepage, autoheal
   media/           Immich
-  home/            Home Assistant (container only), Mosquitto, PAI (Paradox alarm)
+  home/            Home Assistant (container only), Mosquitto, PAI (Paradox alarm),
+                   Matter server
   apps/            landing, games, pages, trips, stories
   observability/   Loki, Prometheus, Grafana, Alloy, Alertmanager
 infrastructure/    Proxmox, network, Cloudflare, Tailscale docs; agent-vm.md and
@@ -82,14 +83,17 @@ also runs `scripts/publish-static-test.sh`.
    and `/srv/data` is a soft NFS mount; khe-home-assistant's deploy writes
    its managed files there. State that lives in the checkout: Mosquitto's
    `./data`, and AdGuard's live `config/AdGuardHome.yaml` (gitignored, seeded
-   from the committed template, rule 6). `backup.sh` tars HA's config volume (plus a recorder dump) and
-   Mosquitto's `config/`, not its `data/`.
+   from the committed template, rule 6). `backup.sh` tars HA's config volume (plus a recorder dump), the Matter
+   server's volume and Mosquitto's `config/`, not its `data/`.
 5. **Ingress through the shared `proxy` network** for NPM; separate networks
    isolate databases. The `draft.khe.ee` editor, which runs without an app
    login, sits on `draft-tunnel`, shared only with `cloudflare-tunnel`; the
    tunnel stack owns that network because it deploys first. Mosquitto and
    PAI sit only on `home-internal` (owned by the Mosquitto stack, joined by
-   Home Assistant), not on the tunnel's `proxy`. Public traffic enters
+   Home Assistant), not on the tunnel's `proxy`. The Matter server is the one
+   container on the host network, which Matter's IPv6 and mDNS need; its
+   WebSocket listens on the `home-internal` gateway, for HA alone
+   ([notes](docs/operational-notes.md#matter-server)). Public traffic enters
    only through the Cloudflare Tunnel, never a forwarded port, and an app
    without a login of its own sits behind Cloudflare Access
    ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)).
@@ -174,8 +178,8 @@ also runs `scripts/publish-static-test.sh`.
 - **Automated writers**
   ([estate ADR-007](https://github.com/khelias/khe-architecture/blob/main/decisions/007-automated-writers.md)): Renovate
   automerges Docker patch, minor and digest updates except Home Assistant
-  minors, the critical-infrastructure group and autoheal (a monthly PR for
-  review), and Docker Hub updates wait three days first (`renovate.json`), the pin
+  minors, the Matter server, the critical-infrastructure group and autoheal
+  (a monthly PR for review), and Docker Hub updates wait three days first (`renovate.json`), the pin
   Apps automerge estate image pins (rule 3), every merge to `main` deploys,
   and scheduled jobs back up (the offsite prune is attended), verify a
   restore and clean the runner. `edge-fallback.yml` deploys the edge copy hourly when a served tree

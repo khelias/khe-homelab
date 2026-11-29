@@ -30,6 +30,11 @@
       "automerge": false
     },
     {
+      "description": "The Matter server holds the fabric's keys and may migrate them when it starts, and ghcr images get no release-age wait, so every update waits for review and is merged after a backup. Placed after the automerge rule so it overrides it.",
+      "matchPackageNames": ["ghcr.io/matter-js/matterjs-server"],
+      "automerge": false
+    },
+    {
       "description": "Critical infrastructure: never automerge, collect every update type into one PR. Placed after the automerge rule so it overrides it, which keeps the package list in exactly one place.",
       "matchManagers": ["docker-compose", "dockerfile"],
       "matchUpdateTypes": ["patch", "minor", "major", "digest"],

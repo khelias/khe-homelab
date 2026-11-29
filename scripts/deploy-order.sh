@@ -16,6 +16,7 @@ DEPLOY_ORDER=(
   "core/autoheal"
   "media/immich"
   "home/mosquitto"
+  "home/matter-server"
   "home/homeassistant"
   "home/pai"
   "apps/landing"

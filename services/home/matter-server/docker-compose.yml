@@ -1,0 +1,28 @@
+services:
+  matter-server:
+    image: ghcr.io/matter-js/matterjs-server:1.6.1@sha256:5591f9f65926ca4b13b34cfd9c9888cb9d9ee9f147fe0b04c8e025cbeeee0eb7
+    container_name: matter-server
+    restart: unless-stopped
+    # Matter needs the host's IPv6 and mDNS; bridge networking does not work.
+    network_mode: host
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      - TZ=Europe/Tallinn
+      # Unauthenticated WebSocket, on the home-internal gateway for HA alone:
+      # docs/operational-notes.md#matter-server.
+      - LISTEN_ADDRESS=172.24.0.1
+      - PRIMARY_INTERFACE=eth0
+      # V8's heap default ignores the cgroup limit; upstream asks for ~75% of it.
+      - NODE_OPTIONS=--max-old-space-size=384
+    volumes:
+      - matter_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+volumes:
+  matter_data:

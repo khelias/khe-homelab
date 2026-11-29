@@ -137,6 +137,7 @@ NAMED_VOLUMES=(
   "nginx-proxy-manager_npm_letsencrypt:npm-letsencrypt"
   "uptime-kuma_uptime_kuma_data:uptime-kuma-data"
   "adguard_adguard_work:adguard-work"
+  "matter-server_matter_data:matter-server-data"
 )
 
 for entry in "${NAMED_VOLUMES[@]}"; do

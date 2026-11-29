@@ -63,6 +63,7 @@ comparable, the one that scores better on these wins.
 | House automation      | Home Assistant (Container) | High  | 2026-09-13    |
 | MQTT broker           | Mosquitto (see House automation) | — | 2026-10-02 |
 | Alarm panel bridge    | PAI (see House automation) | —     | 2026-10-02    |
+| Matter controller     | Open Home Foundation Matter Server | High | 2026-11-29 |
 
 `Confidence` reflects how stable the choice is given current constraints —
 **High** = no realistic reason to migrate, **Medium** = working but a known
@@ -750,7 +751,8 @@ GitHub-native dependency-update bot. Dependabot is the realistic alternative
 but Renovate's grouping + scheduling + Docker-tag strategies are richer.
 It runs every weekend; each image's bump comes in its own PR, and patch,
 minor and digest bumps automerge, except the critical-infrastructure group
-(one PR, never automerged), Home Assistant minor releases and autoheal,
+(one PR, never automerged), Home Assistant minor releases, every Matter
+server update (it holds the fabric's keys) and autoheal,
 which has no version tag and comes once a month for review. Majors wait
 for review. A Docker Hub release waits three days before its PR. Configured in `renovate.json` at repo root.
 
@@ -764,8 +766,8 @@ the add-on store, but it wants to own the machine, which breaks the single-VM
 Docker model, the pinned-image + Renovate flow, `backup.sh` and the Kuma
 monitor. The official container keeps all of that; the price is no add-ons, so
 their equivalents run as ordinary containers in `services/home/` (Mosquitto
-today, with PAI bridging the Paradox alarm panel to it; Zigbee2MQTT planned,
-ESPHome not set up) and integrations come from HACS instead.
+today, with PAI bridging the Paradox alarm panel to it, and the Matter
+server; Zigbee2MQTT planned, ESPHome not set up) and integrations come from HACS instead.
 
 **Known cost:** HACS and `custom_components/` are hand-installed and
 deliberately untracked, so that layer is restored from the config backup, not
@@ -777,6 +779,27 @@ config volume is covered by the backup alone.
 
 **When we'd revisit:** we need something only the Supervisor provides, or a
 HACS integration we depend on starts requiring it.
+
+---
+
+## Matter controller — Open Home Foundation Matter Server
+
+HA's Matter integration needs a separate server, which HAOS ships as the
+Matter Server app; on Container it is the same project's image,
+`ghcr.io/matter-js/matterjs-server`. It is built on matter.js and replaced the
+Python Matter Server in 2026 as a drop-in with the same WebSocket API, so
+there is no real alternative to weigh. What mattered was the route in:
+the house's Thread border router is the Google TV Streamer, devices are
+commissioned in Apple or Google Home first and shared into HA (multi-admin),
+so no Thread radio of our own is needed.
+
+**Known cost:** the container needs the host network, the only one in the
+homelab, and its WebSocket has no authentication
+([notes](operational-notes.md#matter-server)). Upstream calls a standalone
+container unsupported for HA users.
+
+**When we'd revisit:** HA ships Matter inside Core, or a Thread device needs
+a border router of our own (an OTBR container with a radio).
 
 ---
 

@@ -13,7 +13,8 @@ services:
     volumes:
       - ha_config:/config
       - /etc/localtime:/etc/localtime:ro
-    # proxy stays the default gateway; home-internal is only for MQTT.
+    # proxy stays the default gateway; home-internal carries MQTT and the
+    # Matter server's WebSocket.
     networks:
       proxy:
         gw_priority: 1

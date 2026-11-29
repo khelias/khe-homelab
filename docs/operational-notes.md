@@ -743,7 +743,8 @@ the public one mounts the same directory read-only).
 
 Runs as HA **Container**, not HAOS, so there is no Supervisor and no add-ons.
 Add-on equivalents run as ordinary containers in the same group: today that
-is Mosquitto (with PAI as an MQTT client). Zigbee2MQTT is planned, ESPHome is
+is Mosquitto (with PAI as an MQTT client) and the
+[Matter server](#matter-server). Zigbee2MQTT is planned, ESPHome is
 not set up. See
 khe-meta's `house/home-assistant-plan.md` for the phased rollout.
 
@@ -797,6 +798,54 @@ quirks, the dashboard and the 3D house view) is in khe-home-assistant's
 [operational notes](https://github.com/khelias/khe-home-assistant/blob/main/docs/operational-notes.md).
 The HVAC integrations name the units and their LAN addresses, so they live in
 the private `khe-meta` repo under `house/house-hvac.md`.
+
+## Matter server
+
+`services/home/matter-server`, the Open Home Foundation Matter Server that HA's
+Matter integration talks to at `ws://<home-internal gateway>:5580/ws`.
+
+**Host network, and ufw applies.** Matter needs the host's IPv6 and mDNS, so
+the container runs with `network_mode: host`; that is not a published port,
+so ufw filters it. The controller opens every Matter session itself, from an
+ephemeral port, so device traffic gets in as replies to those flows; ufw adds
+only unicast mDNS replies (UDP 5353 on `eth0` from `fd00::/8` and `fe80::/10`),
+and multicast mDNS was already allowed by ufw's own rules. Opening all UDP from
+those prefixes, upstream's other option, would also expose host listeners such
+as rpcbind to the LAN. The rules and the timeouts below are in
+`scripts/setup-matter-host.sh`.
+
+**The WebSocket has no authentication.** It listens only on the
+`home-internal` gateway (`LISTEN_ADDRESS` in the compose file), and one ufw
+rule lets in that subnet alone, so only Mosquitto, PAI and HA reach it. Docker
+picked the subnet, and pinning it would recreate the network under MQTT and
+HA, so it stays unpinned: if `home-internal` is ever recreated (a full
+`deploy.sh down`, a rebuilt VM), the server cannot bind and HA loses Matter
+until the [runbook](runbook.md#the-vms-firewall-list) step is done.
+
+**Thread is reached through the Google TV Streamer**, the house's only Thread
+border router. systemd-networkd on `eth0` takes the route-information option
+from its router advertisements, so `ip -6 route` shows the Thread prefix via
+the Streamer's link-local address. Upstream asks for
+`net.ipv6.conf.all.forwarding=0`; it is 1 here for Tailscale's subnet route,
+and networkd installs the route anyway. After a reboot, check that the route
+is back.
+
+**conntrack timeouts.** A device's reports get in only while conntrack still
+holds the flow, so both `nf_conntrack_udp_timeout` values are 3700 s
+(`/etc/sysctl.d/99-matter.conf`, upstream's `os_requirements.md`), with
+`nf_conntrack` loaded at boot (`/etc/modules-load.d/matter.conf`), since the
+module loads after `systemd-sysctl` otherwise. After a reboot both should read
+3700 in `/proc/sys/net/netfilter/`. The Proxmox firewall is off for the VM, so
+no other kernel tracks these flows.
+
+**Devices join from Apple or Google Home.** In the other app, turn on pairing
+mode for the device and take the code; HA commissions it over the network
+(`matter/commission` with `network_only`), and the device stays in the other
+app too. The code printed on a device works only for its first system.
+
+**The volume holds the fabric's keys.** `matter-server_matter_data` is on local
+disk and in `backup.sh`; losing it means pairing every device again. Take a
+backup before merging an update of the image.
 
 ## Healthchecks
 

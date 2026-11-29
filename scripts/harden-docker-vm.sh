@@ -40,6 +40,8 @@ done
 sudo ufw --force enable
 echo "UFW enabled."
 
+"$(dirname "$0")/setup-matter-host.sh"
+
 # 2. Install and configure fail2ban
 echo "Setting up fail2ban..."
 sudo apt-get install -y fail2ban
