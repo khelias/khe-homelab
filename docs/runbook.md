@@ -373,8 +373,11 @@ The Matter server's ufw rules and conntrack timeouts are in
 `scripts/setup-matter-host.sh`, which `harden-docker-vm.sh` calls; on the
 running VM, `~/homelab/scripts/setup-matter-host.sh` applies them alone and
 is safe to run again. If `home-internal` is ever recreated with another
-subnet, run it again and set `LISTEN_ADDRESS` in
-`services/home/matter-server/docker-compose.yml` to the new gateway. To undo,
+subnet, read the new one with `docker network inspect home-internal --format
+'{{range .IPAM.Config}}{{.Subnet}} {{.Gateway}} {{end}}'`, set
+`LISTEN_ADDRESS` in `services/home/matter-server/docker-compose.yml` to the
+new gateway and push, run the script again, and `sudo ufw delete` the old
+`matter websocket` rule. To undo,
 `sudo ufw delete` each of its three rules (`sudo ufw status numbered` lists
 them) and remove `/etc/modules-load.d/matter.conf` and
 `/etc/sysctl.d/99-matter.conf`; the timeouts return to the kernel's at the
