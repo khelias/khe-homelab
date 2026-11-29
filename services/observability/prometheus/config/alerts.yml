@@ -33,11 +33,3 @@ groups:
           severity: critical
         annotations:
           summary: 'The kernel killed a process for memory; the Loki logs show which container'
-
-      - alert: MetricsTestFire
-        expr: vector(1)
-        labels:
-          severity: warning
-          container_name: docker-vm
-        annotations:
-          summary: 'Test alert from Prometheus, removed in the next commit'
