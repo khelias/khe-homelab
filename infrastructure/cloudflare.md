@@ -81,6 +81,13 @@ and Zone Workers Routes Edit on `khe.ee`, in khe-makett's repo secrets
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; its accepted risk is in
 [SECURITY.md](../SECURITY.md#automated-writers).
 
+khe-makett's `geo3d-tiles.yml` uploads the address preview's tiles to the R2
+bucket `taskukodu-geo3d` with an R2 S3 token, Object Read & Write on that
+bucket only, in the repo secrets `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY` beside the same `CLOUDFLARE_ACCOUNT_ID`. It has no
+rights over the [offsite bucket](offsite-backup.md#bucket-lock); its accepted
+risk is in [SECURITY.md](../SECURITY.md#automated-writers).
+
 ## Cloudflare Access
 
 Zero Trust → Access → Applications.

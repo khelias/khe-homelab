@@ -85,6 +85,17 @@ the required `validate.yml` check:
   redeploying the copy with `gh workflow run edge-fallback.yml`. The Worker refuses a Stripe key
   whose mode differs from its `STRIPE_MODE` (`test` here), so the preview
   cannot take real money.
+- **The makett preview tiles** (khe-makett `geo3d-tiles.yml`, a manual run
+  from `main` only) rebuild the address preview's LoD2 tiles from Maa- ja
+  Ruumiamet's open data and upload them to the R2 bucket `taskukodu-geo3d`.
+  Its R2 S3 token is Object Read & Write on that one bucket, so it gives no
+  rights over the offsite backup's bucket and the bucket lock's condition
+  above still holds; it runs on a GitHub-hosted runner. The run refuses a
+  set with under 95 % of the live buildings. Accepted risk, 2026-11-30, as
+  for the preview deploy's token: the token sits in plain repo secrets, and
+  a leaked one could overwrite the public tiles, so every preview shows
+  wrong houses until the next run; undone by revoking the token and running
+  the workflow again.
 - **The weekly digest** (`weekly-digest.yml`, Friday night) opens one issue
   labelled `agent-digest` and closes the previous one
   ([estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md)).
