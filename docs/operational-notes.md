@@ -469,8 +469,9 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   `web/immich.js`), its mock (`web/dev/serve.mjs`) and the map here to move
   together.
 - The key `khe-swipe` is created in the Immich UI with `album.read`,
-  `album.create`, `asset.read`, `asset.view`, `albumAsset.create` and
-  `albumAsset.delete`, and pasted once per browser.
+  `album.create`, `asset.read`, `asset.view`, `asset.download` (the original
+  a photo's HDR needs), `albumAsset.create` and `albumAsset.delete`, and
+  pasted once per browser.
 
 ## Immich Swipe (until the first period is written from swipe)
 
