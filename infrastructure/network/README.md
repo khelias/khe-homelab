@@ -41,7 +41,7 @@ duplicated here.
 | Proxmox             | 192.168.0.10:8006        |
 | Grafana             | 192.168.0.11:3030        |
 | Home Assistant      | 192.168.0.11:8123 (`home.khe.ee`) |
-| Immich Swipe        | `swipe.khe.ee` via NPM (no host port) |
+| swipe               | `swipe.khe.ee` via NPM (no host port; `immich-swipe` until retired) |
 
 Homepage and Immich publish no host port either (`dash.khe.ee`,
 `photos.khe.ee` via NPM). Mosquitto and PAI have none and sit on the

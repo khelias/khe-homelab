@@ -327,9 +327,17 @@ login, and `status` without Access (Kuma keeps its own login), from the
 LAN and the tailnet, through AdGuard rewrites and NPM
 ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)).
 `home.khe.ee` and `swipe.khe.ee` are LAN and Tailscale only (not on Cloudflare
-Tunnel); `immich-swipe` sits on `proxy` only (isolated from `immich-internal`),
-publishes no host port, holds no server-side secrets, and the browser authenticates
-to Immich with a scoped API key that omits `asset.delete`.
+Tunnel). `swipe` (khe-albums ADR-002) and `immich-swipe` sit on `proxy` only
+(isolated from `immich-internal`), publish no host port and hold no
+server-side secrets. On `swipe` the browser keeps a scoped Immich key
+(`khe-swipe`, no `asset.delete`, `asset.update` or `album.delete`) in a
+`Path=/api; Secure; SameSite=Strict` cookie that nginx turns into
+`x-api-key`; nginx passes only the method and path pairs the page uses,
+drops the client's query string, Cookie and other Immich credentials, and
+refuses a write without `X-Khe-Swipe: 1` and a JSON body type, which a form
+on a sibling `*.khe.ee` host cannot send. The key's
+`albumAsset.create`/`delete` still reach every album the operator owns, and
+a lost phone means deleting the key in Immich.
 Behind both routes, `stories.khe.ee/api/` asks for a paired phone of its own:
 a parent pairs it once with the family phrase, four random words, which is
 tried at most five times an hour per client address and twenty in all (a LAN

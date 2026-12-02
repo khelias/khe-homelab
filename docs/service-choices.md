@@ -311,9 +311,13 @@ today.
 
 ---
 
-## Photo triage UI - Immich Swipe
+## Photo triage UI - our own page (khe-albums), Immich Swipe before it
 
-Stateless `nginx:alpine` companion container in `services/media/immich/` (`ghcr.io/dev-nick421/immich-swipe`, LAN + Tailscale only at `swipe.khe.ee`) for fast human photo curation into Immich selection albums, which `khe-albums` then reads to write Apple Photos favourites.
+Since 2026-12-02 `swipe.khe.ee` is khe-albums' own triage page ([khe-albums ADR-002](https://github.com/khelias/khe-albums/blob/main/docs/decisions/002-own-triage-page-at-swipe-khe-ee.md), a private repo): static files its runner deploys, served by the `swipe` nginx beside Immich with a narrowed `/api/`. Right keeps into `valik: <period>`, left drops, undo takes a frame back out of the album, a video plays by itself and the frames of one ML moment sit side by side with the best marked. Immich Swipe below stays in the compose until the first period is written from the new page, then it is retired.
+
+Why not keep Immich Swipe: two taps per photo on a phone, undo that leaves a photo in the album, and no moment view. The new page has the same shape where it mattered (no server-side state or secrets, `proxy` only, LAN + Tailscale only) and adds an nginx allowlist of the calls it makes; the cost is a page of our own to keep up with Immich's API.
+
+The section below is the original choice (Immich Swipe, stateless `nginx:alpine` companion container `ghcr.io/dev-nick421/immich-swipe`) for fast human photo curation into Immich selection albums, which `khe-albums` then reads to write Apple Photos favourites.
 
 ### Alternatives considered
 
@@ -321,7 +325,7 @@ Stateless `nginx:alpine` companion container in `services/media/immich/` (`ghcr.
 |------|-------------------|----------------|
 | **Immich Swipe** | Stateless nginx frontend with built-in `/api/` reverse proxy (`IMMICH_URL`), no server-side secrets, desktop `0-9` album hotkeys and mobile picker | (selected) |
 | immich-cull | Fast desktop triage workflow | Heavier runtime surface and workflow oriented around deleting/culling rather than album curation without delete rights |
-| Custom web UI | Exact date-range filter and one-tap mobile album add | Building and maintaining another app when a pinned stateless frontend already covers triage |
+| Custom web UI | Exact date-range filter and one-tap mobile album add | Building and maintaining another app when a pinned stateless frontend already covers triage (chosen 2026-12-02, above) |
 
 ### Why Immich Swipe
 

@@ -36,7 +36,7 @@ repo. This repo keeps HA's container and ops layer.
 services/
   core/            NPM, AdGuard, Cloudflare Tunnel, Vaultwarden,
                    Uptime Kuma, Homepage, autoheal
-  media/           Immich
+  media/           Immich and the swipe triage page
   home/            Home Assistant (container only), Mosquitto, PAI (Paradox alarm),
                    Matter server
   apps/            landing, games, pages, trips, stories
@@ -162,9 +162,10 @@ also runs `scripts/publish-static-test.sh`.
   `force_recreate`, `dry_run`).
 - **`scripts/publish-static.sh` publishes static app builds** from this
   checkout on the runner: it renames a staged copy in entry by entry and keeps
-  the bind-mounted directory. It is written for khe-study, khe-trips and
-  khe-sites; until their workflow change lands, their deploys still empty the
-  directory and copy the build themselves. A change to it reaches the runner only with a pull, since it is
+  the bind-mounted directory. khe-albums' swipe page uses it; it is also
+  written for khe-study, khe-trips and khe-sites, whose deploys still empty
+  the directory and copy the build themselves until their workflow change
+  lands. A change to it reaches the runner only with a pull, since it is
   outside `deploy.yml`'s paths filter: dispatch `deploy.yml` with `dry_run`.
   khe-bunny-tales keeps its own swap: its staged tree hard-links the audio
   store, which a copy would duplicate.

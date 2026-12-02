@@ -139,6 +139,33 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Our own triage page at swipe.khe.ee (khe-albums ADR-002): the files
+  # khe-albums' deploy copies to /srv/data/swipe/app, and /api/ narrowed to
+  # the calls the page makes. That directory must exist before this starts.
+  swipe:
+    image: nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+    container_name: swipe
+    restart: unless-stopped
+    volumes:
+      - ./swipe.nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./swipe-headers.conf:/etc/nginx/swipe-headers.conf:ro
+      - /srv/data/swipe/app:/usr/share/nginx/html:ro
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:80/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.50'
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   immich_pgdata:
   immich_ml_cache:

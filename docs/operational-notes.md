@@ -201,6 +201,8 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
 - `/home/khe/actions-runner-home-assistant` - khe-home-assistant
 - `/home/khe/actions-runner-bunny-tales` - khe-bunny-tales (copies the
   stories app's builds into `/srv/data/stories/`; estate ADR-031)
+- `/home/khe/actions-runner-albums` - khe-albums (copies the swipe triage
+  page into `/srv/data/swipe/app` with `publish-static.sh`; khe-albums ADR-002)
 
 `backup.sh` saves the identity of every `actions-runner*` directory that has
 a `.runner` file.
@@ -448,7 +450,29 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   Routing the tunnel through NPM would not help - the cap is at the CF
   edge, before the origin. Large videos have to go via LAN or Tailscale.
 
-## Immich Swipe
+## swipe (khe-albums' triage page)
+
+- `swipe` in `services/media/immich/docker-compose.yml`: the pinned nginx
+  that stories uses, on `proxy` only, serving `/srv/data/swipe/app` (filled
+  by khe-albums' runner) at `swipe.khe.ee`, LAN and Tailscale only (AdGuard
+  rewrite, NPM host to `http://swipe:80`). The directory must exist before
+  the container starts, or Docker creates it root-owned.
+- `swipe.nginx.conf` allows only the Immich calls the page makes (a map on
+  method and decoded path), sends `$uri` without the client's query string
+  (a thumbnail gets back only `size`), turns the `khe_swipe_key` cookie into
+  `x-api-key`, clears Cookie, Authorization and Immich's token headers, and
+  refuses a write without `X-Khe-Swipe: 1` and `application/json`. The
+  access log has no query strings. Buffering is off, so a video's Range
+  requests pass through. Immich is a variable upstream resolved through
+  Docker's DNS, since an Immich upgrade recreates it.
+- An Immich API change to one of those calls needs the page (khe-albums
+  `web/immich.js`), its mock (`web/dev/serve.mjs`) and the map here to move
+  together.
+- The key `khe-swipe` is created in the Immich UI with `album.read`,
+  `album.create`, `asset.read`, `asset.view`, `albumAsset.create` and
+  `albumAsset.delete`, and pasted once per browser.
+
+## Immich Swipe (until the first period is written from swipe)
 
 - Companion container (`immich-swipe`) in `services/media/immich/docker-compose.yml`,
   served at `swipe.khe.ee` over LAN and Tailscale only (AdGuard rewrite + NPM

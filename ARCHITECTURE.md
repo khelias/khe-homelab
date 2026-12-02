@@ -20,7 +20,7 @@ Proxmox VE (192.168.0.10) is the hypervisor; the Docker VM (192.168.0.11) runs e
 | Stack | Services |
 |-------|----------|
 | Core | Nginx Proxy Manager, AdGuard Home and Cloudflare Tunnel (the ingress above), Homepage, Vaultwarden, Uptime Kuma, autoheal |
-| Media | Immich, immich-swipe |
+| Media | Immich, swipe, immich-swipe |
 | Apps | Landing Page, games hub, pages, trips, stories |
 | Observability | Loki, Prometheus, Grafana, Alloy, Alertmanager |
 | Home | Home Assistant, Mosquitto, PAI, Matter server |
@@ -36,7 +36,8 @@ Fast storage (NVMe, 2TB) holds the VM root + DB volumes; bulk storage (ZFS mirro
 | 🌐 | **Landing Page** | `khe.ee` | Public family landing page; shared trips under `/r/`, the trip atlas demo under `/trips/`, the published bedtime stories under `/stories/` |
 | 🏠 | **Homepage** | `dash.khe.ee` | Service dashboard with live widgets (CF Access protected) |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg" width="22" /> | **Immich** | `photos.khe.ee` | Photo library with ML tagging (Google Photos replacement) |
-| | **immich-swipe** | `swipe.khe.ee` (LAN + Tailscale) | Swipe-style photo triage frontend for Immich; not on the Cloudflare Tunnel |
+| | **swipe** | `swipe.khe.ee` (LAN + Tailscale) | khe-albums' phone triage page for Immich staging albums (khe-albums ADR-002); its runner deploys it to `/srv/data/swipe/app`, nginx passes `/api/` calls the page makes to Immich; not on the Cloudflare Tunnel |
+| | **immich-swipe** | none once NPM points `swipe.khe.ee` at `swipe` | The earlier triage frontend, kept until the first period is written from the new page, then retired |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/vaultwarden.svg" width="22" /> | **Vaultwarden** | `vault.khe.ee` | Password manager with Passkey support |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/uptime-kuma.svg" width="22" /> | **Uptime Kuma** | `status.khe.ee` | Service monitoring and alerts (CF Access protected) |
 | 🎮 | **games hub** | `games.khe.ee` | Launcher, khe-study (`/study/`) and khe-ai-adventure (`/adventure/`), auto-deployed from GitHub |
@@ -63,7 +64,7 @@ Operational work is kept to a minimum by pushing everything into code and cron.
 - **Renovate** — watches every pinned image tag except the estate's own and opens PRs for updates (digests + changelogs).
 - **GitHub Actions self-hosted runners** — repo-specific runners on the Docker VM deploy
   `khe-sites` (`khe.ee` and the games launcher), `khe-study`, `khe-trips` and
-  `khe-bunny-tales` (the stories app) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` into Home
+  `khe-bunny-tales` (the stories app) and `khe-albums` (the swipe triage page) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` into Home
   Assistant's config volume.
 - **Estate images**: `khe-ai-adventure` is built in GitHub-hosted CI and published to
   GHCR; this repo pins the digests and the app's CI moves them in an automerged pin PR,
