@@ -29,8 +29,6 @@ Direction and priorities for the homelab — what it should become, beyond curre
   - **Upload backup assumption** — `backup.sh` skips Immich uploads because
     they are mirrored to iCloud + Google Photos. That stops being true the
     moment a family account without such a mirror starts backing up.
-- **A Uptime Kuma monitor for every address**, with the list kept in git
-  (estate roadmap 1.2 step 2).
 - **Backups readable only by `khe`** — `/srv/backups` and
   `/srv/data/vaultwarden` are world-readable on the VM; a `umask 077` in
   `backup.sh` and a one-time `chmod`.
