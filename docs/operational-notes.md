@@ -987,6 +987,50 @@ backup before merging an update of the image.
   Useful right after touching backup.sh, the Immich Postgres image, or an
   Immich major version upgrade.
 
+## Uptime Kuma monitors
+
+Kuma keeps its monitors only in its database and has no API to create them,
+so this table is the list of what it should hold: a monitor for every public
+name ([cloudflare.md](../infrastructure/cloudflare.md)), every home name
+(AdGuard's rewrites), every push heartbeat and every service these notes say
+it watches. Monitors are added by hand in Kuma's UI under these exact names,
+which are fine to show on the public status page.
+
+Most names are watched at the container behind them. `dash`, `vault`,
+`photos` and `stories` are Homepage, Vaultwarden, Immich and Unejänku request
+service, and `khe.ee` is Landing. `draft`, `makett`, `status` and `www` are
+watched at the public address, for the redirect Cloudflare must answer there
+(for the first three, to the Access login).
+
+| Monitor | Type |
+|---|---|
+| AdGuard | http |
+| Alloy | http |
+| Draft access gate | http |
+| Games | http |
+| Home Assistant | http |
+| Homepage | http |
+| Immich | http |
+| Landing | http |
+| Loki | http |
+| Makett access gate | http |
+| Nginx Proxy Manager | http |
+| OS updates: Docker VM | push |
+| OS updates: Proxmox host | push |
+| Pages | http |
+| Prometheus | http |
+| Proxmox | http |
+| Status access gate | http |
+| Swipe | http |
+| Trips | http |
+| Unejänku request service | http |
+| Vaultwarden | http |
+| agent-vm: Claude login | push |
+| backup-local | push |
+| backup-offsite | push |
+| restore-verify | push |
+| www redirect | http |
+
 ## Backup heartbeats
 
 - `scripts/backup.sh` and `scripts/offsite-backup.sh` ping a configurable
