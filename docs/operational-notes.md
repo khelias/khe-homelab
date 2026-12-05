@@ -1031,6 +1031,7 @@ table reaches the VM with the next deploy, and a docs-only push starts none:
 | OS updates: Proxmox host | push |
 | Pages | http |
 | Prometheus | http |
+| Run C test row | http |
 | Proxmox | http |
 | Status access gate | http |
 | Swipe | http |
