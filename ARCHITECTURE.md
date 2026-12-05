@@ -98,10 +98,12 @@ Six layers, each catching what the others miss:
    and database workloads get larger caps than static web services. This
    keeps one bad process from consuming the whole VM.
 4. **Service down: Uptime Kuma + Telegram push.** Kuma watches the services
-   with HTTP/DNS monitors and takes push heartbeats from the backups and the OS
+   with HTTP monitors and takes push heartbeats from the backups and the OS
    update reports; all notify the same Telegram bot (`@khe_homelab_bot`).
    Alert lands on the owner's phone within ~90s. Kuma
    DB is in `backup.sh`, so monitor + notification config survives a VM rebuild.
+   The list of monitors is kept in git and the status timer compares Kuma with
+   it ([`docs/operational-notes.md`](docs/operational-notes.md#uptime-kuma-monitors)).
 5. **Whole homelab down: external UptimeRobot.** Pings `khe.ee/healthz`
    every 5 min from outside the home network, pushes to the UptimeRobot iOS
    app. The only layer that can notify when the VM, Proxmox, or the home

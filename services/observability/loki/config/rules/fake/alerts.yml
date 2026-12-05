@@ -39,6 +39,33 @@ groups:
         annotations:
           summary: "autoheal could not restart an unhealthy container"
 
+  - name: uptime-kuma
+    interval: 1m
+    rules:
+      # homelab-status.sh compares Kuma's monitors with the table in
+      # docs/operational-notes.md every 5 to 6 min. One run's line stays in the
+      # 8 min window for less than `for`, so only two runs in a row page: a run
+      # taken while Kuma is still starting its monitors does not.
+      - alert: KumaMonitorDifference
+        expr: |
+          sum(count_over_time({job="homelab-status"} |= "WARN  Kuma difference:" [8m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uptime Kuma's monitors differ from the list in git; see the homelab-status stream"
+
+      # Every finished comparison writes one of these lines, so their absence
+      # covers a comparison that failed, a run cut short and a stopped timer.
+      - alert: KumaCheckNotRunning
+        expr: |
+          absent_over_time({job="homelab-status"} |~ "OK    Kuma:|WARN  Kuma difference:" [30m])
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uptime Kuma's monitors have not been compared with git for 40 minutes"
+
   - name: containers
     interval: 1m
     rules:

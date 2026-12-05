@@ -30,6 +30,15 @@ MEM_WARN_PERCENT="${HOMELAB_MEM_WARN_PERCENT:-90}"
 # Written daily by scripts/os-status.sh on the Proxmox host and on this VM.
 STATUS_DIR="${HOMELAB_STATUS_DIR:-/srv/data/reports/khe/internal}"
 STATUS_MAX_AGE_HOURS="${HOMELAB_STATUS_MAX_AGE_HOURS:-48}"
+# An Uptime Kuma API key (Settings, API Keys), mode 600; it opens /metrics only.
+KUMA_KEY_FILE="${HOMELAB_KUMA_KEY_FILE:-/home/khe/.config/kuma/metrics-key}"
+KUMA_METRICS_URL=http://127.0.0.1:3001/metrics
+# When each push monitor in the table was last in /metrics, or first missed.
+# Kuma drops one when it or Kuma restarts, until its next push or missed beat,
+# and restore-verify pushes weekly: an absent one is only noted until this long
+# after that time.
+KUMA_SEEN_FILE="${HOMELAB_KUMA_SEEN_FILE:-/var/lib/khe-status/kuma-push-seen}"
+KUMA_PUSH_GRACE_DAYS=8
 
 # WAF custom rule 3 challenges CLI user agents, so an honest browser UA is
 # required or every edge probe comes back 403 and the diagnosis goes wrong.
@@ -172,13 +181,108 @@ os_updates_section() {
   echo
 }
 
+# "name<TAB>type" per row of the table under "## Uptime Kuma monitors".
+kuma_table() {
+  awk -F'|' '
+    /^## / { on = ($0 == "## Uptime Kuma monitors") }
+    on && NF >= 4 {
+      name = $2; type = $3
+      gsub(/^ +| +$/, "", name); gsub(/^ +| +$/, "", type)
+      if (type ~ /^[a-z][a-z0-9-]*$/) print name "\t" type
+    }'
+}
+
+# "id<TAB>name<TAB>type" per monitor in /metrics. Only these three labels are
+# read: the others hold monitor URLs and hostnames, LAN targets included.
+kuma_metrics() {
+  awk '
+    function label(key) {
+      if (!match($0, "[{,]" key "=\"[^\"]*\"")) return ""
+      return substr($0, RSTART + length(key) + 3, RLENGTH - length(key) - 4)
+    }
+    /^monitor_status[{]/ && label("monitor_name") != "" {
+      print label("monitor_id") "\t" label("monitor_name") "\t" label("monitor_type")
+    }'
+}
+
+# The new contents of KUMA_SEEN_FILE, "name<TAB>time" per push monitor of the
+# table: now when it is present or new to the file, else its old time.
+kuma_push_times() {
+  local want="$1" have="$2"
+  awk -F'\t' -v now="$(date +%s)" '
+    FILENAME == ARGV[1] { if ($2 ~ /^[0-9]+$/) last[$1] = $2; next }
+    FILENAME == ARGV[2] { present[$0] = 1; next }
+    $2 == "push" { print $1 "\t" ((present[$0] || !($1 in last)) ? now : last[$1]) }
+  ' <(cat "$KUMA_SEEN_FILE" 2>/dev/null) <(printf '%s\n' "$have") <(printf '%s\n' "$want")
+}
+
+# Kuma keeps its monitors only in its database, so the table in the notes is
+# the list of what it should hold. The Loki rules match the "OK    Kuma:" and
+# "WARN  Kuma difference:" lines.
+kuma_compare() {
+  local -x LC_ALL=C
+  local notes="${SCRIPT_DIR}/../docs/operational-notes.md"
+  local want have times since name type rows unseen=0 before="$warnings"
+
+  want="$(kuma_table 2>/dev/null < "$notes" | sort -u)"
+  if [ -z "$want" ]; then
+    warn "Kuma: not compared (no monitor table in ${notes##*/})"
+    return
+  fi
+  if [ ! -r "$KUMA_KEY_FILE" ]; then
+    warn "Kuma: not compared (API key file not readable)"
+    return
+  fi
+  # The key goes from its file to curl on stdin, never into an argument. Two
+  # monitors with one name and type stay two lines, by their ids.
+  have="$(sed -n '1{s/[[:space:]]*$//;s/.*/user = ":&"/p;}' "$KUMA_KEY_FILE" \
+    | curl -q -sS -f --max-time 10 -K - "$KUMA_METRICS_URL" 2>/dev/null \
+    | kuma_metrics | sort -u | cut -f2,3 | sort)"
+  if [ -z "$have" ]; then
+    warn "Kuma: not compared (/metrics gave no monitor)"
+    return
+  fi
+
+  times="$(kuma_push_times "$want" "$have")"
+  if ! { printf '%s\n' "$times" > "${KUMA_SEEN_FILE}.tmp" \
+      && mv "${KUMA_SEEN_FILE}.tmp" "$KUMA_SEEN_FILE"; } 2>/dev/null; then
+    warn "Kuma: cannot write ${KUMA_SEEN_FILE##*/}"
+  fi
+
+  while IFS=$'\t' read -r name type; do
+    if [ "$type" = push ]; then
+      since="$(printf '%s\n' "$times" | awk -F'\t' -v n="$name" '$1 == n { print $2 }')"
+      if [ $(( $(date +%s) - since )) -lt $(( KUMA_PUSH_GRACE_DAYS * 86400 )) ]; then
+        printf '  INFO  Kuma: push monitor %s is not in /metrics yet\n' "$name"
+        unseen=$((unseen + 1))
+        continue
+      fi
+    fi
+    warn "Kuma difference: missing in Kuma: ${name} (${type})"
+  done < <(comm -23 <(printf '%s\n' "$want") <(printf '%s\n' "$have"))
+
+  while IFS=$'\t' read -r name type; do
+    warn "Kuma difference: not in the table: ${name} (${type})"
+  done < <(comm -13 <(printf '%s\n' "$want") <(printf '%s\n' "$have"))
+
+  if [ "$warnings" -eq "$before" ]; then
+    rows="$(printf '%s\n' "$want" | wc -l | tr -d ' ')"
+    ok "Kuma: $((rows - unseen)) of ${rows} monitors in the table seen, none differs"
+  fi
+}
+
+kuma_section() {
+  echo "Uptime Kuma monitors"
+  kuma_compare
+  echo
+}
+
 echo "run $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-if [ "${HOMELAB_STATUS_ONLY:-}" = osupdates ]; then
-  os_updates_section
-  summary
-  exit 0
-fi
+case "${HOMELAB_STATUS_ONLY:-}" in
+  osupdates) os_updates_section; summary; exit 0 ;;
+  kuma)      kuma_section; summary; exit 0 ;;
+esac
 
 group Host
 printf 'uptime:   %s\n' "$(uptime -p 2>/dev/null || echo unknown)"
@@ -359,6 +463,8 @@ else
   [ "$n_orphans" -eq 0 ] && ok "every compose project has a compose file in the checkout"
 fi
 echo
+
+kuma_section
 
 echo "Cloudflare tunnel checks"
 tunnel_state="$(docker ps --filter "name=^${TUNNEL_CONTAINER}$" --format '{{.State}}' 2>/dev/null)"

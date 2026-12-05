@@ -1002,6 +1002,18 @@ service, and `khe.ee` is Landing. `draft`, `makett`, `status` and `www` are
 watched at the public address, for the redirect Cloudflare must answer there
 (for the first three, to the Access login).
 
+`scripts/homelab-status.sh` compares the table with Kuma's `/metrics` every 5
+min, by name and type, and writes each difference to the `homelab-status`
+stream as `WARN  Kuma difference:`. The Loki rules page when two runs in a row
+see a difference (`KumaMonitorDifference`) or when no comparison has finished
+for 40 min (`KumaCheckNotRunning`). It reads a Kuma API key (Settings, API
+Keys) from `/home/khe/.config/kuma/metrics-key`, mode 600. A paused monitor
+counts as missing. A push monitor is back in `/metrics` after it or Kuma
+restarts only with its next push or missed beat, so an absent one is only
+noted until 8 days after it was last there, or first missed. An edit to the
+table reaches the VM with the next deploy, and a docs-only push starts none:
+`gh workflow run deploy.yml`.
+
 | Monitor | Type |
 |---|---|
 | AdGuard | http |

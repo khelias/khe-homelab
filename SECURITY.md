@@ -146,6 +146,12 @@ the required `validate.yml` check:
 
 ## Automated readers
 
+- **The Uptime Kuma check** in `homelab-status.sh` reads Kuma's `/metrics` on
+  the VM's own port 3001 with an API key in `/home/khe/.config/kuma/metrics-key`
+  (mode 600, never in git or in a command line). Kuma accepts the key for
+  `/metrics` only. The metrics carry every monitor's URL and hostname; the
+  check reads names and types alone into the status log
+  ([notes](docs/operational-notes.md#uptime-kuma-monitors)).
 - **The agent's log reader** is mcp-grafana on the operator's laptop and on
   agent-vm, run read-only by `scripts/mcp-grafana.sh` with a Grafana service
   account token of role Viewer in `~/.config/khe/grafana-token` (mode 600,
