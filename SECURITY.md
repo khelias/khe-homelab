@@ -123,10 +123,26 @@ the required `validate.yml` check:
   clamped to 45-55 °C from the day-ahead electricity price forecast, skipping
   when the tank is off, in `performance` boost or in its weekly 60 °C
   anti-legionella cycle (`temperature >= 60`). Turning the toggle off, or
-  losing the price sensor for 15 minutes while on, restores 55 °C. Space
-  heating and ventilation stay read-only. Undone by turning off
+  losing the price sensor for 15 minutes while on, restores 55 °C.
+  Ventilation stays read-only. Undone by turning off
   `input_boolean.boileri_hinnajuhtimine` in Home Assistant (which restores
   55 °C immediately) or reverting `heating_price.yaml`.
+- **Home Assistant heating price control** (same file) is opt-in behind
+  `input_boolean.kutte_hinnajuhtimine` (off by default). While it and the
+  floor heating are on, it writes only the Daikin Altherma's heating curve
+  shift over the LAN WebSocket: the household's own shift
+  (`input_number.kutte_baasnihe`) plus a price step from the day-ahead
+  forecast, the step clamped to the size the household sets (1 to 3 K) and
+  the sum to the unit's -10 to 10. Within a calendar day it reduces at most
+  4 hours in a row, then not for 2, and at most 8 hours in all; below -10 °C
+  outdoors it reduces by at most 1 K. It never switches the heating on or
+  off. Turning the toggle off, or losing the recommendation for 15 minutes
+  while on, puts the household's shift back, repeating the write for up to
+  30 min until the unit reports it. With the toggle off
+  it writes only that shift, when it is changed. Undone by turning off
+  `input_boolean.kutte_hinnajuhtimine` (which puts the shift back at once) or
+  reverting `heating_price.yaml`, after which the unit keeps the last written
+  shift until it is set by hand.
 
 ## Automated readers
 
