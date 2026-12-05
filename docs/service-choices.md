@@ -704,16 +704,46 @@ unattended worker on the VM was reviewed and dropped there. Sessions here
 also control Home Assistant, each write behind a tap, inside Claude Code's
 strict Bash sandbox (ADR-027).
 
-**Why ssh asks and pushes do not (2026-11-14):** the key on agent-vm is root
-on docker-vm, and the VM reads content others wrote (logs, PRs, release
-notes), so every `ssh`, `scp` and `sftp` waits for the operator's tap
-(`ask` rules, which beat allows and hold in auto mode) and the commit gate
-refuses a push that could run a command or whose options it cannot read.
-Sessions start in auto mode, which the operator chose so that only those
-taps reach the phone. Pushes stay unprompted, but only as `git push ...`: a `git -C <dir> push`
+**Why the agent reaches docker-vm as `agent` (2026-12-05):** the agent's
+key used to be `khe`'s, which has sudo and the docker group, so a session
+talked into misusing it had root on the host every service runs on. Now
+both machines' agents reach docker-vm as `agent`: no password, no groups,
+and keys whose `authorized_keys` lines are `restrict`, a `from=` list and a
+forced command, with an sshd Match block that forces the same command and
+allows no TTY or forwarding. The forced command is
+[`scripts/agent-ops.sh`](../scripts/agent-ops.sh), a bash dispatcher with a
+fixed list of verbs (`docker-vm-agent help`): no `eval` and no shell on the
+string; it splits the command on spaces with globbing off, matches the verb
+and every argument against a pattern, logs the call, and re-runs itself as
+root through one sudoers entry that checks argv again. Files that `khe` or
+the checkout's code can write are read as `khe`. Two verbs change
+something, both chosen by the operator: `restart` of a container that
+exists and belongs to a compose project, and `audio-put`, which adds a
+story audio file only if its bytes hash to its name and it is new. Every
+other change is git and a deploy, a pre-written workflow or the operator's
+`ssh -t khe@docker-vm`. The installed copy changes only when the operator
+runs [`setup-agent-user.sh`](../scripts/setup-agent-user.sh), which shows its
+diff; a session can push a verb but not install it, the same pattern as the
+K2 server. The client, `docker-vm-agent`, refuses any argument that starts
+with a dash and puts `--` before the host, so no ssh option rides along,
+which a permission rule on `ssh` could not stop; verbs take `key=value`
+arguments for that reason. On agent-vm it is root-owned and runs without a
+tap, because the list on docker-vm is the boundary; `ssh`, `scp` and `sftp`
+still ask there (`ask` rules, which beat allows and hold in auto mode). On
+the laptop the operator's own key is in the agent's reach, so the same rule
+is a convention backed by deny rules in the workspace's settings. Not a
+Docker socket proxy: a new container that covers only Docker reads. Not
+`ask` on `khe`'s key alone: a tap on a compound command string is not a
+review, and the key stayed root. The deploy route stays as it was: a push to
+`main` deploys with the docker group, in git and in the Actions log.
+
+**Why pushes do not ask (2026-11-14):** the commit gate refuses a push that
+could run a command or whose options it cannot read. Sessions start in auto
+mode, which the operator chose so that only real decisions reach the phone.
+Pushes stay unprompted, but only as `git push ...`: a `git -C <dir> push`
 allow would let any global option ride along (`--exec-path`, `-c`). GitHub's
 branch rules, the gate and the missing `workflow` scope bound them. Loki
-through mcp-grafana stays the prompt-free way to read the VM. The settings
+through mcp-grafana stays the first way to read the VM. The settings
 template owns the permission rules, so a rerun of `setup-agent-vm.sh` drops
 a rule the template no longer has, and an "always allow" given in a session
 does not survive it. Reversible by one edit; ADR-023 stands.
@@ -730,7 +760,7 @@ no skills), a laptop that stays awake.
 
 **When we'd revisit:** Projects reaches the account (then its threads run
 locally or not at all), Remote Control is dropped, a session starts without
-the operator's confirmation, the ssh prompts get in the way of real work, or
+the operator's confirmation, a diagnosis keeps needing a verb the list lacks, or
 an unattended job has to reach the homelab (ADR-027's revisit trigger).
 
 ---

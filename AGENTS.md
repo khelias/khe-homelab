@@ -145,7 +145,7 @@ also runs `scripts/publish-static-test.sh`.
   (in its database) and AdGuard's (in its live `AdGuardHome.yaml`).
 - **Sessions on agent-vm** ([infrastructure/agent-vm.md](infrastructure/agent-vm.md))
   are the interactive agent: it works in `~/khe` and reaches docker-vm by
-  `ssh khe@docker-vm`, with the same limits as everywhere (estate ADR-023).
+  `docker-vm-agent`, with the same limits as everywhere (estate ADR-023).
 - On the VM: `./scripts/deploy.sh status|pull|up|down`, `./scripts/backup.sh`
   (Postgres dumps, config snapshots, HA's config volume and recorder, the
   Vaultwarden DB copy). Per service:
@@ -219,13 +219,21 @@ also runs `scripts/publish-static-test.sh`.
   prints only the summary. Loki has no per-stream access control, so
   Vaultwarden, Home Assistant, Immich and trips logs are reachable too: query
   only what the task needs, and never quote personal data or tokens from them.
-- **ssh where the session allows it** (estate ADR-023): `ssh khe@docker-vm
-  "..."` for read-only diagnosis that Loki does not show and for the
-  procedures written in the [runbook](docs/runbook.md). A change to the host
-  still goes through git and a deploy, never an edit on the VM; fetching a
-  secret and any runbook step that deletes data (volumes, `/srv/data/`
-  directories) stay the operator's. Where the session refuses ssh, hand the
-  command over as `ssh -t khe@docker-vm "..."`.
+- **`docker-vm-agent <verb>` for what Loki does not show** (estate
+  ADR-023), on the laptop and on agent-vm: user `agent` on docker-vm has no
+  sudo and no docker group, and its key runs only `scripts/agent-ops.sh`,
+  installed root-owned by `scripts/setup-agent-user.sh`
+  ([SECURITY.md](SECURITY.md#the-workspace-agent-agent-vm)).
+  `docker-vm-agent help` lists the verbs; the list is copied nowhere. Loki
+  through mcp-grafana comes first, and Prometheus and Alertmanager are read
+  through Grafana too. A new verb is an edit to `agent-ops.sh` and its test,
+  a push, then the operator's `ssh -t khe@docker-vm "cd ~/homelab && git
+  pull --ff-only && sudo scripts/setup-agent-user.sh"`, which shows the
+  dispatcher's diff before installing it. A change to the host still goes
+  through git and a deploy, never an edit on the VM; anything that needs
+  root or the docker group beyond the verbs (the runbook's procedures,
+  fetching a secret, deleting data) is a handover `ssh -t khe@docker-vm
+  "..."` for the operator.
 - **Fork PRs can reach the runner**, since every deploy and operation runs
   there: approve a fork run as the workspace `AGENTS.md` says
   ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)

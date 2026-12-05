@@ -2,6 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(git push:*)",
+      "Bash(/usr/local/bin/docker-vm-agent:*)",
       "Bash(orca-slicer:*)",
       "Bash(openscad:*)",
       "Bash(python3 -I /home/khe/khe/repos/khe-meta/house/k2-printer/k2_slice.py:*)",
@@ -33,6 +34,7 @@
     "excludedCommands": [
       "ssh *",
       "scp *",
+      "/usr/local/bin/docker-vm-agent *",
       "/home/khe/khe/repos/khe-home-assistant/.venv/bin/python scripts/ha-ws.py *",
       "/home/khe/khe/repos/khe-home-assistant/.venv/bin/python scripts/ha-dashboard.py *"
     ],

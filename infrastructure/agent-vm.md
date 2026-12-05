@@ -7,11 +7,13 @@ as `khe`. Sessions are reached from the Claude phone app, claude.ai and the
 laptop's desktop app (as an SSH host). Projects' local threads run there too:
 the claude.ai project "KHE" has been on the account since 2026-11-16. The agent has the same rights as on the laptop
 ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)):
-push, PR, auto-merge, ssh to `khe@docker-vm` for read-only diagnosis and
-runbook steps, and Home Assistant control behind a tap per write: the
+push, PR, auto-merge, `docker-vm-agent` on docker-vm (a user of its own,
+without sudo or the docker group, whose key runs only a fixed list of
+commands), and Home Assistant control behind a tap per write: the
 attended tier of [estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md). Jobs that run without the
 operator are not run here but on GitHub-hosted Actions (ADR-027). Why a VM and how it is used: [service-choices.md](../docs/service-choices.md#workspace-agent---agent-vm);
-what it can reach: [SECURITY.md](../SECURITY.md#the-workspace-agent-agent-vm).
+what it can reach: [SECURITY.md](../SECURITY.md#the-workspace-agent-agent-vm),
+and in plain words: [agent-vm-in-plain-words.md](../docs/agent-vm-in-plain-words.md).
 Its VM ID and address are in the private khe-meta `house/` network document.
 
 2 vCPU, 8 GB with ballooning off, 40 GB, no passthrough. docker-vm's 16 GB is
@@ -52,15 +54,16 @@ host use and the VM locked up under `npm ci`.
    ([MCP servers](#day-to-day) below). ha-estfeed needs Home Assistant's Python (3.14 on
    2026-11-14), newer than Debian 13's 3.13, so the script skips it and
    ha-estfeed commits stay with the laptop until the VM has that Python.
-4. **Authorise** the VM's docker-vm key (printed by the script) in
-   `khe@docker-vm`'s `authorized_keys`, prefixed with
-   `from="<agent-vm LAN address>,<agent-vm tailnet address>"` so the key works
-   from nowhere else; put a Grafana Viewer service-account
+4. **Authorise** the VM's docker-vm key line (printed by the script, with
+   its `restrict,from,command` prefix) for user `agent` on docker-vm: add it
+   to the keys file and rerun `sudo scripts/setup-agent-user.sh <keys file>`
+   there ([SECURITY.md](../SECURITY.md#the-workspace-agent-agent-vm)), so the
+   key works from nowhere else and runs only the dispatcher; put a Grafana Viewer service-account
    token in `~/.config/khe/grafana-token` (mode 600), and copy the laptop's
    `~/.config/khe/{ha-token,ha-house.json,ha-people.json}` there too (mode
    600; fetching them is the operator's), and write the K2's address as
-   `{"address": "<address>"}` to `~/.config/khe/k2-printer.json` (mode 600). The first ssh to
-   docker-vm trusts the host key it sees (`accept-new`): compare its
+   `{"address": "<address>"}` to `~/.config/khe/k2-printer.json` (mode 600). The first
+   `docker-vm-agent` call trusts the host key it sees (`accept-new`): compare its
    fingerprint with the one docker-vm shows for itself before relying on it.
 5. **Memory.** The agent's memory folder is keyed by the workspace path, so
    the laptop's `~/.claude-isiklik/projects/<path>/memory/` is copied into
@@ -107,8 +110,8 @@ host use and the VM locked up under `npm ci`.
   open on v2.1.325). Drop it once that issue is fixed.
 - **Permissions.** `claude-settings.json` is the VM's floor and replaces the
   permission rules and the sandbox block on every run of the setup script:
-  sessions start in auto mode, `ssh`, `scp`, `sftp`, `ha-ws.py` and
-  `ha-dashboard.py` ask on the phone, a push written as `git push ...` (after
+  sessions start in auto mode, `/usr/local/bin/docker-vm-agent` runs without asking, `ssh`,
+  `scp`, `sftp`, `ha-ws.py` and `ha-dashboard.py` ask on the phone, a push written as `git push ...` (after
   a `cd` into the repo, not `git -C`) does not, bypass mode is off
   ([SECURITY.md](../SECURITY.md#the-workspace-agent-agent-vm)), and the
   claude.ai connectors load as on the laptop, Claude Docs among them. The
@@ -123,7 +126,9 @@ host use and the VM locked up under `npm ci`.
   Claude's credentials unreadable to sandboxed commands and the Read tool.
   The gh token stays readable, because `gh` and git need it. Commands outside it
   match `excludedCommands` only when written alone, with no `cd`, pipe or
-  redirect in the same call: `ssh docker-vm "..."`, and the HA scripts as
+  redirect in the same call: `/usr/local/bin/docker-vm-agent <verb>`, by
+  that path because `~/.local/bin`, which a session can write, is first in
+  PATH, and the HA scripts as
   `/home/khe/khe/repos/khe-home-assistant/.venv/bin/python scripts/ha-ws.py '<json>'`
   (or `scripts/ha-dashboard.py ...`) after a separate `cd` into the
   checkout or worktree. A sandboxed command's `localhost` is its own, so a

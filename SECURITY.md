@@ -159,13 +159,36 @@ the required `validate.yml` check:
 ## The workspace agent (agent-vm)
 
 agent-vm runs the operator's Claude Code agent, always on
-([infrastructure/agent-vm.md](infrastructure/agent-vm.md)). What that means
-for the blast radius:
+([infrastructure/agent-vm.md](infrastructure/agent-vm.md); in plain words:
+[docs/agent-vm-in-plain-words.md](docs/agent-vm-in-plain-words.md)). What
+that means for the blast radius:
 
-- It holds an ssh key that is root on docker-vm (the `khe` user has sudo
-  and the docker group there; docker-vm accepts the key only from agent-vm's
-  LAN and tailnet addresses) and pushes to GitHub as the operator, under
+- It holds an ssh key for user `agent` on docker-vm, which has no password,
+  no sudo and no docker group. docker-vm takes the key only from agent-vm's
+  LAN and tailnet addresses, with `restrict` and a forced command: the
+  root-owned dispatcher (`scripts/agent-ops.sh`), whose verbs read
+  containers, logs, the host, the journal and the firewall, restart a
+  container and add story audio files whose bytes hash to their name
+  (`docker-vm-agent help`). It checks every argument, logs each call with
+  `logger -t agent-ops`, refused ones too, and runs its root part through one
+  sudoers entry that checks the arguments again; sshd's Match block gives
+  `agent` no TTY and no forwarding. `docker-vm-agent`, the client, is
+  root-owned on agent-vm and, called by that path, runs without a tap (a
+  session can write `~/.local/bin`, first in PATH): the list on docker-vm is
+  the boundary. That also closes the detour a session once took through
+  docker-vm round the sandbox's host list. The laptop holds a key of its
+  own, for its tailnet address. The VM pushes to GitHub as the operator,
+  under
   [estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md).
+  Accepted, 2026-12-05: a push to `main` still deploys as `khe`, whose
+  runner has the docker group, so the agent's own user closes the root
+  shell, not the deploy route, which stays in git and the Actions log. And
+  `setup-agent-user.sh`, which installs the dispatcher, runs with sudo from
+  a checkout a session can push to, accepted like `setup-agent-vm.sh`: it
+  shows the dispatcher's diff and installs it only on the operator's yes.
+  Undone by putting the agent-vm key back in `khe`'s `authorized_keys` and
+  removing the `agent` user, `/etc/sudoers.d/khe-agent` and
+  `/etc/ssh/sshd_config.d/20-agent.conf`.
   It is reachable only over the LAN and the tailnet, with keys-only sshd and a
   default-deny firewall that Tailscale does not bypass
   ([tailscale.md](infrastructure/tailscale.md)).
@@ -218,12 +241,13 @@ for the blast radius:
   `~/.config/khe` (the HA and Grafana tokens) or Claude's credentials, and the
   Read tool is denied the same paths. The gh token in `~/.config/gh/` stays
   readable, because `gh` and git's credential helper need it. Of the commands
-  Claude runs, only `ssh`, `scp` and the two HA scripts run outside the
-  sandbox, and only when written alone on the command line. Claude Code's
+  Claude runs, only `docker-vm-agent`, `ssh`, `scp` and the two HA scripts
+  run outside the sandbox, and only when written alone on the command line. Claude Code's
   hooks, the commit gate among them, and the MCP servers of the managed list
   (above) run outside it too. Its settings template
   (`infrastructure/agent-vm/claude-settings.json`) is the floor: every `ssh`,
-  `scp` and `sftp` asks the operator, in auto mode too; a push runs without a
+  `scp` and `sftp` asks the operator, in auto mode too, and `docker-vm-agent`
+  does not; a push runs without a
   prompt only as `git push ...`; bypass mode is disabled. The claude.ai
   connectors (Claude Docs, Drive, Gmail and the like) load as they do on the
   laptop, chosen on 2026-11-17 so that the VM does what the laptop does. The
@@ -236,7 +260,7 @@ for the blast radius:
   `remote-control`. The commit gate also refuses a push that
   could run a command of its choosing (`--receive-pack`, `--exec`, any
   global option but `-C`, `GIT_SSH*`, an ASKPASS) or whose options it cannot
-  read, the other road to docker-vm.
+  read, the other road out of the sandbox.
 - The claude.ai account (2FA on) drives an always-on agent with that reach
   through Remote Control, so Require trusted devices is on: a phone or
   browser enrols with a passkey before it can steer a session.
@@ -260,9 +284,10 @@ for the blast radius:
   on the next allowed push (khe-study's husky hooks live in the work tree,
   so a new `.husky/pre-push` is an ordinary edit, silent in auto mode), and
   the sandbox lets traffic reach github.com, so a sandboxed command could
-  still send out the GitHub token or the repos there; an excluded command
-  and the HA scripts, which the agent can edit, run with full access after
-  the operator's tap; and the commit gate runs a repo's `check:` and git
+  still send out the GitHub token or the repos there; `ssh`, `scp` and the
+  HA scripts, which the agent can edit, run with full access after the
+  operator's tap, and `docker-vm-agent` with no tap, reaching only the
+  verbs; and the commit gate runs a repo's `check:` and git
   with full access and no tap, so a check script, a dependency or a git
   config that a sandboxed command changed runs outside the sandbox at the
   next commit; the session-start hook does the same with the workspace

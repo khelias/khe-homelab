@@ -211,23 +211,24 @@ git config --global user.name "$git_name"
 git config --global "includeIf.gitdir:~/khe/.path" "~/.config/git/khe.gitconfig"
 git config --file "$HOME/.config/git/khe.gitconfig" user.email "$git_email"
 
-step "ssh key for khe@docker-vm"
+step "docker-vm-agent and its key"
 install -d -m 700 "$HOME/.ssh"
 DOCKER_KEY="$HOME/.ssh/id_ed25519_docker_vm"
 # No passphrase: the key is used under systemd, which has no ssh-agent.
 [ -f "$DOCKER_KEY" ] || ssh-keygen -q -t ed25519 -N '' -C "agent-vm to docker-vm" -f "$DOCKER_KEY"
-if ! grep -q '^Host docker-vm$' "$HOME/.ssh/config" 2>/dev/null; then
-  cat >> "$HOME/.ssh/config" <<EOF
-Host docker-vm
-  User khe
-  IdentityFile $DOCKER_KEY
-  IdentitiesOnly yes
-  StrictHostKeyChecking accept-new
-EOF
-  chmod 600 "$HOME/.ssh/config"
+# Root-owned, so a session cannot change a command that runs without a tap.
+sudo install -o root -g root -m 755 "$HERE/docker-vm-agent.sh" /usr/local/bin/docker-vm-agent
+# The agent reaches docker-vm only as agent: drop the Host block with User khe
+# that an earlier run wrote.
+if grep -q '^Host docker-vm$' "$HOME/.ssh/config" 2>/dev/null; then
+  awk '/^Host docker-vm$/ { skip = 1; next } /^Host / { skip = 0 } !skip' "$HOME/.ssh/config" > "$TMP/ssh-config"
+  install -m 600 "$TMP/ssh-config" "$HOME/.ssh/config"
 fi
-echo "The operator or agent authorises this key on docker-vm (append to khe's authorized_keys):"
-cat "$DOCKER_KEY.pub"
+lan="$(ip -4 -o route get 1.1.1.1 | awk '{ for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit } }')"
+[ -n "$lan" ] || fail "no LAN address for the docker-vm-agent key line"
+tailnet="$(tailscale ip -4 2>/dev/null || true)"
+echo "The operator adds this line to agent's keys on docker-vm (scripts/setup-agent-user.sh):"
+echo "restrict,from=\"$lan${tailnet:+,$tailnet}\",command=\"/usr/local/lib/khe/agent-ops\" $(cat "$DOCKER_KEY.pub")"
 ssh-keygen -l -f "$DOCKER_KEY.pub"
 
 step "Units, the auth check and its heartbeat file"
@@ -391,5 +392,5 @@ echo
 echo "=== agent-vm is set up ==="
 echo "Still the operator's: claude auth login, a Grafana Viewer token in ~/.config/khe/grafana-token,"
 echo "the printer's address in ~/.config/khe/k2-printer.json,"
-echo "authorising the docker-vm key above, and the first remote-control run"
+echo "adding the docker-vm-agent key line above on docker-vm, and the first remote-control run"
 echo "(infrastructure/agent-vm.md)."

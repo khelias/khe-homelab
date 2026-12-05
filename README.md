@@ -57,6 +57,7 @@ Building the host and the VM from scratch is in
 - [docs/runbook.md](docs/runbook.md) - what to do when something is broken
 - [docs/operational-notes.md](docs/operational-notes.md) - per-service quirks
 - [docs/service-choices.md](docs/service-choices.md) - why each service
+- [docs/agent-vm-in-plain-words.md](docs/agent-vm-in-plain-words.md) - what the workspace agent may do, and why
 - [infrastructure/](infrastructure/) - Proxmox, network, Cloudflare, Tailscale, offsite backup,
   [agent-vm](infrastructure/agent-vm.md) (the workspace agent's VM)
 - [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md)

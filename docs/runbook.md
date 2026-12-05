@@ -12,6 +12,11 @@ Two rules before anything else:
    [operational-notes](operational-notes.md) for the exceptions (AdGuard's live
    YAML, NPM's database), which are deliberate and documented.
 
+An agent reads the VM through Grafana first, then with `docker-vm-agent
+<verb>` (`docker-vm-agent help` lists them). Every step below that runs on
+the VM itself, with `ssh khe@docker-vm`, `sudo` or `docker`, is the
+operator's: an agent hands it over as `ssh -t khe@docker-vm "..."`.
+
 ## Step 1: always start here
 
 The status snapshot runs every 5 minutes on the VM (`khe-homelab-status.timer`)
@@ -26,7 +31,7 @@ counts), because this repo's Actions logs are public. Read the whole snapshot
 in Grafana, Explore, Loki, query `{job="homelab-status"}` over the last
 15 minutes: each run starts with a `run <UTC time>` line. An agent reads the
 same through mcp-grafana. If Grafana or Loki is down, the file is
-`/var/lib/khe-status/status.log` on the VM.
+`/var/lib/khe-status/status.log` on the VM (`docker-vm-agent status`).
 
 This is read-only and safe to run at any time, as often as you like. It reports
 host resources, the NFS mounts, pending OS updates and due reboots on the VM
@@ -87,8 +92,9 @@ memory limits and config keys that caused them.
 
 After a change to `services/core/autoheal/`, or when an unhealthy container
 stays unhealthy. Restarts through its proxy must reach Docker and every
-other write must not ([notes](operational-notes.md#autoheal)). Probe with
-names that do not exist, so a wrong rule changes nothing:
+other write must not ([notes](operational-notes.md#autoheal)). The operator
+runs both probes, which need the docker group. Probe with names that do not
+exist, so a wrong rule changes nothing:
 
 ```bash
 ssh khe@docker-vm 'for r in "GET containers/json" "POST containers/autoheal-none/restart" "POST containers/autoheal-none/kill" "POST containers/create?name=autoheal-none" "POST containers/autoheal-none/exec" "POST images/create" "DELETE containers/autoheal-none"; do set -- $r; printf "%s %s %s\n" "$(docker exec autoheal curl -s -o /dev/null -w "%{http_code}" -X "$1" "http://autoheal-socket-proxy:2375/$2")" "$1" "$2"; done'
@@ -151,7 +157,9 @@ free enough.
 
 The VM checkout `/home/khe/homelab` has local changes, almost always files
 copied in by hand for a quick test. Deploy refuses to pull over them, and
-every later push fails in the same way until the tree is clean. On the VM:
+every later push fails in the same way until the tree is clean. An agent
+sees it with `docker-vm-agent homelab-git`; the clean-up is the operator's.
+On the VM:
 
 ```bash
 cd /home/khe/homelab && git status --short
