@@ -996,6 +996,10 @@ name ([cloudflare.md](../infrastructure/cloudflare.md)), every home name
 it watches. Monitors are added by hand in Kuma's UI under these exact names,
 which are fine to show on the public status page.
 
+Every monitor sends to the Telegram notification. `/metrics` does not show
+that, and Kuma runs a monitor whose database row has no owner while its UI
+lists it to nobody: the comparison below catches the second, not the first.
+
 Most names are watched at the container behind them. `dash`, `vault`,
 `photos` and `stories` are Homepage, Vaultwarden, Immich and Unejänku request
 service, and `khe.ee` is Landing. `draft`, `makett`, `status` and `www` are
@@ -1017,9 +1021,11 @@ table reaches the VM with the next deploy, and a docs-only push starts none:
 | Monitor | Type |
 |---|---|
 | AdGuard | http |
+| Alertmanager | http |
 | Alloy | http |
 | Draft access gate | http |
 | Games | http |
+| Grafana | http |
 | Home Assistant | http |
 | Homepage | http |
 | Immich | http |
