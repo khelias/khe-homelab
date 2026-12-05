@@ -55,7 +55,7 @@ each `scripts/*.sh` and `scripts/validate-compose.sh`, every script from the
 base branch against the PR tree. The edge fallback's Worker tests
 (`node --test infrastructure/edge-fallback/test/`, no install needed) run in
 `edge-fallback.yml` before every deploy and in the workspace commit gate, which
-also runs `scripts/publish-static-test.sh`.
+also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
 
 ## Rules
 
@@ -220,7 +220,8 @@ also runs `scripts/publish-static-test.sh`.
   Vaultwarden, Home Assistant, Immich and trips logs are reachable too: query
   only what the task needs, and never quote personal data or tokens from them.
 - **`docker-vm-agent <verb>` for what Loki does not show** (estate
-  ADR-023), on the laptop and on agent-vm: user `agent` on docker-vm has no
+  ADR-023), on the laptop and on agent-vm, where it is called by its full
+  path `/usr/local/bin/docker-vm-agent` ([agent-vm.md](infrastructure/agent-vm.md)): user `agent` on docker-vm has no
   sudo and no docker group, and its key runs only `scripts/agent-ops.sh`,
   installed root-owned by `scripts/setup-agent-user.sh`
   ([SECURITY.md](SECURITY.md#the-workspace-agent-agent-vm)).

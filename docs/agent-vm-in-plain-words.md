@@ -34,7 +34,8 @@ in [agent-vm.md](../infrastructure/agent-vm.md) and
   stays readable, because git needs it. Why: a session that read something
   hostile should have as little as possible to send.
 - **Reach hosts off its list.** Its commands reach only GitHub, npm, PyPI,
-  Anthropic, Debian and Hinnavaatlus, which khe-deals reads. Why: what it cannot
+  Anthropic, Debian and Hinnavaatlus, which khe-deals reads, besides
+  `docker-vm-agent` and what the operator taps through. Why: what it cannot
   reach it cannot send data to.
 - **See the photos.** Immich, worked through: agent-vm holds no Immich key,
   and `photos.khe.ee` is not on the host list, so neither a command nor a
