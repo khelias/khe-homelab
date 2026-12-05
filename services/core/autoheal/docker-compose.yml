@@ -50,7 +50,7 @@ services:
     # (`if [ -e "$DOCKER_SOCK" ]`), which breaks the tcp:// socket-proxy
     # pattern. Digest-only pin avoids this (no tag → digest is authoritative;
     # with :latest+digest some clients silently re-resolve the tag).
-    image: willfarrell/autoheal@sha256:cfd35baa26927f2dd56a0cd185425bb7aba2eb116e439f3ee383538355534542
+    image: willfarrell/autoheal@sha256:cbd1eb7556f8004285b5cad5dc7a5de0c4358271669487cdd6d4be01531574d1
     container_name: autoheal
     restart: unless-stopped
     depends_on:
