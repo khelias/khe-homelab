@@ -1,0 +1,19 @@
+# Cloudflare GraphQL analytics for the Visitors dashboard, through the Infinity
+# plugin. The token is an account-owned API token with Zone Analytics Read on
+# khe.ee only (infrastructure/cloudflare.md); it comes from the container
+# environment and is never written here. Only api.cloudflare.com is allowed.
+apiVersion: 1
+
+datasources:
+  - name: Cloudflare
+    uid: cloudflare
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    editable: false
+    jsonData:
+      auth_method: bearerToken
+      allowedHosts:
+        - https://api.cloudflare.com
+      timeoutInSeconds: 60
+    secureJsonData:
+      bearerToken: $CLOUDFLARE_ANALYTICS_TOKEN

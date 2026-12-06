@@ -37,8 +37,8 @@ the failure mode.
 
 | Route | Worker | Failure mode |
 |-------|--------|--------------|
-| `khe.ee/*` | `khe-fallback-khe-ee` | Fail open |
-| `games.khe.ee/*` | `khe-fallback-games` | Fail open |
+| `khe.ee/*` | `khe-fallback-khe-ee` | Fail open (as set; the route list in the dashboard and API does not show it, so the 2026-12-06 read did not confirm it) |
+| `games.khe.ee/*` | `khe-fallback-games` | Fail open (same) |
 
 - Every request goes to the tunnel first and gets its answer unchanged; the
   copy answers only on a 5xx, a timeout (5 s) or no connection, with
@@ -250,7 +250,14 @@ Read on 2026-12-06; left as they are.
   off on both; the beacon loads only through the consent banner.
 - Notifications: only the default billing budget alert; a tunnel health
   alert is not set yet (it needs an e-mail recipient).
-- Account: one member, Super Administrator.
+- Account: one member, Super Administrator. The user API reports two-factor
+  authentication as off (2026-12-06); if the login uses a passkey it may not
+  count there, so the operator checks Profile → Authentication.
+- Bot settings: bot fight mode and JavaScript detections on; AI training
+  crawlers disallowed through the managed `robots.txt`; the AI-bot block
+  rule itself is off (open question for the operator).
+- DNSSEC is off; left that way (the registrar's DS record is a separate
+  step that can take the domain down if wrong).
 
 ## API tokens
 
@@ -260,6 +267,7 @@ Read on 2026-12-06; left as they are.
 | khe-makett preview deploy | Workers Scripts and Routes, above | khe-makett `ci.yml` |
 | khe-makett geo3d-tiles | R2 Object Read & Write on `taskukodu-geo3d`, above | khe-makett `geo3d-tiles.yml` (rare, never used yet) |
 | Edit zone DNS | DNS edit, `khe.ee`, created 2026-04-13 with the zone | nothing in this repo names it; last used 2026-11-19; kept |
+| Grafana analytics (`cfat_`, account-owned) | Zone Analytics Read on `khe.ee` only, no R2 | Grafana's Cloudflare datasource, `CLOUDFLARE_ANALYTICS_TOKEN` in the VM's `grafana/.env` (created by the operator, not yet) |
 | KHE Homelab Backup | account token, created 2026-04-18 | the offsite R2 bucket's token ([offsite-backup.md](offsite-backup.md)); the VM uses its S3 keys, which the token list does not count as use |
 
 No token was deleted on 2026-12-06: rare jobs look unused, and only the

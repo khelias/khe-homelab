@@ -161,6 +161,12 @@ the required `validate.yml` check:
   it, Grafana reads it, the ruler sends to Alertmanager, and Uptime Kuma
   probes it; Kuma's login is behind Access from
   outside.
+- **Grafana holds one Cloudflare credential**, `CLOUDFLARE_ANALYTICS_TOKEN` in
+  `services/observability/grafana/.env` on the VM: an account-owned token with
+  Zone Analytics Read on `khe.ee` only, no R2 rights, so it cannot touch the
+  offsite bucket. The Infinity datasource allows only `api.cloudflare.com`.
+  The Visitors dashboard shows totals, but the datasource can still return
+  `clientIP` to anyone who may query it, the agent's Viewer account included.
 - **node-exporter** mounts the VM's `/` read-only without the mounts under
   it, so the `/srv` NFS shares are not in it: the daily backups and the
   Vaultwarden database there are world-readable today. It runs as `nobody`,

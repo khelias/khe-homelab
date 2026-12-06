@@ -17,7 +17,10 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=false
       - GF_ANALYTICS_REPORTING_ENABLED=false
       - GF_ANALYTICS_CHECK_FOR_UPDATES=false
-      - GF_INSTALL_PLUGINS=
+      # Grafana 13 installs runtime plugins through PREINSTALL_SYNC, not GF_INSTALL_PLUGINS.
+      # Infinity queries Cloudflare's GraphQL API for the Visitors dashboard.
+      - GF_PLUGINS_PREINSTALL_SYNC=yesoreyeram-infinity-datasource@4.1.8
+      - CLOUDFLARE_ANALYTICS_TOKEN=${CLOUDFLARE_ANALYTICS_TOKEN}
       - TZ=Europe/Tallinn
     volumes:
       - grafana_data:/var/lib/grafana

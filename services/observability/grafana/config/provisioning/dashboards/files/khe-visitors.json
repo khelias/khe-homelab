@@ -1,0 +1,837 @@
+{
+  "uid": "khe-visitors",
+  "title": "Visitors",
+  "tags": [
+    "cloudflare",
+    "homelab"
+  ],
+  "timezone": "Europe/Tallinn",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "",
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "custom",
+        "multi": true,
+        "includeAll": true,
+        "allValue": null,
+        "query": "khe.ee,games.khe.ee,pages.khe.ee,makett.khe.ee,dash.khe.ee,vault.khe.ee,photos.khe.ee,status.khe.ee,stories.khe.ee,trips.khe.ee,draft.khe.ee",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "About these numbers",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": null,
+      "targets": [],
+      "options": {
+        "mode": "markdown",
+        "content": "Counted at the Cloudflare edge for every request, **bots included**, with nothing stored on or read from a visitor's device. The family's own khe.ee visits at home are **not** counted (they never reach Cloudflare); games.khe.ee and pages.khe.ee visits **are**. Visits are Cloudflare's referrer-based count, not unique people. Totals only: no panel shows an IP address. Cloudflare keeps about 31 days."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Visits per day (Cloudflare's referrer-based count)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "timeseries",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].httpRequestsAdaptiveGroups",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){httpRequestsAdaptiveGroups(limit:40,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",requestSource:\\\"eyeball\\\",clientRequestHTTPHost_in:$h},orderBy:[date_ASC]){count dimensions{date} sum{visits}}}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "dimensions.date",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "sum.visits",
+              "text": "visits",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Page opens per host and path",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].httpRequestsAdaptiveGroups",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){httpRequestsAdaptiveGroups(limit:25,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",requestSource:\\\"eyeball\\\",clientRequestHTTPMethodName:\\\"GET\\\",edgeResponseStatus:200,edgeResponseContentTypeName:\\\"html\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h},orderBy:[count_DESC]){count dimensions{clientRequestHTTPHost clientRequestPath} }}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "dimensions.clientRequestHTTPHost",
+              "text": "host",
+              "type": "string"
+            },
+            {
+              "selector": "dimensions.clientRequestPath",
+              "text": "path",
+              "type": "string"
+            },
+            {
+              "selector": "count",
+              "text": "opens",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "description": "GET, status 200, HTML only, /healthz left out."
+    },
+    {
+      "id": 4,
+      "title": "Countries",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].httpRequestsAdaptiveGroups",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){httpRequestsAdaptiveGroups(limit:25,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",requestSource:\\\"eyeball\\\",clientRequestHTTPMethodName:\\\"GET\\\",edgeResponseStatus:200,edgeResponseContentTypeName:\\\"html\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h},orderBy:[count_DESC]){count dimensions{clientCountryName} }}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "dimensions.clientCountryName",
+              "text": "country",
+              "type": "string"
+            },
+            {
+              "selector": "count",
+              "text": "opens",
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Referrer hosts",
+      "type": "table",
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].httpRequestsAdaptiveGroups",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){httpRequestsAdaptiveGroups(limit:25,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",requestSource:\\\"eyeball\\\",clientRequestHTTPMethodName:\\\"GET\\\",edgeResponseStatus:200,edgeResponseContentTypeName:\\\"html\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h},orderBy:[count_DESC]){count dimensions{clientRefererHost} }}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "dimensions.clientRefererHost",
+              "text": "referrer host",
+              "type": "string"
+            },
+            {
+              "selector": "count",
+              "text": "opens",
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Device types",
+      "type": "table",
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].httpRequestsAdaptiveGroups",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){httpRequestsAdaptiveGroups(limit:25,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",requestSource:\\\"eyeball\\\",clientRequestHTTPMethodName:\\\"GET\\\",edgeResponseStatus:200,edgeResponseContentTypeName:\\\"html\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h},orderBy:[count_DESC]){count dimensions{clientDeviceType} }}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "dimensions.clientDeviceType",
+              "text": "device",
+              "type": "string"
+            },
+            {
+              "selector": "count",
+              "text": "opens",
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Adventure games started per day",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({container_name=\"adventure-proxy\"} |~ \"proxy ok: schema=(storyGeneration|customStory)\" [1d]))",
+          "queryType": "range",
+          "interval": "1d"
+        }
+      ],
+      "description": "storyGeneration and customStory, from the proxy's log lines (no player text).",
+      "interval": "1d",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Adventure turns per day",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({container_name=\"adventure-proxy\"} |= \"proxy ok: schema=turnSchema\" [1d]))",
+          "queryType": "range",
+          "interval": "1d"
+        }
+      ],
+      "interval": "1d",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "What was blocked: by action (all actions, including log and skip)",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].firewallEventsAdaptive",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){firewallEventsAdaptive(limit:10000,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h},orderBy:[datetime_DESC]){action ruleId source clientRequestHTTPHost clientRequestPath clientCountryName}}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "action",
+              "text": "action",
+              "type": "string"
+            },
+            {
+              "selector": "ruleId",
+              "text": "rule id",
+              "type": "string"
+            },
+            {
+              "selector": "source",
+              "text": "source",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestHTTPHost",
+              "text": "host",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestPath",
+              "text": "path",
+              "type": "string"
+            },
+            {
+              "selector": "clientCountryName",
+              "text": "country",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "description": "Counted in Grafana from the latest 10000 events of the range, no IP address requested.",
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "action": {
+                "operation": "groupby"
+              },
+              "source": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "source (count)",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "What was blocked: by rule",
+      "type": "table",
+      "gridPos": {
+        "x": 8,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].firewallEventsAdaptive",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){firewallEventsAdaptive(limit:10000,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h,action_in:[\\\"block\\\",\\\"managed_challenge\\\",\\\"challenge\\\",\\\"js_challenge\\\"]},orderBy:[datetime_DESC]){action ruleId source clientRequestHTTPHost clientRequestPath clientCountryName}}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "action",
+              "text": "action",
+              "type": "string"
+            },
+            {
+              "selector": "ruleId",
+              "text": "rule id",
+              "type": "string"
+            },
+            {
+              "selector": "source",
+              "text": "source",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestHTTPHost",
+              "text": "host",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestPath",
+              "text": "path",
+              "type": "string"
+            },
+            {
+              "selector": "clientCountryName",
+              "text": "country",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "description": "Counted in Grafana from the latest 10000 events of the range, no IP address requested.",
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "source": {
+                "operation": "groupby"
+              },
+              "ruleId": {
+                "operation": "groupby"
+              },
+              "action": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "action (count)",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "What was blocked: by host and path",
+      "type": "table",
+      "gridPos": {
+        "x": 16,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].firewallEventsAdaptive",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){firewallEventsAdaptive(limit:10000,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h,action_in:[\\\"block\\\",\\\"managed_challenge\\\",\\\"challenge\\\",\\\"js_challenge\\\"]},orderBy:[datetime_DESC]){action ruleId source clientRequestHTTPHost clientRequestPath clientCountryName}}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "action",
+              "text": "action",
+              "type": "string"
+            },
+            {
+              "selector": "ruleId",
+              "text": "rule id",
+              "type": "string"
+            },
+            {
+              "selector": "source",
+              "text": "source",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestHTTPHost",
+              "text": "host",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestPath",
+              "text": "path",
+              "type": "string"
+            },
+            {
+              "selector": "clientCountryName",
+              "text": "country",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "description": "Counted in Grafana from the latest 10000 events of the range, no IP address requested.",
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "clientRequestHTTPHost": {
+                "operation": "groupby"
+              },
+              "clientRequestPath": {
+                "operation": "groupby"
+              },
+              "action": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "action (count)",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "What was blocked: by country",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cloudflare"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cloudflare"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "root_selector": "data.viewer.zones[0].firewallEventsAdaptive",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){firewallEventsAdaptive(limit:10000,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h,action_in:[\\\"block\\\",\\\"managed_challenge\\\",\\\"challenge\\\",\\\"js_challenge\\\"]},orderBy:[datetime_DESC]){action ruleId source clientRequestHTTPHost clientRequestPath clientCountryName}}}}\",\"variables\":{\"h\":${host:json}}}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "selector": "action",
+              "text": "action",
+              "type": "string"
+            },
+            {
+              "selector": "ruleId",
+              "text": "rule id",
+              "type": "string"
+            },
+            {
+              "selector": "source",
+              "text": "source",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestHTTPHost",
+              "text": "host",
+              "type": "string"
+            },
+            {
+              "selector": "clientRequestPath",
+              "text": "path",
+              "type": "string"
+            },
+            {
+              "selector": "clientCountryName",
+              "text": "country",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "description": "Counted in Grafana from the latest 10000 events of the range, no IP address requested.",
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "clientCountryName": {
+                "operation": "groupby"
+              },
+              "action": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "action (count)",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

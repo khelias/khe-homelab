@@ -104,6 +104,10 @@
         description: Logid ja hoiatused
         server: my-docker
         container: grafana
+    - Külastajad:
+        icon: grafana
+        href: http://192.168.0.11:3030/d/khe-visitors
+        description: Külastused ja tõkestatud päringud Cloudflare'ist
     - NPM:
         icon: nginx-proxy-manager
         href: http://192.168.0.11:81

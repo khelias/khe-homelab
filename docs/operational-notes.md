@@ -702,13 +702,17 @@ the public one mounts the same directory read-only).
   HTTP 400 "timestamp too old" on every batch and silently drop
   all backlog. Anything inside the retention window is acceptable
   to ingest.
-- **Grafana datasources.** Loki, Prometheus and Alertmanager, provisioned
+- **Grafana datasources.** Loki, Prometheus, Alertmanager and Cloudflare, provisioned
   from `config/provisioning/datasources/` over the shared
   observability network. Alertmanager wires Grafana's
   `Alerting > Alert groups` page to the same Alertmanager the Loki
   ruler fires into, so alert review happens in Grafana rather than
-  Alertmanager's bare UI.
-- **Grafana dashboards.** Three, all read-only via
+  Alertmanager's bare UI. `cloudflare` is the Infinity plugin
+  (`yesoreyeram-infinity-datasource`, pinned in `GF_PLUGINS_PREINSTALL_SYNC`,
+  which Grafana 13 uses for runtime installs, not `GF_INSTALL_PLUGINS`)
+  querying Cloudflare's GraphQL API with the `CLOUDFLARE_ANALYTICS_TOKEN`
+  from `grafana/.env`; its only allowed host is `https://api.cloudflare.com`.
+- **Grafana dashboards.** Four, all read-only via
   `config/provisioning/dashboards/files/`:
   - `Homelab — Host` — the VM from Prometheus: CPU, memory, disk use
     per filesystem, load, disk I/O and OOM kills.
@@ -720,6 +724,13 @@ the public one mounts the same directory read-only).
     `label_values({cluster="homelab"}, container_name)`. Auto-
     populates from whatever Alloy is currently shipping, no manual
     ID-to-name map.
+  - `Visitors` — Cloudflare's edge counts for every request, bots included:
+    page opens per host and path, visits per day, countries, referrer hosts,
+    device types and what the WAF blocked (no IP column), plus Adventure games
+    and turns per day from the proxy's `proxy ok: schema=` log lines in Loki.
+    GraphQL keeps 31 days and answers at most 30 days per query. The family's
+    own khe.ee visits at home never reach Cloudflare; games.khe.ee and
+    pages.khe.ee have no home route, so those are counted.
 - **Grafana ingress.** LAN-only via host port `3030`; Homepage and `mcp-grafana.sh` use it. There is
   no `grafana.khe.ee`: it would need an AdGuard rewrite and an NPM
   proxy host first. **Do not** expose via Cloudflare

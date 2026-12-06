@@ -611,6 +611,12 @@ ELK/OpenSearch (a JVM search cluster, against constraint 1), and Dozzle
 and the OTel Collector is covered in
 [operational notes](operational-notes.md#observability-loki--prometheus--grafana--alloy--alertmanager).
 
+Cloudflare's own visitor and WAF numbers reach the same Grafana through the
+Infinity datasource plugin, which queries Cloudflare's GraphQL API directly:
+no poller, no store and no second copy of visitors' addresses (decided
+2026-12-06; the numbers are counted at the edge, so nothing runs on a
+visitor's device).
+
 **Known cost:** five containers (Loki, Grafana, Alloy and its socket proxy,
 Alertmanager) for two alert rules, above the bar in constraint 1. What
 carries it is that Grafana is in regular use and is the agent's read
