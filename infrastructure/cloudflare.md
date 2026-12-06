@@ -248,8 +248,9 @@ Read on 2026-12-06; left as they are.
   rules.
 - Web Analytics: two sites (`khe.ee`, `games.khe.ee`), automatic injection
   off on both; the beacon loads only through the consent banner.
-- Notifications: only the default billing budget alert; a tunnel health
-  alert is not set yet (it needs an e-mail recipient).
+- Notifications: the default billing budget alert and a tunnel health alert
+  (all tunnels, account e-mail, set 2026-12-06). The Free plan offers no
+  Universal SSL alert.
 - Account: one member, Super Administrator. The user API reports two-factor
   authentication as off, and Profile → Authentication confirms it (2026-12-06):
   no security key or authenticator app, login through Apple only.
