@@ -244,7 +244,7 @@ Rules → Redirect Rules.
 Read on 2026-12-06; left as they are.
 
 - Browser Cache TTL 4 h (turns `no-cache` on `.js` into 4 h), cache level
-  Standard, edge cache TTL 2 h; no cache, configuration or page
+  Standard (`aggressive` in the API), edge cache TTL 2 h; no cache, configuration or page
   rules.
 - Web Analytics: two sites (`khe.ee`, `games.khe.ee`), automatic injection
   off on both; the beacon loads only through the consent banner.
@@ -256,8 +256,6 @@ Read on 2026-12-06; left as they are.
 - Bot settings: bot fight mode and JavaScript detections on; AI training
   crawlers disallowed through the managed `robots.txt`; the AI-bot block
   rule itself is off (open question for the operator).
-- DNSSEC is off; left that way (the registrar's DS record is a separate
-  step that can take the domain down if wrong).
 
 ## API tokens
 
