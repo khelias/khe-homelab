@@ -221,8 +221,9 @@ a Worker custom domain whose record Cloudflare manages for the
 `www` is CNAME → `khe.ee` (proxied), handled by redirect rule below.
 Mail is hosted at elkdata, not by Cloudflare: two `MX` records to
 `mh1.elkdata.ee` and `mh26.elkdata.ee`, apex SPF `v=spf1 a mx
-include:mail.spf.elkdata.ee ~all`, and `_dmarc` is `v=DMARC1; p=none;` with
-no report address. There is no DKIM record in the zone, and Email Routing is
+include:mail.spf.elkdata.ee ~all`, and `_dmarc` is `v=DMARC1; p=none; rua=mailto:<account
+e-mail>;` (report address added 2026-12-06 in the DNS records, since the DMARC
+Management page does not load). There is no DKIM record in the zone, and Email Routing is
 off. Every `*.khe.ee` CNAME above has a published route; none dangles.
 Split-horizon: local DNS via per-host AdGuard rewrites (no wildcard) → 192.168.0.11.
 Router DHCP DNS: 192.168.0.11 (AdGuard) ONLY — never advertise a secondary.
