@@ -725,7 +725,7 @@ the public one mounts the same directory read-only).
     populates from whatever Alloy is currently shipping, no manual
     ID-to-name map.
   - `Visitors` — Cloudflare's edge counts for every request, bots included:
-    page opens per host and path, visits per day, countries, referrer hosts,
+    page opens per host and path, visits per day, countries,
     device types and what the WAF blocked (no IP column), plus Adventure games
     and turns per day from the proxy's `proxy ok: schema=` log lines in Loki.
     GraphQL keeps 31 days and answers at most 30 days per query. The family's

@@ -179,7 +179,7 @@
       "gridPos": {
         "x": 0,
         "y": 12,
-        "w": 8,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -228,66 +228,12 @@
     },
     {
       "id": 5,
-      "title": "Referrer hosts",
-      "type": "table",
-      "gridPos": {
-        "x": 8,
-        "y": 12,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "yesoreyeram-infinity-datasource",
-        "uid": "cloudflare"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "yesoreyeram-infinity-datasource",
-            "uid": "cloudflare"
-          },
-          "type": "json",
-          "source": "url",
-          "parser": "backend",
-          "format": "table",
-          "url": "https://api.cloudflare.com/client/v4/graphql",
-          "root_selector": "data.viewer.zones[0].httpRequestsAdaptiveGroups",
-          "url_options": {
-            "method": "POST",
-            "body_type": "raw",
-            "body_content_type": "application/json",
-            "data": "{\"query\":\"query($h:[string!]){viewer{zones(filter:{zoneTag:\\\"49e8af4fe8509578a2a64e3e7da9616a\\\"}){httpRequestsAdaptiveGroups(limit:25,filter:{datetime_geq:\\\"${__from:date:iso}\\\",datetime_leq:\\\"${__to:date:iso}\\\",requestSource:\\\"eyeball\\\",clientRequestHTTPMethodName:\\\"GET\\\",edgeResponseStatus:200,edgeResponseContentTypeName:\\\"html\\\",clientRequestPath_neq:\\\"/healthz\\\",clientRequestHTTPHost_in:$h},orderBy:[count_DESC]){count dimensions{clientRefererHost} }}}}\",\"variables\":{\"h\":${host:json}}}",
-            "headers": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "columns": [
-            {
-              "selector": "dimensions.clientRefererHost",
-              "text": "referrer host",
-              "type": "string"
-            },
-            {
-              "selector": "count",
-              "text": "opens",
-              "type": "number"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": 6,
       "title": "Device types",
       "type": "table",
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 12,
-        "w": 8,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -335,7 +281,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 6,
       "title": "Adventure games started per day",
       "type": "timeseries",
       "gridPos": {
@@ -372,7 +318,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "title": "Adventure turns per day",
       "type": "timeseries",
       "gridPos": {
@@ -408,7 +354,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "title": "What was blocked: by action (all actions, including log and skip)",
       "type": "table",
       "gridPos": {
@@ -513,7 +459,7 @@
       ]
     },
     {
-      "id": 10,
+      "id": 9,
       "title": "What was blocked: by rule",
       "type": "table",
       "gridPos": {
@@ -594,7 +540,7 @@
               "source": {
                 "operation": "groupby"
               },
-              "ruleId": {
+              "rule id": {
                 "operation": "groupby"
               },
               "action": {
@@ -621,7 +567,7 @@
       ]
     },
     {
-      "id": 11,
+      "id": 10,
       "title": "What was blocked: by host and path",
       "type": "table",
       "gridPos": {
@@ -699,10 +645,10 @@
           "id": "groupBy",
           "options": {
             "fields": {
-              "clientRequestHTTPHost": {
+              "host": {
                 "operation": "groupby"
               },
-              "clientRequestPath": {
+              "path": {
                 "operation": "groupby"
               },
               "action": {
@@ -729,7 +675,7 @@
       ]
     },
     {
-      "id": 12,
+      "id": 11,
       "title": "What was blocked: by country",
       "type": "table",
       "gridPos": {
@@ -807,7 +753,7 @@
           "id": "groupBy",
           "options": {
             "fields": {
-              "clientCountryName": {
+              "country": {
                 "operation": "groupby"
               },
               "action": {
