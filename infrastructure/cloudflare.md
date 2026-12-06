@@ -253,8 +253,9 @@ Read on 2026-12-06; left as they are.
   (all tunnels, account e-mail, set 2026-12-06). The Free plan offers no
   Universal SSL alert.
 - Account: one member, Super Administrator. The user API reports two-factor
-  authentication as off, and Profile → Authentication confirms it (2026-12-06):
-  no security key or authenticator app, login through Apple only.
+  authentication as off before 2026-12-06; since then a security key is
+  registered (Profile → Authentication, two-factor Active). Login also works
+  through Apple.
 - Bot settings: bot fight mode and JavaScript detections on; AI training
   crawlers disallowed through the managed `robots.txt`; the AI-bot block
   rule itself is off (open question for the operator).
