@@ -1,5 +1,7 @@
 # Cloudflare Configuration
 
+Last checked against the dashboard: 2026-12-06.
+
 Configuration lives in the Cloudflare dashboard (dash.cloudflare.com).
 Not managed as code — document changes here manually.
 
@@ -98,7 +100,7 @@ Identity: One-time PIN via email (no OAuth setup needed).
 | KHE Homepage  | dash.khe.ee | Owner only |
 | KHE Trips    | trips.khe.ee | Owner only |
 | KHE Draft    | draft.khe.ee | Owner only |
-| Unejänku     | stories.khe.ee | Owner only |
+| Unejänku     | stories.khe.ee | Unejänku parents (its own policy, 730 h session; checked 2026-12-06) |
 | Makett preview | makett.khe.ee | Owner only |
 | Uptime Kuma  | status.khe.ee | Owner only |
 | Makett webhook | makett.khe.ee/api/stripe/webhook | Stripe webhook (bypass): Bypass, Everyone |
@@ -160,7 +162,7 @@ Security → Security rules → Custom rules. Free plan: 5 rule slots, 4 in use.
 |---|------|-----------|--------|---------|
 | 1 | Block known scanner paths | `(http.request.uri.path contains "/.env") or (.../.git/) or (.../wp-login) or (.../wp-admin) or (.../wp-content) or (.../xmlrpc.php) or (.../phpmyadmin) or (.../.aws/) or (.../.ssh/)` | Block | Drops WP/PHP/env scanner noise before origin |
 | 2 | Challenge high-risk countries | `(ip.geoip.country in {"RU" "CN" "KP" "IR" "BY"}) and (http.host ne "khe.ee")` | Managed Challenge | CAPTCHA for bots; apex exempted so UptimeRobot still works |
-| 3 | Challenge non-browser UAs on public apps | `(http.host in {"photos" "vault" "status" ".khe.ee"}) and (lower(http.user_agent) contains "curl"/"wget"/"python-requests"/"go-http-client"/"scrapy" or http.user_agent eq "")` | Managed Challenge | Stops naive scraper CLIs on the apps with their own login (status is also behind Access now); mobile apps send their own UAs so unaffected |
+| 3 | Challenge non-browser UAs on public apps | `(http.host in {"photos.khe.ee" "vault.khe.ee" "status.khe.ee"}) and (lower(http.user_agent) contains "curl"/"wget"/"python-requests"/"go-http-client"/"scrapy" or http.user_agent eq "")` | Managed Challenge | Stops naive scraper CLIs on the apps with their own login (status is also behind Access now); mobile apps send their own UAs so unaffected |
 | 4 | Block Vaultwarden admin | `(http.host eq "vault.khe.ee") and starts_with(http.request.uri.path, "/admin")` | Block | The admin panel is never needed from the internet; LAN reaches it through NPM, which the tunnel never touches. `ADMIN_TOKEN` stays an argon2 hash as the second layer |
 
 Also enabled:
@@ -171,8 +173,19 @@ Also enabled:
   suspect; a zone IP Access Allow rule matches before it, but would let
   those addresses past every custom rule on every `khe.ee` host, and the
   dashboard creates the first one only through the API.
-- Block AI bots: "Block on all pages" (stops GPTBot/ClaudeBot/etc. training crawlers)
-- Security Level: automated ("always protected" — the old slider was removed by CF)
+- AI crawlers (Security → Settings, the old "Block AI bots" toggle is gone):
+  training crawlers disallowed (`ai_training`), AI search and the AI agents
+  not blocked, `ai_user` only on ad pages, managed robots.txt on with no
+  variant. Whether blocking Training also blocks search crawlers is not
+  confirmed at the source; Security Insights still lists "no challenge for AI
+  bots" on khe.ee, left as it is.
+- Security Level: medium (the zone setting; the old "automated" slider is gone).
+- Browser Integrity Check: ON. Leaked credentials detection: off (no
+  zone login to protect). Managed Free ruleset: ON.
+- An unexplained ruleset in the `http_response_firewall_custom` phase, named
+  `rulesets-ams-production-...-pytest-...`, appeared on 2026-12-06 with two
+  rules without an expression (log disabled, block enabled). It is not ours
+  and not in the dashboard's rule list; left alone until its origin is known.
 
 ## Rate limiting rules
 
@@ -189,9 +202,13 @@ only use the path (no hostname). Optional; the nginx `limit_req` in
 
 SSL/TLS → Edge Certificates.
 
-- Always Use HTTPS: ON (zone-wide). Every `http://` request gets a 301 to
-  `https://` at the edge, before the tunnel.
-- HSTS is not set here. khe.ee sends it from the landing nginx without
+- Mode Full, minimum TLS 1.2 (was 1.0 until 2026-12-06), TLS 1.3 on.
+- Always Use HTTPS: ON (zone-wide), turned on again on 2026-12-06: it had
+  been off, and `http://games.khe.ee` answered 200. Every `http://` request
+  gets a 301 to `https://` at the edge, before the tunnel.
+- DNSSEC is off on purpose (a wrong DS record at the .ee registrar takes the
+  zone down; decided 2026-12-06).
+- HSTS is not set here, on purpose. khe.ee sends it from the landing nginx without
   `includeSubDomains`, so the apex policy does not pin LAN-only names;
   games.khe.ee and pages.khe.ee send their own.
 
@@ -202,6 +219,11 @@ All *.khe.ee records are CNAME → tunnel (proxied), except `makett.khe.ee`,
 a Worker custom domain whose record Cloudflare manages for the
 `makett-preview` Worker.
 `www` is CNAME → `khe.ee` (proxied), handled by redirect rule below.
+Mail is hosted at elkdata, not by Cloudflare: two `MX` records to
+`mh1.elkdata.ee` and `mh26.elkdata.ee`, apex SPF `v=spf1 a mx
+include:mail.spf.elkdata.ee ~all`, and `_dmarc` is `v=DMARC1; p=none;` with
+no report address. There is no DKIM record in the zone, and Email Routing is
+off. Every `*.khe.ee` CNAME above has a published route; none dangles.
 Split-horizon: local DNS via per-host AdGuard rewrites (no wildcard) → 192.168.0.11.
 Router DHCP DNS: 192.168.0.11 (AdGuard) ONLY — never advertise a secondary.
 Clients race both servers in parallel (happy-eyeballs) and Cloudflare would
@@ -216,3 +238,29 @@ Rules → Redirect Rules.
 | Rule name    | Match                       | Action                                                       |
 |--------------|-----------------------------|--------------------------------------------------------------|
 | www to apex  | Hostname equals www.khe.ee  | 301 → `concat("https://khe.ee", http.request.uri.path)`, preserve query |
+
+## Other settings
+
+Read on 2026-12-06; left as they are.
+
+- Browser Cache TTL 4 h (turns `no-cache` on `.js` into 4 h), cache level
+  Standard, edge cache TTL 2 h; no cache, configuration or page
+  rules.
+- Web Analytics: two sites (`khe.ee`, `games.khe.ee`), automatic injection
+  off on both; the beacon loads only through the consent banner.
+- Notifications: only the default billing budget alert; a tunnel health
+  alert is not set yet (it needs an e-mail recipient).
+- Account: one member, Super Administrator.
+
+## API tokens
+
+| Token | Scope | Used by |
+|-------|-------|---------|
+| Edit Cloudflare Workers | the `edge-fallback` template above | edge-fallback.yml |
+| khe-makett preview deploy | Workers Scripts and Routes, above | khe-makett `ci.yml` |
+| khe-makett geo3d-tiles | R2 Object Read & Write on `taskukodu-geo3d`, above | khe-makett `geo3d-tiles.yml` (rare, never used yet) |
+| Edit zone DNS | DNS edit, `khe.ee`, created 2026-04-13 with the zone | nothing in this repo names it; last used 2026-11-19; kept |
+| KHE Homelab Backup | account token, created 2026-04-18 | the offsite R2 bucket's token ([offsite-backup.md](offsite-backup.md)); the VM uses its S3 keys, which the token list does not count as use |
+
+No token was deleted on 2026-12-06: rare jobs look unused, and only the
+operator can put a repo secret back.
