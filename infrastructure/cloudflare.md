@@ -251,8 +251,8 @@ Read on 2026-12-06; left as they are.
 - Notifications: only the default billing budget alert; a tunnel health
   alert is not set yet (it needs an e-mail recipient).
 - Account: one member, Super Administrator. The user API reports two-factor
-  authentication as off (2026-12-06); if the login uses a passkey it may not
-  count there, so the operator checks Profile → Authentication.
+  authentication as off, and Profile → Authentication confirms it (2026-12-06):
+  no security key or authenticator app, login through Apple only.
 - Bot settings: bot fight mode and JavaScript detections on; AI training
   crawlers disallowed through the managed `robots.txt`; the AI-bot block
   rule itself is off (open question for the operator).
