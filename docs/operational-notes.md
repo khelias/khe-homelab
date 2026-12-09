@@ -323,6 +323,10 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   SPA fallback to `/index.html`.
 - Security headers in `headers.conf`, with the reason its CSP sets only
   `frame-ancestors`.
+- `/photos/` holds the atlas's picked photos, which the khe-trips deploy
+  fetches from Immich: `private, max-age=86400` on a hit and `no-store` on a
+  miss (a `map` on `$status`), so a missing photo is not kept for a year as
+  under `/assets/`, nor made public as the `.jpg` rule would.
 - `nginx.conf` and `headers.conf` are single-file bind mounts: a change to
   them alone needs a deploy with `force_recreate`, as landing.
 - Source: `khelias/khe-trips` (private).
