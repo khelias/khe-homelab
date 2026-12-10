@@ -102,9 +102,8 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
    `trips`, `status` and `stories`, and trips' route goes, with a move to an Access
    application of its own, when its backend lands.
    The one exception for the private khe-trips atlas is its public demo at
-   `khe.ee/trips/`, which shows only trips that are over, and only their
-   short title, place and start date for trips that do not open
-   (a decision in khe-trips' own records).
+   `khe.ee/trips/`, which holds only invented trips and nothing of the
+   family's (a decision in khe-trips' own records).
    Landing serves it as khe-trips built it, like `/r/`: no edge cache and
    never indexed.
 6. **AdGuard's live `AdGuardHome.yaml` is gitignored.** Apply changes as
