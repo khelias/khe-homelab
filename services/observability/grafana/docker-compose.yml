@@ -4,7 +4,7 @@ services:
   # ever exposing it externally.
   # Datasources are auto-provisioned from config/provisioning/.
   grafana:
-    image: grafana/grafana:13.3.2@sha256:1b8b4d34bde1e7c95dd639523a0dab6481f4d4e4b9727022c66f28cf3c708060
+    image: grafana/grafana:13.4.0@sha256:39ea0b320e028714b493a24fe8b3fc6223bbced72c3af22016fa485e74c0d2f5
     container_name: grafana
     restart: unless-stopped
     ports:
