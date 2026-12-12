@@ -10,7 +10,8 @@
       "mcp__k2__files",
       "mcp__k2__light",
       "mcp__k2__camera",
-      "mcp__k2__upload"
+      "mcp__k2__upload",
+      "mcp__k2__history"
     ],
     "ask": [
       "Bash(ssh:*)",

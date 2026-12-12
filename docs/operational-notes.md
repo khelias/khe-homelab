@@ -203,6 +203,9 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
   stories app's builds into `/srv/data/stories/`; estate ADR-031)
 - `/home/khe/actions-runner-albums` - khe-albums (copies the swipe triage
   page into `/srv/data/swipe/app` with `publish-static.sh`; khe-albums ADR-002)
+- `/home/khe/actions-runner-workshop` - khe-workshop-data (copies the
+  private room into `/srv/data/workshop/app` with `publish-static.sh`;
+  estate ADR-043)
 
 `backup.sh` saves the identity of every `actions-runner*` directory that has
 a `.runner` file.
@@ -453,6 +456,23 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   edge after ~1.7MB, the same POST via NPM on the LAN reached Immich.
   Routing the tunnel through NPM would not help - the cap is at the CF
   edge, before the origin. Large videos have to go via LAN or Tailscale.
+
+## Workshop
+
+- `services/apps/workshop/` stack: Töökoda's private room at
+  `workshop.khe.ee` ([estate ADR-043](https://github.com/khelias/khe-architecture/blob/main/decisions/043-household-parts-are-public-source-built-into-khe-sites.md) point 6), nginx alpine pinned as trips.
+  The public room is landing's `khe.ee/workshop/`, built by khe-sites.
+- `workshop.khe.ee` -> `workshop:80` via CF Tunnel from outside, and via an
+  AdGuard rewrite and an NPM proxy host on the LAN and over Tailscale, like
+  trips. CF Access from outside with the shared "Owner only" policy.
+- `/srv/data/workshop/app` is the build, read-only. Its names carry no hash,
+  so every file is `private, no-cache`; a miss is a 404, not a page. The
+  headers are set once at the server level in `nginx.conf`.
+- Deployed by khe-workshop-data's `deploy.yml`: it builds on a GitHub-hosted
+  runner from the khe-workshop commit the data repo pins, and its runner here
+  (`/home/khe/actions-runner-workshop`) publishes it with `publish-static.sh`.
+- `nginx.conf` is a single-file bind mount: a change to it alone needs a
+  deploy with `force_recreate`, as landing.
 
 ## swipe (khe-albums' triage page)
 

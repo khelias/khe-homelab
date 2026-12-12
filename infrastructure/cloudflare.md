@@ -21,6 +21,7 @@ Tunnel routes directly to Docker containers. LAN traffic goes via NPM (split-hor
 | games.khe.ee        | games:80                    | — (CF only)                 | no AdGuard rewrite; edge fallback Worker on `games.khe.ee/*` ([Workers routes](#workers-routes)) |
 | trips.khe.ee        | trips:80                    | trips:80                    | CF Access (external only), like dash |
 | stories.khe.ee      | stories:80                  | stories:80                  | CF Access (external only), its own application; never in the edge copy |
+| workshop.khe.ee     | workshop:80                 | workshop:80                 | CF Access (external only), like dash; Töökoda's private room ([estate ADR-043](https://github.com/khelias/khe-architecture/blob/main/decisions/043-household-parts-are-public-source-built-into-khe-sites.md)); never in the edge copy |
 | draft.khe.ee        | draft:8080                  | — (CF Access)               | dufs editor; CF Access OTP on all networks; **sole auth layer** (dufs runs without `--auth`, see service-choices.md); only on `draft-tunnel`; no AdGuard rewrite |
 | pages.khe.ee        | pages:80                    | — (CF only)                 | public; serves published pages read-only; no AdGuard rewrite |
 
@@ -103,6 +104,7 @@ Identity: One-time PIN via email (no OAuth setup needed).
 | Unejänku     | stories.khe.ee | Unejänku parents (its own policy, 730 h session; checked 2026-12-06) |
 | Makett preview | makett.khe.ee | Owner only |
 | Uptime Kuma  | status.khe.ee | Owner only |
+| KHE Workshop | workshop.khe.ee | Owner only |
 | Makett webhook | makett.khe.ee/api/stripe/webhook | Stripe webhook (bypass): Bypass, Everyone |
 
 Every application but the webhook uses the one reusable policy "Owner
@@ -110,14 +112,14 @@ only" (edit once → applies to all). Despite its name it lets in both
 parents' e-mails, so both reach every one of these apps, `draft` included,
 which has no login of its own. Its session is 24 hours, which overrides the
 applications' own.
-Unejänku's Access application is created before the tunnel route to `stories:80`,
-or the family build and the whole audio store are public in between; an
-unauthenticated `curl -sI https://stories.khe.ee/` must then answer 302 to
-the Access login.
+An application is created before its hostname's tunnel route or first deploy,
+or the app is public in between (for Unejänku, the family build and the whole
+audio store); an unauthenticated `curl -sI https://<host>/` must then answer
+302 to the Access login.
 The policy combines `Include: Emails = both parents` AND `Require: Countries = Estonia`.
 The VM is not a Tailscale exit node (it advertises only the `192.168.0.0/24`
 subnet route), so Tailscale does not carry the family past the country rule
-when abroad. Over Tailscale, `dash.khe.ee`, `trips.khe.ee`, `status.khe.ee` and `stories.khe.ee` resolve through AdGuard to
+when abroad. Over Tailscale, `dash.khe.ee`, `trips.khe.ee`, `status.khe.ee`, `stories.khe.ee` and `workshop.khe.ee` resolve through AdGuard to
 `192.168.0.11` and go through NPM, so Access never sees them, abroad
 included: the home route of
 [estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md) point 4. `draft.khe.ee` has no AdGuard rewrite: it reaches Cloudflare from
@@ -126,10 +128,6 @@ the device's own connection, and the country rule blocks it outside Estonia.
 `draft.khe.ee` has no application-level login behind Access (dufs runs
 without `--auth`), so removing or loosening its Access application exposes the
 editor outright.
-
-The makett preview's application is created before its first deploy, or the
-preview is public in between; an unauthenticated `curl -sI
-https://makett.khe.ee/` must then answer 302 to the Access login.
 
 The makett webhook application lets Stripe reach the one path
 `makett.khe.ee/api/stripe/webhook`; a path application takes precedence over
@@ -142,7 +140,7 @@ https://makett.khe.ee/api/stripe/webhook` answers 400 (no signature) while
 ## Custom Login Page
 
 Zero Trust → Reusable components → Custom pages → Access login page.
-Applies to all Access-protected apps (dash, trips, status, stories, draft).
+Applies to all Access-protected apps (dash, trips, status, stories, workshop, draft, makett).
 
 | Field | Value |
 |-------|-------|

@@ -23,7 +23,7 @@
         "multi": true,
         "includeAll": true,
         "allValue": null,
-        "query": "khe.ee,games.khe.ee,pages.khe.ee,makett.khe.ee,dash.khe.ee,vault.khe.ee,photos.khe.ee,status.khe.ee,stories.khe.ee,trips.khe.ee,draft.khe.ee",
+        "query": "khe.ee,games.khe.ee,pages.khe.ee,makett.khe.ee,dash.khe.ee,vault.khe.ee,photos.khe.ee,status.khe.ee,stories.khe.ee,trips.khe.ee,workshop.khe.ee,draft.khe.ee",
         "current": {
           "text": "All",
           "value": "$__all"

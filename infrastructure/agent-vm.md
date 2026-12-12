@@ -154,9 +154,11 @@ host use and the VM locked up under `npm ci`.
   `/usr/bin/python3 -I /usr/local/lib/khe/k2/k2_mcp.py`, listed only once that
   file is installed. The K2 files come from khe-meta's `origin/main`, never
   the working tree; the setup shows their diff against the installed copies
-  and installs them only on the operator's yes. `k2` has six tools: `status`,
-  `files`, `light`, `camera` (1 to 3 frames, shown inline) and `upload` are
-  allowed in the template and run without a tap; `print` carries the
+  and installs them only on the operator's yes. `k2` has seven tools: `status`,
+  `files`, `light`, `camera` (1 to 3 frames, shown inline), `upload` and
+  `history` (the printer's job history, saved to
+  `~/.cache/k2-history/history.json` for khe-workshop-data's
+  `sync_prints.py --from`) are allowed in the template and run without a tap; `print` carries the
   forced-confirmation flag in the server's code, so it asks on every call
   whatever the rules say. The guards are `k2.py`'s: `upload` and `print`
   take only an absolute path to a plain file under `~/khe` or the session's

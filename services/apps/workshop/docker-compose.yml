@@ -1,0 +1,28 @@
+# Töökoda's private room at workshop.khe.ee, behind Cloudflare Access (estate
+# ADR-043 point 6). khe-workshop-data's deploy fills /srv/data/workshop/app,
+# which must exist before this starts, or Docker creates it root-owned.
+services:
+  workshop:
+    image: nginx:1.31.11-alpine@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
+    container_name: workshop
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /srv/data/workshop/app:/usr/share/nginx/html:ro
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:80/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+
+networks:
+  proxy:
+    external: true

@@ -39,7 +39,7 @@ services/
   media/           Immich and the swipe triage page
   home/            Home Assistant (container only), Mosquitto, PAI (Paradox alarm),
                    Matter server
-  apps/            landing, games, pages, trips, stories
+  apps/            landing, games, pages, trips, stories, workshop
   observability/   Loki, Prometheus, Grafana, Alloy, Alertmanager
 infrastructure/    Proxmox, network, Cloudflare, Tailscale docs; agent-vm.md and
                    agent-vm/ (units and settings template) for the workspace
@@ -99,7 +99,7 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
    ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)).
    Such an app gets a home route (an AdGuard rewrite and an NPM host) only
    while it has no backend that reads the Access identity; today `dash`,
-   `trips`, `status` and `stories`, and trips' route goes, with a move to an Access
+   `trips`, `status`, `stories` and `workshop`, and trips' route goes, with a move to an Access
    application of its own, when its backend lands.
    The one exception for the private khe-trips atlas is its public demo at
    `khe.ee/trips/`, which holds only invented trips and nothing of the

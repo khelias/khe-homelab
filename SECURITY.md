@@ -339,8 +339,8 @@ Independent layers, each a way in with its own control:
 
 - **External access, Cloudflare Tunnel.** Cloudflare terminates TLS and
   forwards to the containers over an outbound-only tunnel. The private apps
-  (the dashboard, status, trips, stories, the pages editor) sit behind Cloudflare
-  Access with email OTP.
+  (the dashboard, status, trips, stories, the workshop's private room, the
+  pages editor) sit behind Cloudflare Access with email OTP.
 - **Remote admin, Tailscale.** The Docker VM is a Tailscale subnet router
   for the LAN, so a Tailscale device reaches the Proxmox UI, AdGuard, NPM
   admin and SSH to the VM. It also lets phones pass Cloudflare's 100MB upload
@@ -375,7 +375,7 @@ are on `home-internal` only, shared with Home Assistant and not with
 cloudflared or the public sites. The Matter server runs on the host network,
 so ufw filters it: its unauthenticated WebSocket is open to `home-internal`
 alone, and only unicast mDNS from the LAN's IPv6 prefixes is let in for it
-([notes](docs/operational-notes.md#matter-server)). `dash`, `trips` and `stories` open without a
+([notes](docs/operational-notes.md#matter-server)). `dash`, `trips`, `stories` and `workshop` open without a
 login, and `status` without Access (Kuma keeps its own login), from the
 LAN and the tailnet, through AdGuard rewrites and NPM
 ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)).
