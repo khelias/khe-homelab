@@ -150,7 +150,7 @@ Applies to all Access-protected apps (dash, trips, status, stories, workshop, dr
 | Message | `Sign in with your authorized email to receive a one-time code. All access attempts are logged.` |
 | Background color | `#09090b` (matches landing page `--bg`) |
 
-Logo is khe.ee's favicon, the family mark: "KHE" in Familjen Grotesk 600 with the Home room's red `.ee`, drawn as paths in a rounded box, light or dark with the system setting (khe-sites `src/landing/logo.svg`).
+Logo is khe.ee's favicon, the family mark: a red building block with K, H and E on its three faces, one drawing for both themes. It is `mark.svg` from khe-ui's `@khelias/ui` package, which khe-sites' build copies to `/logo.svg` (khe-sites keeps no `src/landing/logo.svg`).
 
 ## WAF Custom Rules
 
