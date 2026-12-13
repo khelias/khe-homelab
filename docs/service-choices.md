@@ -43,6 +43,7 @@ comparable, the one that scores better on these wins.
 | Mesh VPN              | Tailscale             | High       | 2026-05-05    |
 | Password manager      | Vaultwarden           | High       | 2026-05-05    |
 | Photo management      | Immich                | High       | 2026-05-05    |
+| Trip planner          | TREK, on trial to 2027-01-31 | Low | 2026-12-13    |
 | Photo triage UI       | Immich Swipe          | Medium     | 2026-11-24    |
 | Media server          | Jellyfin, removed 2026-10 | —      | 2026-10-01    |
 | Audiobook server      | Audiobookshelf, removed 2026-10 | — | 2026-10-01   |
@@ -308,6 +309,39 @@ today.
 
 - We stop using a phone for primary photo capture (unlikely).
 - Immich pivots to closed-source / commercial-only (no signal of this).
+
+---
+
+## Trip planner - TREK (on trial)
+
+On trial from December 2026 to 2027-01-31, with a real trip in it, beside our
+own atlas at `trips.khe.ee` (khe-trips). Then one of three is chosen: TREK for
+everything, TREK for plans with the atlas for memories, or the atlas. khe-trips
+gets no new features until that day.
+
+### Alternatives considered
+
+| Tool | Notable strengths | Why not for us |
+|------|-------------------|----------------|
+| **[TREK](https://github.com/liketrek/TREK)** | Co-editing, phone apps that keep a trip offline, costs and bookings, an MCP endpoint for the agent; one container with SQLite | (on trial) |
+| khe-trips as it is | Our own look, the memories view with Immich's photos, read offline | One writer: a trip is a JSON file in git, so nobody edits it on the road |
+| khe-trips with a backend of its own | Fits exactly, every change recorded, edits offline | Months of work for what TREK largely does today; on hold until the verdict |
+
+### Known costs
+
+- A young project (public since March 2026) under AGPL-3.0, with large releases
+  close together. Migrations only go forward, so minors wait for review.
+- Its login page is on the internet and some of its pictures open without one
+  ([SECURITY.md](../SECURITY.md#network-exposure)).
+- It does not record who changed a place, a day or a booking. Offline, only
+  places, visit times and packing items can be edited.
+- Map tiles, routes and place search come from public OpenStreetMap services,
+  which see the places, not whose trip it is.
+
+### When we'd revisit
+
+- On 2027-01-31, with the verdict.
+- TREK is abandoned or changes its licence, or an update loses data.
 
 ---
 
@@ -791,7 +825,7 @@ GitHub-native dependency-update bot. Dependabot is the realistic alternative
 but Renovate's grouping + scheduling + Docker-tag strategies are richer.
 It runs every weekend; each image's bump comes in its own PR, and patch,
 minor and digest bumps automerge, except the critical-infrastructure group
-(one PR, never automerged), Home Assistant minor releases, every Matter
+(one PR, never automerged), Home Assistant and TREK minor releases, every Matter
 server update (it holds the fabric's keys) and autoheal,
 which has no version tag and comes once a month for review. Majors wait
 for review. A Docker Hub release waits three days before its PR. Configured in `renovate.json` at repo root.

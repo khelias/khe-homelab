@@ -25,6 +25,7 @@ DEPLOY_ORDER=(
   "apps/trips"
   "apps/stories"
   "apps/workshop"
+  "apps/trek"
   "observability/alertmanager"
   "observability/grafana"
   "observability/alloy"

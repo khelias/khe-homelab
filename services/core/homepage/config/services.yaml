@@ -34,6 +34,12 @@
         description: Perereiside atlas
         server: my-docker
         container: trips
+    - TREK:
+        icon: mdi-bag-suitcase
+        href: https://trek.khe.ee
+        description: Reiside plaanimine
+        server: my-docker
+        container: trek
 
 - Veeb:
     - khe.ee:

@@ -39,7 +39,7 @@ services/
   media/           Immich and the swipe triage page
   home/            Home Assistant (container only), Mosquitto, PAI (Paradox alarm),
                    Matter server
-  apps/            landing, games, pages, trips, stories, workshop
+  apps/            landing, games, pages, trips, stories, workshop, trek
   observability/   Loki, Prometheus, Grafana, Alloy, Alertmanager
 infrastructure/    Proxmox, network, Cloudflare, Tailscale docs; agent-vm.md and
                    agent-vm/ (units and settings template) for the workspace
@@ -83,8 +83,9 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
    and `/srv/data` is a soft NFS mount; khe-home-assistant's deploy writes
    its managed files there. State that lives in the checkout: Mosquitto's
    `./data`, and AdGuard's live `config/AdGuardHome.yaml` (gitignored, seeded
-   from the committed template, rule 6). `backup.sh` tars HA's config volume (plus a recorder dump), the Matter
-   server's volume and Mosquitto's `config/`, not its `data/`.
+   from the committed template, rule 6). `backup.sh` tars HA's config
+   volume (plus a recorder dump), TREK's two volumes (plus a DB copy), the
+   Matter server's volume and Mosquitto's `config/`, not its `data/`.
 5. **Ingress through the shared `proxy` network** for NPM; separate networks
    isolate databases. The `draft.khe.ee` editor, which runs without an app
    login, sits on `draft-tunnel`, shared only with `cloudflare-tunnel`; the
@@ -150,7 +151,7 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   `docker-vm-agent`, with the same limits as everywhere (estate ADR-023).
 - On the VM: `./scripts/deploy.sh status|pull|up|down`, `./scripts/backup.sh`
   (Postgres dumps, config snapshots, HA's config volume and recorder, the
-  Vaultwarden DB copy). Per service:
+  Vaultwarden and TREK DB copies). Per service:
   `cd services/<group>/<service> && docker compose up -d`.
 - **A push to `main` is the deploy.** `deploy.yml` runs when `services/**`,
   `scripts/deploy.sh`, `scripts/deploy-stacks.sh`, `scripts/lib.sh` (which
@@ -181,7 +182,7 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
 - **Automated writers**
   ([estate ADR-007](https://github.com/khelias/khe-architecture/blob/main/decisions/007-automated-writers.md)): Renovate
   automerges Docker patch, minor and digest updates except Home Assistant
-  minors, the Matter server, the critical-infrastructure group and autoheal
+  and TREK minors, the Matter server, the critical-infrastructure group and autoheal
   (a monthly PR for review), and Docker Hub updates wait three days first (`renovate.json`), the pin
   Apps automerge estate image pins (rule 3), every merge to `main` deploys,
   and scheduled jobs back up (the offsite prune is attended), verify a
@@ -195,8 +196,9 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   and push; for an image that keeps state, also restore its data from the
   backup taken before the update
   ([runbook](docs/runbook.md#undoing-an-automerged-update)).
-- **A new app database** joins `POSTGRES_JOBS` in `scripts/backup.sh` and the
-  weekly restore check (`restore-verify.yml`, Immich and Vaultwarden today) in the
+- **A new app database** gets a consistent copy in `scripts/backup.sh` (Postgres
+  through `POSTGRES_JOBS`, SQLite through its backup API) and joins the
+  weekly restore check (`restore-verify.yml`; Immich, Vaultwarden and TREK today) in the
   change that creates it, and one passing restore of it comes before any
   data that is not the family's own
   ([estate ADR-004](https://github.com/khelias/khe-architecture/blob/main/decisions/004-app-backend-and-identity.md) point 6).
@@ -219,7 +221,7 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   for the `homelab-status.sh` snapshot that the `khe-homelab-status` timer
   writes every 5 min. This repo's Actions logs are public, so `ops-status.yml`
   prints only the summary. Loki has no per-stream access control, so
-  Vaultwarden, Home Assistant, Immich and trips logs are reachable too: query
+  Vaultwarden, Home Assistant, Immich, trips and TREK logs are reachable too: query
   only what the task needs, and never quote personal data or tokens from them.
 - **`docker-vm-agent <verb>` for what Loki does not show** (estate
   ADR-023), on the laptop and on agent-vm, where it is called by its full

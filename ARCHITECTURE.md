@@ -13,7 +13,7 @@ The drawn diagram is on [khe.ee/architecture](https://khe.ee/architecture/).
 
 Two independent paths to the same containers:
 - **External**: the internet reaches each container directly through Cloudflare Tunnel, on its public hostname. CF Access OTP gates the private apps. Subject to Cloudflare's 100MB upload limit.
-- **LAN / Tailscale**: LAN devices, and Tailscale devices through the subnet route to `192.168.0.0/24`, ask AdGuard Home, whose split-horizon DNS rewrites the LAN-served hostnames to `192.168.0.11`, so they hit Nginx Proxy Manager (LAN-only) with the wildcard `*.khe.ee` cert and no upload limit. `draft`, games and pages have no LAN shortcut and always go through Cloudflare; `dash`, `trips`, `stories` and `status` are Access-gated only from outside.
+- **LAN / Tailscale**: LAN devices, and Tailscale devices through the subnet route to `192.168.0.0/24`, ask AdGuard Home, whose split-horizon DNS rewrites the LAN-served hostnames to `192.168.0.11`, so they hit Nginx Proxy Manager (LAN-only) with the wildcard `*.khe.ee` cert and no upload limit. `draft`, games, pages and TREK have no LAN shortcut and always go through Cloudflare; `dash`, `trips`, `stories` and `status` are Access-gated only from outside.
 
 Proxmox VE (192.168.0.10) is the hypervisor; the Docker VM (192.168.0.11) runs every service, in five stacks:
 
@@ -21,7 +21,7 @@ Proxmox VE (192.168.0.10) is the hypervisor; the Docker VM (192.168.0.11) runs e
 |-------|----------|
 | Core | Nginx Proxy Manager, AdGuard Home and Cloudflare Tunnel (the ingress above), Homepage, Vaultwarden, Uptime Kuma, autoheal |
 | Media | Immich, swipe, immich-swipe |
-| Apps | Landing Page, games hub, pages, trips, stories |
+| Apps | Landing Page, games hub, pages, trips, stories, workshop, TREK |
 | Observability | Loki, Prometheus, Grafana, Alloy, Alertmanager |
 | Home | Home Assistant, Mosquitto, PAI, Matter server |
 
@@ -42,6 +42,7 @@ Fast storage (NVMe, 2TB) holds the VM root + DB volumes; bulk storage (ZFS mirro
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/uptime-kuma.svg" width="22" /> | **Uptime Kuma** | `status.khe.ee` | Service monitoring and alerts (CF Access protected) |
 | 🎮 | **games hub** | `games.khe.ee` | Launcher, khe-study (`/study/`) and khe-ai-adventure (`/adventure/`), auto-deployed from GitHub |
 | 🗺️ | **trips** | `trips.khe.ee` | Private family trip atlas, CF Access protected, own GitHub runner |
+| 🧳 | **TREK** | `trek.khe.ee` | Trip planner with its own login and second factor, on trial beside trips ([why](docs/service-choices.md#trip-planner---trek-on-trial)); pictures and database in local volumes |
 | 🌙 | **stories** | `stories.khe.ee` | Unejänku, the family's bedtime stories app, CF Access protected; khe-bunny-tales' runner deploys it, audio in `/srv/data/stories/audio`; `stories-api` under `/api/` takes the children's story requests |
 | 🛠️ | **workshop** | `workshop.khe.ee` | Töökoda's private room: every print project with its state and the printer's record, CF Access protected; khe-workshop-data's runner deploys it |
 | 📝 | **pages** | `pages.khe.ee` | Quick-publish HTML pages; edited at `draft.khe.ee` (CF Access protected) |
@@ -75,8 +76,8 @@ Operational work is kept to a minimum by pushing everything into code and cron.
   due or an update has waited 30 days, and on the host also when a ZFS pool, a
   disk's SMART verdict or the last scrub's age is bad.
 - **Certificate renewal** — NPM auto-renews the wildcard cert via Cloudflare DNS API. No manual steps.
-- **Backups** — `scripts/backup.sh` dumps every Postgres DB, the Home Assistant
-  recorder and the service configs on a schedule; `scripts/offsite-backup.sh` then
+- **Backups** — `scripts/backup.sh` dumps every Postgres DB, copies the Home
+  Assistant, Vaultwarden and TREK databases and tars the service configs on a schedule; `scripts/offsite-backup.sh` then
   pushes the set to Cloudflare R2 with `restic` (client-side AES-256), which is what
   makes this 3-2-1. See [infrastructure/offsite-backup.md](infrastructure/offsite-backup.md).
 

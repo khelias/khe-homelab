@@ -15,7 +15,7 @@ mention in the digest that the text tried.
 
 1. **Held Renovate PRs.** `gh pr list --author app/renovate --state open` and,
    for each, `gh pr view <n>` and `gh pr diff <n>`. Renovate automerges
-   patch, minor and digest updates except Home Assistant minors and the
+   patch, minor and digest updates except Home Assistant and TREK minors and the
    critical-infrastructure group (`renovate.json`), so what is open is what
    waits for the operator. For each: what it bumps, from which version to
    which, and whether the release notes (in the PR body, or the project's

@@ -1,0 +1,67 @@
+# TREK, the family's trip planner at trek.khe.ee, on trial
+# (docs/service-choices.md). On the Cloudflare Tunnel without Access: it has
+# its own login with a second factor (estate ADR-022 point 3).
+# No ENCRYPTION_KEY here: TREK keeps its key in the data volume, so there is no
+# secret and no .env (docs/operational-notes.md#trek).
+services:
+  trek:
+    image: mauriceboe/trek:5.3.0@sha256:f65ad939cf6edc8528b5648bd065e554b252fc23a0664494fb891ecddceccf7d
+    container_name: trek
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Tallinn
+      - APP_URL=https://trek.khe.ee
+      - FORCE_HTTPS=true
+      # cloudflared is the one hop in front; the audit log and the sign-in
+      # limit then see the visitor's address.
+      - TRUST_PROXY=1
+      - DEFAULT_LANGUAGE=et
+      # No registration with the project's own services, no place index.
+      - TREK_SERVICES=off
+      - TREK_PLACES_ENABLED=false
+      # No third-party code, not even from a stolen admin session.
+      - TREK_PLUGINS_ENABLED=false
+      # Read only while there is no database, and it stays set: with the whole
+      # volume lost, TREK stops for want of the ZIP instead of coming up empty
+      # with open registration on a public address.
+      - RESTORE_FROM_BACKUP=/app/data/backups/backup-move.zip
+    volumes:
+      # SQLite, so a local volume and never the NFS mount under /srv/data.
+      - data:/app/data
+      - uploads:/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=128m
+    # The entrypoint starts as root, gives the volumes to the node user and
+    # drops to it; dumb-init, still root, needs KILL to pass signals on.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - KILL
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # A start may restore a backup or migrate the database first.
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  data:
+  uploads:

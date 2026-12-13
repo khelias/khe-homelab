@@ -12,10 +12,8 @@
 # crashes on restore, but a snapshot captured mid-transaction is not
 # guaranteed consistent. Acceptable for this homelab
 # — fixing it properly requires per-service quiesce or SQLite .backup API.
-# The Home Assistant recorder DB and the Vaultwarden DB are copied through
-# their backup APIs below: the recorder instead of being tarred, in a
-# throwaway container so the copy is charged to its own memory cgroup;
-# Vaultwarden in addition to its tar, which keeps the live DB as a fallback.
+# The Home Assistant recorder, Vaultwarden and TREK DBs are copied through
+# their backup APIs below, each in its own section.
 set -uo pipefail
 
 # Optional heartbeat ping — silently disabled if no URL configured.
@@ -75,20 +73,36 @@ volume_exists() {
 # if the archive fails — matches the pg_dump pattern below.
 # Extra arguments after <name> go to tar verbatim (e.g. --exclude=PATTERN;
 # busybox matches an unanchored pattern against every path component).
+# A name ending in .tar is written uncompressed, for a tree of pictures
+# (docs/operational-notes.md#trek, Backup).
 tar_via_alpine() {
-  local src="$1" name="$2"
+  local src="$1" name="$2" file="$2.tar.gz" mode=czf
   shift 2
-  local out="$BACKUP_DIR/${name}.tar.gz"
+  case "$name" in *.tar) file="$name" mode=cf ;; esac
+  local out="$BACKUP_DIR/$file"
   local err="$BACKUP_DIR/${name}.err"
   if docker run --rm \
        -v "$src":/data:ro \
        -v "$BACKUP_DIR":/backup \
-       alpine:3 tar czf "/backup/${name}.tar.gz" "$@" -C /data . 2>"$err"; then
+       alpine:3 tar "$mode" "/backup/$file" "$@" -C /data . 2>"$err"; then
     rm -f "$err"
     return 0
   fi
   rm -f "$out"    # avoid leaving a partial archive that looks valid
   return 1
+}
+
+# backup_volume <volume> <name> [tar arguments...]
+backup_volume() {
+  local volume="$1" name="$2"
+  shift 2
+  if ! volume_exists "$volume"; then
+    fail "volume missing: $volume"
+    return
+  fi
+  echo "-> volume: $volume"
+  tar_via_alpine "$volume" "$name" "$@" \
+    || fail "tar failed: $volume (see ${name}.err)"
 }
 
 # --- PostgreSQL: pg_dump per database (not pg_dumpall — that needs superuser
@@ -141,15 +155,7 @@ NAMED_VOLUMES=(
 )
 
 for entry in "${NAMED_VOLUMES[@]}"; do
-  volume="${entry%%:*}"
-  name="${entry##*:}"
-  if ! volume_exists "$volume"; then
-    fail "volume missing: $volume"
-    continue
-  fi
-  echo "-> volume: $volume"
-  tar_via_alpine "$volume" "$name" \
-    || fail "tar failed: $volume (see ${name}.err)"
+  backup_volume "${entry%%:*}" "${entry##*:}"
 done
 
 # --- Vaultwarden. Its SQLite DB is copied through Vaultwarden's own `backup`
@@ -194,6 +200,47 @@ if container_running "$VW_CONTAINER"; then
 else
   fail "container not running: $VW_CONTAINER"
 fi
+
+# --- TREK. Its SQLite DB is copied through the .backup API of the image's own
+#     better-sqlite3, as the node user: the container's root has no capability
+#     to read that user's files. Out of WAL mode the copy is one file that
+#     opens read-only. The DB comes before the uploads, so a picture added in
+#     between is an extra file, not a missing one. Left out of the tar: the live
+#     DB, TREK's own copies of it and its ZIPs of the same data, the log, and
+#     the key that signs sessions, since these files are readable to every user
+#     on the share; TREK makes a new one and everyone signs in again.
+TREK_CONTAINER="trek"
+if container_running "$TREK_CONTAINER"; then
+  echo "-> sqlite: trek db"
+  dump_file="$BACKUP_DIR/trek-db.sqlite3.gz"
+  err_file="$BACKUP_DIR/trek-db.err"
+  if { docker exec -u node "$TREK_CONTAINER" node -e '
+const fs = require("fs"), Database = require("better-sqlite3");
+const copy = "/tmp/trek-backup.db";
+fs.rmSync(copy, { force: true });
+new Database("/app/data/travel.db", { readonly: true }).backup(copy).then(() => {
+  const db = new Database(copy);
+  db.pragma("journal_mode = DELETE");
+  db.close();
+});' && docker exec -u node "$TREK_CONTAINER" cat /tmp/trek-backup.db | gzip -c > "$dump_file"; } 2>"$err_file"; then
+    rm -f "$err_file"
+  else
+    rm -f "$dump_file"
+    fail "trek db backup failed: $TREK_CONTAINER (see $(basename "$err_file"))"
+  fi
+  docker exec -u node "$TREK_CONTAINER" rm -f /tmp/trek-backup.db
+else
+  fail "container not running: $TREK_CONTAINER"
+fi
+backup_volume "trek_data" "trek-data" \
+  --exclude='./travel.db*' \
+  --exclude='./pre-migrate-*.db' \
+  --exclude='./backups' \
+  --exclude='./tmp' \
+  --exclude='./logs' \
+  --exclude='./.jwt_secret'
+backup_volume "trek_uploads" "trek-uploads.tar"
+"$(dirname "$0")/verify-trek-backup.sh" "$BACKUP_DIR" || fail "trek backup did not verify"
 
 # --- Host bind mounts (config + small user data on /srv).
 #     The repo-tracked config dirs (homepage, adguard) are also tar'd because
@@ -260,15 +307,10 @@ else
   fail "container not running: $HA_CONTAINER"
 fi
 
-if volume_exists "$HA_CONFIG"; then
-  echo "-> volume: $HA_CONFIG (recorder DB excluded, dumped above)"
-  tar_via_alpine "$HA_CONFIG" "homeassistant-config" \
-      --exclude='home-assistant_v2.db*' \
-      --exclude='home-assistant.log*' \
-    || fail "tar failed: $HA_CONFIG (see homeassistant-config.err)"
-else
-  fail "volume missing: $HA_CONFIG"
-fi
+# Without the recorder DB, dumped above.
+backup_volume "$HA_CONFIG" "homeassistant-config" \
+  --exclude='home-assistant_v2.db*' \
+  --exclude='home-assistant.log*'
 
 # --- VM-local state that lives outside filesystem dirs or needs selective
 #     capture. Placed in /srv/backups so Etapp 2 (restic) picks them up

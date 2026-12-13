@@ -24,8 +24,8 @@
       "labels": ["dependencies", "breaking"]
     },
     {
-      "description": "Home Assistant's monthly release (2026.9 -> 2026.10) is a minor to Renovate but carries breaking changes, so it waits for review in its own PR. Patches (2026.9.x) keep automerging. Placed after the automerge rule so it overrides it.",
-      "matchPackageNames": ["ghcr.io/home-assistant/home-assistant"],
+      "description": "Home Assistant's monthly release (2026.9 -> 2026.10) is a minor to Renovate but carries breaking changes, so it waits for review in its own PR. Patches (2026.9.x) keep automerging. A TREK minor waits too: it may migrate the database, which an older image then refuses. Placed after the automerge rule so it overrides it.",
+      "matchPackageNames": ["ghcr.io/home-assistant/home-assistant", "mauriceboe/trek"],
       "matchUpdateTypes": ["minor"],
       "automerge": false
     },
@@ -33,6 +33,11 @@
       "description": "The Matter server holds the fabric's keys and may migrate them when it starts, and ghcr images get no release-age wait, so every update waits for review and is merged after a backup. Placed after the automerge rule so it overrides it.",
       "matchPackageNames": ["ghcr.io/matter-js/matterjs-server"],
       "automerge": false
+    },
+    {
+      "description": "TREK's login page is public, so its patches keep coming in PRs of their own, and automerge, while a minor waits for review (the rule above).",
+      "matchPackageNames": ["mauriceboe/trek"],
+      "separateMinorPatch": true
     },
     {
       "description": "Critical infrastructure: never automerge, collect every update type into one PR. Placed after the automerge rule so it overrides it, which keeps the package list in exactly one place.",

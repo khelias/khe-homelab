@@ -474,6 +474,69 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 - `nginx.conf` is a single-file bind mount: a change to it alone needs a
   deploy with `force_recreate`, as landing.
 
+## TREK
+
+- `services/apps/trek/` stack: TREK, the ready-made trip planner on trial at
+  `trek.khe.ee` ([why](service-choices.md#trip-planner---trek-on-trial)), one
+  container with SQLite. `trek.khe.ee` -> `trek:3000` via CF Tunnel only: no
+  Access, no AdGuard rewrite, no NPM host, so without internet at home the
+  phones have what their app keeps offline.
+- **State is two local volumes**, `trek_data` (database, keys, logs, TREK's own
+  ZIP backups) and `trek_uploads` (pictures, documents).
+- **The encryption key is a file**, `.encryption_key` in `trek_data`, and the
+  compose file sets no `ENCRYPTION_KEY`. TREK's ZIP holds the key only then,
+  and without the key no second factor opens, so nobody can sign in. Do not
+  set the variable: TREK refuses to start when it differs from the file.
+- **`RESTORE_FROM_BACKUP` stays set** on purpose (the compose file says why);
+  with a database there, TREK logs one warning about it at each start. Never
+  start TREK with `travel.db` gone and the ZIP still in `backups/`: it would
+  bring back the data of the day it was moved here.
+- **Registration is closed and a second factor required in TREK's admin
+  page**, which is state in the database, not in git. `GET
+  /api/auth/app-config` shows both (`password_registration: false`,
+  `require_mfa: true`). Sign-ins and invites share ten tries per address in
+  15 minutes.
+- `FORCE_HTTPS` answers 301 to a request without `X-Forwarded-Proto: https`,
+  which cloudflared sends; `/api/health` is exempt, so the healthcheck and
+  Uptime Kuma (`http://trek:3000/api/health`) ask over plain http.
+- A script that calls `trek.khe.ee` (the agent's MCP client) sends a
+  `User-Agent` of its own, or Cloudflare answers 403
+  ([WAF notes](../infrastructure/cloudflare.md#waf-custom-rules)).
+- **Its log names people**: e-mail addresses, visitors' addresses and trip
+  titles, in Loki with the rest. There is no mail server set, so a password
+  reset's link, good for an hour, is printed there too. With a second factor
+  on it is not enough to get in; a new account turns its own on at once.
+- **Backup:** `backup.sh` writes `trek-db.sqlite3.gz` (a consistent copy),
+  `trek-data.tar.gz` (the encryption key) and `trek-uploads.tar`, then runs
+  `verify-trek-backup.sh` on them. The session key is left out, so after a
+  restore everyone signs in again. The pictures' tar is not compressed, because
+  restic stores a gzipped one whole again after one new picture (measured: 58
+  MB against 2 MB for one added to 60 MB), in a bucket pruned once a quarter.
+- **Restore**, in `services/apps/trek`, as `khe`. The first command also makes
+  the volumes when they are gone; the last runs only after a whole restore:
+
+  ```bash
+  docker compose up --no-start && docker compose stop &&
+  docker run --rm -v trek_data:/data -v trek_uploads:/uploads -v <backup dir>:/backup:ro alpine:3 sh -c \
+    'rm -f /data/travel.db* && tar xzf /backup/trek-data.tar.gz -C /data && gunzip -c /backup/trek-db.sqlite3.gz > /data/travel.db && tar xf /backup/trek-uploads.tar -C /uploads' &&
+  docker compose up -d
+  ```
+
+- **Rolling back an update.** A new version migrates the DB at start, and an
+  older image refuses a newer DB. TREK copies the DB first, to
+  `pre-migrate-<schema>-<time>.db` in `trek_data`, and keeps three. Revert the
+  pin commit and push. If the old image starts, nothing had been migrated and
+  that is all. If it refuses, its log names the copy to use (not always the
+  newest: a failed update copies the DB again at every start). What was
+  changed since the update is lost:
+
+  ```bash
+  docker compose stop &&
+  docker run --rm -v trek_data:/data alpine:3 sh -c \
+    'cp /data/<the copy> /data/travel.db && rm -f /data/travel.db-wal /data/travel.db-shm' &&
+  docker compose up -d
+  ```
+
 ## swipe (khe-albums' triage page)
 
 - `swipe` in `services/media/immich/docker-compose.yml`: the pinned nginx
@@ -1014,7 +1077,10 @@ backup before merging an update of the image.
   added (the runner host is not known to have `sqlite3`): integrity `ok`, at
   least one user and one item, `rsa_key.pem` in the tar. It prints pass or
   fail only: the Actions logs are public, and the vault's counts do not
-  belong there.
+  belong there. Last, `verify-trek-backup.sh` opens the same day's TREK copy
+  in the image TREK runs: integrity `ok`, a user and a trip, and the
+  key in the data tar opens every stored second factor. The uploads tar is
+  only looked for in the snapshot.
   Heartbeat pings Kuma at the end.
 - **Why immich-postgres:** it is the one Postgres data service left. Only
   the newest dated copy is restored, because every copy carries the
@@ -1082,6 +1148,7 @@ table reaches the VM with the next deploy, and a docs-only push starts none:
 | Proxmox | http |
 | Status access gate | http |
 | Swipe | http |
+| TREK | http |
 | Trips | http |
 | Unejänku request service | http |
 | Vaultwarden | http |

@@ -37,7 +37,7 @@ the required `validate.yml` check:
 
 - **Renovate** opens image bump PRs and automerges patch, minor and digest
   updates outside the critical-infrastructure group, except Home Assistant
-  minor releases, which wait for review. It is disabled for the
+  and TREK minor releases, which wait for review. It is disabled for the
   estate's own images (`ghcr.io/khelias/*`).
 - **Per-repo pin Apps** (`khe-adventure-pins` for `khe-ai-adventure`,
   `khe-stories-pins` for `khe-stories`) open the
@@ -49,6 +49,16 @@ the required `validate.yml` check:
   repo's `ci.yml` on `main`, or whose images of one repo come from different
   commits. The accepted residual risk (the App can merge or fast-forward an
   already-green change it did not write) is in [estate ADR-008](https://github.com/khelias/khe-architecture/blob/main/decisions/008-container-images.md).
+- **The workspace agent in TREK** changes the family's trip plans over TREK's
+  MCP endpoint, in sessions the operator starts
+  ([estate ADR-004](https://github.com/khelias/khe-architecture/blob/main/decisions/004-app-backend-and-identity.md) point 8).
+  Its key is a machine client with six write scopes (trips, places,
+  reservations, budget, to-dos, packing); deleting a trip is a scope of its
+  own, which it does not have. The id and secret are on the operator's laptop
+  in `~/.config/khe/trek` (mode 600). TREK does not record who changed a
+  place, a day or a booking, so the way back is the nightly copy and a
+  read-back saved before each batch of changes. Undone by deleting the
+  client in TREK.
 - **autoheal** restarts any container whose healthcheck reads unhealthy,
   through a socket proxy that allows container reads (list and inspect,
   every container's environment included) and restart, stop and kill,
@@ -338,7 +348,8 @@ that means for the blast radius:
 Independent layers, each a way in with its own control:
 
 - **External access, Cloudflare Tunnel.** Cloudflare terminates TLS and
-  forwards to the containers over an outbound-only tunnel. The private apps
+  forwards to the containers over an outbound-only tunnel. Immich,
+  Vaultwarden and TREK answer there with their own login. The private apps
   (the dashboard, status, trips, stories, the workshop's private room, the
   pages editor) sit behind Cloudflare Access with email OTP.
 - **Remote admin, Tailscale.** The Docker VM is a Tailscale subnet router
@@ -391,6 +402,20 @@ refuses a write without `X-Khe-Swipe: 1` and a JSON body type, which a form
 on a sibling `*.khe.ee` host cannot send. The key's
 `albumAsset.create`/`delete` still reach every album the operator owns, and
 a lost phone means deleting the key in Immich.
+`trek.khe.ee` is on the tunnel alone, with no Access and no home route, so
+its login page is open to the internet
+([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)
+point 3). Registration is closed and a second factor is required of everyone
+([notes](docs/operational-notes.md#trek)). Sign-ins are limited per address,
+which does not hold against someone with many of them, so each account has a
+long password of its own. Accepted, 2026-12-13: TREK serves place pictures,
+trip and journal covers and profile pictures (`/uploads/places`, `covers`,
+`journey`, `avatars`) without a login, under random names that cannot be
+guessed and with the location taken out, so whoever has a picture's link sees
+it; trips, documents and the journal's other photos need the login. TREK's
+encryption key is in the daily backup, as Vaultwarden's data is, on the share
+node-exporter's entry above calls world-readable; the key that signs sessions
+is left out of it.
 Behind both routes, `stories.khe.ee/api/` asks for a paired phone of its own:
 a parent pairs it once with the family phrase, four random words, which is
 tried at most five times an hour per client address and twenty in all (a LAN

@@ -393,8 +393,9 @@ next reboot.
 
 ## Undoing an automerged update
 
-Renovate automerges Docker patch, minor and digest updates (`renovate.json`),
-Docker Hub ones after a three-day wait, and a push to `main` deploys them. If one breaks a service:
+Renovate automerges Docker patch, minor and digest updates (`renovate.json`;
+its rules hold some for review), Docker Hub ones after a three-day wait, and a
+push to `main` deploys them. If one breaks a service:
 
 1. For an image that keeps state, the revert alone is not enough. A database,
    or an app that migrates its data when it starts, may already have rewritten
@@ -402,6 +403,8 @@ Docker Hub ones after a three-day wait, and a push to `main` deploys them. If on
    it. Stop the service first (`docker compose down` in its directory), then
    restore its data from the backup taken before the update (read
    [Before you restore from backup](#before-you-restore-from-backup) first).
+   TREK is reverted first and keeps a copy of its own from before a
+   migration: [TREK](operational-notes.md#trek), "Rolling back an update".
 2. Revert the pin or tag commit on `main` (`git revert <commit>`) and push.
    The deploy brings the previous image back, on the restored data where
    step 1 applied.

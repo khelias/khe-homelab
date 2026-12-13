@@ -22,6 +22,7 @@ Tunnel routes directly to Docker containers. LAN traffic goes via NPM (split-hor
 | trips.khe.ee        | trips:80                    | trips:80                    | CF Access (external only), like dash |
 | stories.khe.ee      | stories:80                  | stories:80                  | CF Access (external only), its own application; never in the edge copy |
 | workshop.khe.ee     | workshop:80                 | workshop:80                 | CF Access (external only), like dash; Töökoda's private room ([estate ADR-043](https://github.com/khelias/khe-architecture/blob/main/decisions/043-household-parts-are-public-source-built-into-khe-sites.md)); never in the edge copy |
+| trek.khe.ee         | trek:3000                   | — (CF only)                 | public, TREK's own login with a second factor, no Access, which would stop its phone app ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md) point 3); no AdGuard rewrite; never in the edge copy |
 | draft.khe.ee        | draft:8080                  | — (CF Access)               | dufs editor; CF Access OTP on all networks; **sole auth layer** (dufs runs without `--auth`, see service-choices.md); only on `draft-tunnel`; no AdGuard rewrite |
 | pages.khe.ee        | pages:80                    | — (CF only)                 | public; serves published pages read-only; no AdGuard rewrite |
 
@@ -171,6 +172,8 @@ Also enabled:
   suspect; a zone IP Access Allow rule matches before it, but would let
   those addresses past every custom rule on every `khe.ee` host, and the
   dashboard creates the first one only through the API.
+- Python's default client name gets 403 on this zone; a
+  script that names itself in `User-Agent` gets through (seen 2026-12-13).
 - AI crawlers (Security → Settings, the old "Block AI bots" toggle is gone):
   training crawlers disallowed (`ai_training`), AI search and the AI agents
   not blocked, `ai_user` only on ad pages, managed robots.txt on with no
