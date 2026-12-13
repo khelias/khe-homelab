@@ -147,7 +147,7 @@ The sections above come first.
 Currently: i7-12700K, 32GB DDR5, 2× 12TB ZFS mirror, 2TB NVMe. No discrete GPU.
 
 - **RTX-class GPU** — accelerate local LLMs (Ollama, CPU-only `qwen2.5:7b`, was
-  removed on 2026-10-01 for lack of use) and Immich ML (today OpenVINO CPU).
+  removed on 2026-10-01 for lack of use) and Immich ML (today OpenVINO on the iGPU).
   IOMMU is already on, iGPU is already passed through for
   Quick Sync — a discrete card would pass through the same way.
 - **+32GB DDR5 → 64GB total** — more concurrent services, a parallel

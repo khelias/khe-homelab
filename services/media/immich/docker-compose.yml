@@ -45,6 +45,10 @@ services:
     image: ghcr.io/immich-app/immich-machine-learning:v3.4.1-openvino@sha256:97f60b06c5938c326d3ba416bcf24bc94d233f34554c05f3b76336f98ffd5ea9
     container_name: immich-machine-learning
     restart: unless-stopped
+    environment:
+      # The v2 exports run at half precision on the iGPU; the original ones
+      # run at FP32 and hit the 6G limit below on a large backlog.
+      - MACHINE_LEARNING_MODEL_REVISION=v2
     devices:
       - /dev/dri:/dev/dri
     volumes:
@@ -54,8 +58,9 @@ services:
     deploy:
       resources:
         limits:
-          # nllb-clip-base-siglip peaks at ~4.7G RSS (Immich's own benchmark
-          # table), so the old 4G ceiling would OOM the model load. Only the
+          # nllb-clip-base-siglip's original export peaks at ~4.7G RSS
+          # (Immich's own benchmark table), so the old 4G ceiling would OOM
+          # the model load; the v2 export's peak is not measured yet. Only the
           # multilingual CLIP models need this much; the English-only
           # ViT-B-* family fits in 3G.
           memory: 6G

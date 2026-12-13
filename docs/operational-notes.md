@@ -518,7 +518,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 
 ## Immich machine-learning
 
-- OpenVINO image (CPU inference, no GPU model needed at this size).
+- OpenVINO image; the models run on the passed-through Intel iGPU, whose
+  buffers count against the container's memory limit as shared memory.
 - Resource limits: 6G RAM, 4 CPUs.
 - `start_period: 180s` (model load on first start).
 - **Smart Search runs `nllb-clip-base-siglip__v1`, not the default
@@ -531,13 +532,19 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   FLORES-200 table).
 - Switching the CLIP model invalidates every existing embedding. After a
   model change, run Smart Search -> "All" from the Job Status page (jobs
-  stay usable even though settings are read-only). Expect hours on CPU for
+  stay usable even though settings are read-only). Expect hours for
   a large library; the model is worth nothing until that finishes.
 - Model TTL is the default 300s, so the first search after an idle period
-  reloads a ~4.7G model and takes 10-20s. Levers if that becomes annoying:
-  `MACHINE_LEARNING_MODEL_TTL=0` (keeps it resident, permanently spends the
-  RAM) or `MACHINE_LEARNING_OPENVINO_PRECISION=FP16` (halves memory, small
-  accuracy risk).
+  reloads the model and takes 10-20s. `MACHINE_LEARNING_MODEL_TTL=0` keeps
+  it resident and permanently spends the RAM.
+- **`MACHINE_LEARNING_MODEL_REVISION=v2`** (Immich 3.3 and later) selects the
+  newer model exports, which run at half precision on the iGPU. With the
+  original ones the worker was killed at the 6G limit again and again while
+  the Google Photos import's backlog ran (2026-12-12 and 13). Upstream
+  calls the outputs equivalent, so no job needs a re-run. Undo by removing
+  the variable; a set missing from `immich_ml_cache` downloads again. If
+  faces go missing, look for `invalid input syntax for type vector` in the
+  `immich-postgres` log (immich-app/immich#33380, seen on NVIDIA).
 - `nllb-clip-large-siglip__mrl` is the upgrade path (~+5pp recall) but is
   5x slower per query on CPU. Not worth it without a discrete GPU.
 
