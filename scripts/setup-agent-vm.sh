@@ -18,8 +18,8 @@
 set -euo pipefail
 
 CLAUDE_VERSION="${CLAUDE_VERSION:-2.1.325}"
-NODE_VERSION=24.22.3
-NODE_SHA256=4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb
+NODE_VERSION=26.15.0
+NODE_SHA256=8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6
 GITLEAKS_VERSION=8.30.1
 GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 MCP_GRAFANA_VERSION=2.0.0
@@ -104,6 +104,8 @@ step "Node $NODE_VERSION"
 if [ "$(node --version 2>/dev/null || true)" != "v$NODE_VERSION" ]; then
   fetch_verified "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.xz" \
     "$NODE_SHA256" "$TMP/node.tar.xz"
+  # Clear the old npm tree so removed files do not linger across major bumps.
+  sudo rm -rf /usr/local/lib/node_modules/npm
   sudo tar -xJf "$TMP/node.tar.xz" -C /usr/local --strip-components=1 --no-same-owner \
     --exclude='*/CHANGELOG.md' --exclude='*/LICENSE' --exclude='*/README.md'
 fi
