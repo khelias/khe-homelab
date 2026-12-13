@@ -155,7 +155,7 @@ Logo is khe.ee's favicon, the family mark: a red building block with K, H and E 
 
 ## WAF Custom Rules
 
-Security → Security rules → Custom rules. Free plan: 5 rule slots, 4 in use.
+Security → Security rules → Custom rules. Free plan: 5 rule slots, all in use.
 
 | # | Name | Expression | Action | Purpose |
 |---|------|-----------|--------|---------|
@@ -163,6 +163,7 @@ Security → Security rules → Custom rules. Free plan: 5 rule slots, 4 in use.
 | 2 | Challenge high-risk countries | `(ip.geoip.country in {"RU" "CN" "KP" "IR" "BY"}) and (http.host ne "khe.ee")` | Managed Challenge | CAPTCHA for bots; apex exempted so UptimeRobot still works |
 | 3 | Challenge non-browser UAs on public apps | `(http.host in {"photos.khe.ee" "vault.khe.ee" "status.khe.ee"}) and (lower(http.user_agent) contains "curl"/"wget"/"python-requests"/"go-http-client"/"scrapy" or http.user_agent eq "")` | Managed Challenge | Stops naive scraper CLIs on the apps with their own login (status is also behind Access now); mobile apps send their own UAs so unaffected |
 | 4 | Block Vaultwarden admin | `(http.host eq "vault.khe.ee") and starts_with(http.request.uri.path, "/admin")` | Block | The admin panel is never needed from the internet; LAN reaches it through NPM, which the tunnel never touches. `ADMIN_TOKEN` stays an argon2 hash as the second layer |
+| 5 | Block TREK client registration and password reset | `http.host eq "trek.khe.ee" and (starts_with(lower(http.request.uri.path), "/oauth/register") or ... "/oauth/authorize" or ... "/api/auth/forgot-password" or ... "/api/auth/reset-password")` | Block | A stranger could register a client under any name and send a real approval link, and a reset link is printed in the log. The agent needs only `/oauth/token` and `/mcp`. A forgotten admin password is for the image's own `server/reset-admin.js` (not tried) |
 
 Also enabled:
 - Bot Fight Mode: ON (+ JS Detections). It challenged the GitHub runner, but
