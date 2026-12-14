@@ -3,7 +3,48 @@
 # its own login with a second factor (estate ADR-022 point 3).
 # No ENCRYPTION_KEY here: TREK keeps its key in the data volume, so there is no
 # secret and no .env (docs/operational-notes.md#trek).
+# trek-look stands in front and dresses TREK's pages like khe-trips (nginx.conf);
+# on the proxy network it is the one called trek, so the tunnel and Uptime Kuma
+# reach TREK through it.
 services:
+  trek-look:
+    image: nginx:1.31.11-alpine@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
+    container_name: trek-look
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx-proxy.conf:/etc/nginx/trek-proxy.conf:ro
+      - ./nginx-whole.conf:/etc/nginx/trek-whole.conf:ro
+      - ./look:/usr/share/nginx/look:ro
+    read_only: true
+    tmpfs:
+      - /run:noexec,nosuid,size=1m
+      - /var/cache/nginx:noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      proxy:
+        aliases:
+          - trek
+      inner:
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: '0.25'
+
   trek:
     image: mauriceboe/trek:5.3.0@sha256:f65ad939cf6edc8528b5648bd065e554b252fc23a0664494fb891ecddceccf7d
     container_name: trek
@@ -12,9 +53,9 @@ services:
       - TZ=Europe/Tallinn
       - APP_URL=https://trek.khe.ee
       - FORCE_HTTPS=true
-      # cloudflared is the one hop in front; the audit log and the sign-in
-      # limit then see the visitor's address.
-      - TRUST_PROXY=1
+      # cloudflared and trek-look are the two hops in front; the audit log and
+      # the sign-in limit then see the visitor's address.
+      - TRUST_PROXY=2
       - DEFAULT_LANGUAGE=et
       # No registration with the project's own services, no place index.
       - TREK_SERVICES=off
@@ -44,7 +85,9 @@ services:
     security_opt:
       - no-new-privileges:true
     networks:
-      - proxy
+      inner:
+        aliases:
+          - trek-app
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 30s
@@ -61,6 +104,8 @@ services:
 networks:
   proxy:
     external: true
+  # TREK's own, with the internet, which its maps, routes and weather need.
+  inner:
 
 volumes:
   data:

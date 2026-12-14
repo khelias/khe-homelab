@@ -319,6 +319,13 @@ own atlas at `trips.khe.ee` (khe-trips). Then one of three is chosen: TREK for
 everything, TREK for plans with the atlas for memories, or the atlas. khe-trips
 gets no new features until that day.
 
+Since 2026-12-14 TREK wears khe-trips' colours and font. A small nginx in front
+of it adds our stylesheet to its pages
+([how](operational-notes.md#trek)). TREK has no place for a stylesheet of one's
+own, and an image of ours would need a rebuild for each TREK release, on a
+server that builds none
+([estate ADR-008](https://github.com/khelias/khe-architecture/blob/main/decisions/008-container-images.md)).
+
 ### Alternatives considered
 
 | Tool | Notable strengths | Why not for us |
@@ -337,6 +344,9 @@ gets no new features until that day.
   places, visit times and packing items can be edited.
 - Map tiles, routes and place search come from public OpenStreetMap services,
   which see the places, not whose trip it is.
+- The look hangs on the names of TREK's own page parts, which a release can change
+  ([what then](operational-notes.md#trek)), and it puts one more container
+  between the family and TREK: with `trek-look` down nobody gets in.
 
 ### When we'd revisit
 
