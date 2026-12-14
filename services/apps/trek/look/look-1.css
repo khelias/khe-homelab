@@ -1,0 +1,262 @@
+/* TREK in the look of khe-trips (its src/retk/retk.css and fonts, with shades of
+ * our own for TREK's extra surfaces), added to its pages by nginx.conf. The number
+ * in the name is the version; to change the look: docs/operational-notes.md#trek.
+ * Only TREK's default colour scheme is dressed; another one carries data-scheme. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("bricolage-grotesque-latin-ext-wdth-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("bricolage-grotesque-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Colours, light */
+html:root:not([data-scheme]) {
+  --font-system: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-subtext: "Bricolage Grotesque", system-ui, sans-serif;
+  --khe-bar: #1E1612;
+  --khe-fill: #F1E4D6;
+  --khe-time: #0B6F68;
+  --khe-day: #0B6F68;
+  --khe-on-day: #FFFFFF;
+  --khe-cluster: #0B6F68;
+  --khe-cluster-line: #FFFFFF;
+  --khe-map: hue-rotate(-70deg) saturate(.22) sepia(.12) brightness(1.02);
+}
+html:root:not(.dark, [data-scheme]),
+html:root:not(.dark, [data-scheme]) :is(.trek-modal-enter, [role="dialog"], [role="alertdialog"], .trek-select-menu, .trek-control-popover, .trek-desktop-panel) {
+  --bg-primary: #FBF6EF;
+  --bg-secondary: #F1E4D6;
+  --bg-tertiary: #F6ECE1;
+  --bg-elevated: #FBF6EF;
+  --bg-card: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-hover: rgba(30, 22, 18, .06);
+  --bg-selected: #F1E4D6;
+  --text-primary: #1E1612;
+  --text-secondary: #3D302A;
+  --text-muted: #6B5B50;
+  --text-faint: #6B5B50;
+  --border-primary: #E2D4C5;
+  --border-secondary: #EFE4D8;
+  --border-faint: rgba(30, 22, 18, .08);
+  --accent: #1E1612;
+  --accent-on: #1E1612;
+  --accent-text: #FBF6EF;
+  --accent-hover: #3D302A;
+  --accent-subtle: #F1E4D6;
+  --bg-inverse: #1E1612;
+  --sidebar-bg: #FBF6EF;
+  --vg-bg: #FBF6EF;
+  --scrollbar-track: #FBF6EF;
+  --scrollbar-thumb: #E2D4C5;
+  --success: #15803D;
+  --warning: #B45309;
+}
+html:root:not(.dark, [data-scheme]) { --bg-secondary: #FBF6EF; }
+
+/* Colours, dark */
+html:root.dark:not([data-scheme]) {
+  --khe-bar: #2A211C;
+  --khe-fill: #2A211C;
+  --khe-time: #5FB0A8;
+  --khe-day: #4F9A94;
+  --khe-on-day: #17120F;
+  --khe-cluster: #2A211C;
+  --khe-cluster-line: #5FB0A8;
+  --khe-map: invert(1) hue-rotate(110deg) saturate(.3) brightness(.78) contrast(.92);
+}
+html:root.dark:not([data-scheme]),
+html:root.dark:not([data-scheme]) :is(.trek-modal-enter, [role="dialog"], [role="alertdialog"], .trek-select-menu, .trek-control-popover, .trek-desktop-panel) {
+  --bg-primary: #17120F;
+  --bg-secondary: #2A211C;
+  --bg-tertiary: #211A16;
+  --bg-elevated: #1E1612;
+  --bg-card: #17120F;
+  --bg-input: #17120F;
+  --bg-hover: rgba(246, 239, 230, .08);
+  --bg-selected: #3A2F28;
+  --text-primary: #F6EFE6;
+  --text-secondary: #E0D5C8;
+  --text-muted: #BFB3A5;
+  --text-faint: #BFB3A5;
+  --border-primary: #3A2F28;
+  --border-secondary: #3A2F28;
+  --border-faint: rgba(246, 239, 230, .09);
+  --accent: #D2C5B8;
+  --accent-on: #F6EFE6;
+  --accent-text: #1E1612;
+  --accent-hover: #F6EFE6;
+  --accent-subtle: #3A2F28;
+  --bg-inverse: #D2C5B8;
+  --text-inverse: #1E1612;
+  --sidebar-bg: #17120F;
+  --tooltip-bg: #2A211C;
+  --vg-bg: #17120F;
+  --vg-surf: #211A16;
+  --vg-surf2: #2A211C;
+  --vg-line: #3A2F28;
+  --scrollbar-track: #17120F;
+  --scrollbar-thumb: #54473D;
+}
+html:root.dark:not([data-scheme]) { --bg-card: #211A16; --bg-input: #2A211C; --bg-tertiary: #2A211C; }
+
+/* The phone has colours of its own */
+html:root:not([data-scheme]) .m-root {
+  --m-ink: var(--text-primary);
+  --m-muted: var(--text-muted);
+  --m-faint: var(--text-faint);
+  --m-bg: var(--bg-primary);
+  --m-scr: none;
+  --m-glass: var(--khe-fill);
+  --m-gbr: transparent;
+  --m-dock: var(--khe-bar);
+  --m-card: var(--bg-primary);
+  --m-cbr: transparent;
+  --m-inner: var(--khe-fill);
+  --m-inbr: transparent;
+  --m-act: #E8743B;
+  --m-actfg: #1E1612;
+  --m-sheet: var(--bg-primary);
+  --m-sheetop: var(--bg-primary);
+  --m-ic: var(--khe-fill);
+  --m-rowbr: var(--border-primary);
+}
+/* The dock is dark in both, so its resting icons are light in both; an open
+   More button sits on the page's own fill */
+html:root:not([data-scheme]) .m-root .m-labelled-dock { --m-muted: #D2C5B8; }
+html:root:not([data-scheme]) .m-root .m-labelled-dock [aria-expanded="true"] { --m-muted: var(--text-muted); }
+
+/* Computer: the bar across the top, dark in both */
+html:not([data-scheme]) [data-desktop-navbar] {
+  background: var(--khe-bar) !important;
+  border-color: var(--khe-bar) !important;
+}
+html:root:not([data-scheme]) [data-desktop-navbar],
+html:root:not([data-scheme]) [data-desktop-navbar] .trek-desktop-panel {
+  --bg-card: #54473D;
+  --bg-hover: rgba(246, 239, 230, .1);
+  --bg-selected: #54473D;
+  --text-primary: #F6EFE6;
+  --text-secondary: #E0D5C8;
+  --text-muted: #D2C5B8;
+  --text-faint: #BFB3A5;
+  --accent: #D2C5B8;
+}
+html:not([data-scheme]) [data-desktop-navbar] button.trek-desktop-panel { background: transparent !important; }
+html:not(.dark, [data-scheme]) [data-desktop-navbar] img[alt="TREK"] { filter: invert(1); }
+/* and the trip's tabs, the one orange thing on the page */
+html:root:not([data-scheme]) [data-desktop-navbar] + .bg-surface-elevated {
+  --accent: #E8743B;
+  --accent-text: #1E1612;
+  --bg-elevated: var(--bg-primary);
+}
+
+/* Computer: the front page and Places bring colours and a font of their own */
+html:root:not([data-scheme]) .trek-dash {
+  --bg: var(--bg-primary);
+  --bg-2: var(--bg-secondary);
+  --surface: var(--bg-card);
+  --surface-2: var(--bg-tertiary);
+  --ink: var(--text-primary);
+  --ink-2: var(--text-secondary);
+  --ink-3: var(--text-muted);
+  --line: var(--border-secondary);
+  --line-2: var(--border-primary);
+  --glass-bg: var(--bg-card);
+  --glass-border: var(--border-primary);
+}
+html:root:not([data-scheme]) .trek-dash,
+html:root:not([data-scheme]) .trek-dash :is(.mono, .count, .amt, .fx-rate, .tz-time) { font-family: var(--font-system); }
+
+/* Computer: the days, without boxes */
+html:not([data-scheme]) div.rounded-2xl:has(> .dp-day-header) {
+  overflow: visible;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+html:not([data-scheme]) .dp-day-header { border-radius: 12px; background: transparent !important; }
+html:not([data-scheme]) .dp-day-header:is(:hover, [data-selected="true"]) { background: var(--bg-selected) !important; }
+html:not([data-scheme]) .dp-day-header > div:first-child {
+  min-width: 40px;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  box-shadow: none;
+}
+html:not([data-scheme]) .dp-day-header[data-selected="true"] > div:first-child {
+  border-color: transparent;
+  background: var(--khe-day) !important;
+  color: var(--khe-on-day) !important;
+}
+html:not([data-scheme]) .dp-day-header > div:nth-child(2) > div { flex-direction: column; align-items: flex-start; gap: 1px; }
+html:not([data-scheme]) .dp-day-header > div:nth-child(2) span.truncate {
+  overflow: visible;
+  font-size: calc(19px * var(--fs-scale-body, 1)) !important;
+  font-stretch: 80%;
+  font-weight: 750;
+  line-height: 1.15;
+  white-space: normal;
+}
+html:not([data-scheme]) .dp-day-header > div:nth-child(2) span.rounded-full { padding: 0; font-size: calc(12px * var(--fs-scale-caption, 1)) !important; }
+html:not([data-scheme]) .dp-day-header span.rounded-full { background: transparent; box-shadow: none; }
+html:not([data-scheme]) [data-dp="day-body"] { border-color: transparent; }
+html:not([data-scheme]) [data-dp="transport-row"] {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+html:not([data-scheme]) .dp-note-actions { --bg-card: var(--sidebar-bg); }
+html:not([data-scheme]) [data-dp="day-body"] div.group .truncate.font-semibold,
+html:not([data-scheme]) div.group.mb-px .truncate.font-semibold {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: calc(14.5px * var(--fs-scale-body, 1)) !important;
+  font-weight: 700;
+  white-space: normal;
+}
+html:not([data-scheme]) [data-dp="day-body"] div.group .font-geist.tabular-nums {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--khe-time);
+  font-family: var(--font-system);
+  font-size: calc(12.5px * var(--fs-scale-caption, 1)) !important;
+  font-weight: 700;
+}
+html:not([data-scheme]) [data-dp="day-body"] div.group span.grid.bg-surface-card { background: transparent; box-shadow: none; }
+html:not([data-scheme]) [data-dp="day-body"] div.group span.grid.bg-surface-card svg { color: var(--text-muted) !important; }
+/* Export, above the days, is a quiet button */
+html:not([data-scheme]) div:has(> button.bg-accent > svg.lucide-download):has(~ * .dp-day-header) { border-color: transparent; background: transparent !important; }
+html:not([data-scheme]) div:has(~ * .dp-day-header) > button.bg-accent:has(> svg.lucide-download) {
+  padding-inline: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+/* The maps, on a computer, a phone and in the tablet app (its side rail). The
+   night one is the light one turned over, so two maps are left as they are: a
+   satellite picture, and the stored map shown without internet, which is dark
+   already (TREK says so in a pill with this icon). */
+html:not([data-scheme]):has([data-testid="map-lock-pill"], .m-labelled-dock, [data-rail-name]):not(:has(button[aria-pressed="true"] > svg.lucide-map, [role="status"] > svg.lucide-cloud-off)) .maplibregl-canvas { filter: var(--khe-map); }
+html:not([data-scheme]) .marker-cluster-custom { border-color: var(--khe-cluster-line); background: var(--khe-cluster); }
+
+/* With a mouse only: tools step back until they are pointed at */
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-scheme]) [data-dp="day-body"] div.group button:has(> svg.lucide-route) { opacity: 0; transition: opacity .15s; }
+  html:not([data-scheme]) [data-dp="day-body"] div.group:is(:hover, :focus-within) button:has(> svg.lucide-route) { opacity: 1; }
+  html:not([data-scheme]):has([data-testid="map-lock-pill"]) div[style*="border-radius: 999px"][style*="blur("]:has(> button > svg) { opacity: .45; transition: opacity .2s; }
+  html:not([data-scheme]):has([data-testid="map-lock-pill"]) div[style*="border-radius: 999px"][style*="blur("]:is(:hover, :focus-within) { opacity: 1; }
+}

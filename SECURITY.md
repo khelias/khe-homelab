@@ -403,7 +403,8 @@ on a sibling `*.khe.ee` host cannot send. The key's
 `albumAsset.create`/`delete` still reach every album the operator owns, and
 a lost phone means deleting the key in Immich.
 `trek.khe.ee` is on the tunnel alone, with no Access and no home route, so
-its login page is open to the internet
+its login page is open to the internet, through an nginx that only adds a
+stylesheet and keeps no log
 ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)
 point 3). Registration is closed and a second factor is required of everyone
 ([notes](docs/operational-notes.md#trek)). Sign-ins are limited per address,

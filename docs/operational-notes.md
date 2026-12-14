@@ -478,9 +478,24 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 
 - `services/apps/trek/` stack: TREK, the ready-made trip planner on trial at
   `trek.khe.ee` ([why](service-choices.md#trip-planner---trek-on-trial)), one
-  container with SQLite. `trek.khe.ee` -> `trek:3000` via CF Tunnel only: no
-  Access, no AdGuard rewrite, no NPM host, so without internet at home the
-  phones have what their app keeps offline.
+  container with SQLite and an nginx in front, `trek-look`. `trek.khe.ee` ->
+  `trek:3000` via CF Tunnel only: no Access, no AdGuard rewrite, no NPM host,
+  so without internet at home the phones have what their app keeps offline.
+- **On `proxy` the name `trek` is nginx**; TREK itself is only on the stack's
+  own network, as `trek-app`. Its container is still called `trek`, which the
+  backup and the commands below use.
+- **Its look is ours**: nginx adds `look/look-1.css`, the colours and the font
+  of khe-trips, in three places of TREK's answers: the pages, `sw.js` (the
+  browser's offline copy) and `asset-manifest.json` (the phone app's). After a
+  TREK update the stylesheet may miss a spot, which then looks like plain TREK;
+  a page without the `<link>` means the text nginx looks for has changed. Someone
+  who picks another colour scheme in TREK's settings gets TREK's own look.
+- **To change the look**, rename the file to `look-2.css` and change the number
+  in `nginx.conf`, the `look1-` prefix included: browsers keep the file for a
+  year and the offline copy until that prefix changes. The conf files are
+  single-file bind mounts, so a change to them alone needs a deploy with
+  `force_recreate`, as landing. An open page shows it on its second load.
+- **To take the look off**, revert the commit that brought `trek-look`.
 - **State is two local volumes**, `trek_data` (database, keys, logs, TREK's own
   ZIP backups) and `trek_uploads` (pictures, documents).
 - **The encryption key is a file**, `.encryption_key` in `trek_data`, and the
@@ -498,7 +513,7 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   15 minutes.
 - `FORCE_HTTPS` answers 301 to a request without `X-Forwarded-Proto: https`,
   which cloudflared sends; `/api/health` is exempt, so the healthcheck and
-  Uptime Kuma (`http://trek:3000/api/health`) ask over plain http.
+  Uptime Kuma (`http://trek:3000/api/health`, through nginx) ask over plain http.
 - A script that calls `trek.khe.ee` (the agent's MCP client) sends a
   `User-Agent` of its own, or Cloudflare answers 403
   ([WAF notes](../infrastructure/cloudflare.md#waf-custom-rules)).
