@@ -324,7 +324,11 @@ for name in ha-estfeed khe-albums; do
     "$py" -m venv "$venv"
     made=1
   fi
-  if ! "$venv/bin/pip" install --quiet -e "${dir}[dev]"; then
+  # As in ha-estfeed's validate.yml: the default editable install's path hook
+  # fails Home Assistant's tests.
+  editable=()
+  [ "$name" != ha-estfeed ] || editable=(--config-settings editable_mode=compat)
+  if ! "$venv/bin/pip" install --quiet -e "${dir}[dev]" "${editable[@]}"; then
     [ -z "$made" ] || rm -rf "$venv"
     echo "WARN: pip install for $name failed; rerun the setup before committing there"
   fi
