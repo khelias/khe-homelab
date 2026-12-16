@@ -24,6 +24,11 @@ GITLEAKS_VERSION=8.30.1
 GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 MCP_GRAFANA_VERSION=2.0.0
 MCP_GRAFANA_SHA256=0a0dde2c882c24fedcce79a07d97b232f71730c744b84a09b6b0735c2ca3d024
+UV_VERSION=0.13.16
+UV_SHA256=26978cb79bfc8ce241cbe9d991003bd83a261c4e585d54c8a02901ee4783f806
+# For the repos whose requires-python is newer than Debian's; uv verifies the
+# download itself, and a new patch may need a newer UV_VERSION.
+PYTHON_VERSION=3.14.11
 # Matches the repos' @playwright/test range; only its install-deps is used here.
 PLAYWRIGHT_DEPS_VERSION=1.59.1
 # For khe-home-assistant's ha-ws.py and ha-dashboard.py; ruff comes from its ci.yml.
@@ -127,6 +132,31 @@ if ! mcp-grafana --version 2>/dev/null | grep -q "$MCP_GRAFANA_VERSION"; then
   tar -xzf "$TMP/mcp-grafana.tar.gz" -C "$TMP" mcp-grafana
   sudo install -m 755 "$TMP/mcp-grafana" /usr/local/bin/mcp-grafana
 fi
+
+step "uv $UV_VERSION"
+if [ "$(/usr/local/bin/uv --version 2>/dev/null | awk '{print $2}')" != "$UV_VERSION" ]; then
+  fetch_verified "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-x86_64-unknown-linux-gnu.tar.gz" \
+    "$UV_SHA256" "$TMP/uv.tar.gz"
+  tar -xzf "$TMP/uv.tar.gz" -C "$TMP" --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+  sudo install -m 755 "$TMP/uv" /usr/local/bin/uv
+fi
+/usr/local/bin/uv --version
+
+# --no-bin: nothing of uv's goes into ~/.local/bin, which is first in PATH.
+# --no-config: a session can write the folder the setup is run from, and a
+# uv.toml there could point the download somewhere else.
+step "Python $PYTHON_VERSION"
+/usr/local/bin/uv --no-config python install --no-bin "$PYTHON_VERSION"
+py="$(/usr/local/bin/uv --no-config python find --system --managed-python --no-project "$PYTHON_VERSION")"
+"$py" -V
+
+# Data and picture work, outside every repo (docs/agent-vm-sessions.md in the
+# workspace).
+step "Python tools venv"
+tools="$HOME/.local/share/khe/py-tools"
+[ -x "$tools/bin/pip" ] || /usr/bin/python3 -m venv "$tools"
+"$tools/bin/pip" install --quiet -r "$INFRA/py-tools.txt" ||
+  echo "WARN: the data and picture tools were not installed"
 
 step "Playwright system libraries"
 sudo env "PATH=/usr/local/bin:/usr/bin:/bin" npx --yes "playwright@$PLAYWRIGHT_DEPS_VERSION" install-deps chromium
@@ -280,23 +310,30 @@ for lock in "$WORKSPACE"/repos/*/package-lock.json; do
   )
 done
 
-if [ -f "$WORKSPACE/repos/ha-estfeed/pyproject.toml" ]; then
-  echo "-- ha-estfeed: .venv"
-  # ha-estfeed follows Home Assistant's Python, which can be newer than
-  # Debian's. When pip refuses, the repo is skipped and its commits stay with
-  # the laptop; the venv is removed so a later run starts clean.
-  venv="$WORKSPACE/repos/ha-estfeed/.venv"
-  [ -d "$venv" ] || python3 -m venv "$venv"
-  if ! "$venv/bin/pip" install --quiet -e "$WORKSPACE/repos/ha-estfeed[dev]"; then
+# These need a newer Python than Debian's, so their .venv is on uv's; one on
+# another interpreter is rebuilt. A failed install warns and the setup goes on;
+# a venv this run made is removed, an older working one is kept.
+for name in ha-estfeed khe-albums; do
+  dir="$WORKSPACE/repos/$name"
+  [ -f "$dir/pyproject.toml" ] || continue
+  echo "-- $name: .venv"
+  venv="$dir/.venv"
+  made=''
+  if [ "$("$venv/bin/python" -V 2>/dev/null)" != "Python $PYTHON_VERSION" ]; then
     rm -rf "$venv"
-    echo "   skipped: ha-estfeed needs a newer Python than this VM's $(python3 -V 2>&1 | cut -d' ' -f2)"
+    "$py" -m venv "$venv"
+    made=1
   fi
-fi
+  if ! "$venv/bin/pip" install --quiet -e "${dir}[dev]"; then
+    [ -z "$made" ] || rm -rf "$venv"
+    echo "WARN: pip install for $name failed; rerun the setup before committing there"
+  fi
+done
 
 tales="$WORKSPACE/repos/khe-bunny-tales"
 if [ -f "$tales/requirements.txt" ]; then
   echo "-- khe-bunny-tales: .venv"
-  [ -d "$tales/.venv" ] || python3 -m venv "$tales/.venv"
+  [ -d "$tales/.venv" ] || /usr/bin/python3 -m venv "$tales/.venv"
   "$tales/.venv/bin/pip" install --quiet -r "$tales/requirements.txt"
   # The stories app at app.ref with its node_modules in .app/, so the
   # commit gate's check runs the leak check's build test instead of skipping it.
@@ -311,7 +348,7 @@ if [ -f "$ha/.github/workflows/ci.yml" ]; then
   # template runs the HA scripts outside the sandbox only through this path.
   ruff_pin="$(grep -m 1 -o 'ruff==[0-9.]*' "$ha/.github/workflows/ci.yml" || true)"
   [ -n "$ruff_pin" ] || fail "no ruff pin in khe-home-assistant's ci.yml"
-  [ -d "$ha/.venv" ] || python3 -m venv "$ha/.venv"
+  [ -d "$ha/.venv" ] || /usr/bin/python3 -m venv "$ha/.venv"
   "$ha/.venv/bin/pip" install --quiet "$ruff_pin" "websockets==$WEBSOCKETS_VERSION"
 fi
 

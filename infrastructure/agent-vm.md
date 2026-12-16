@@ -40,20 +40,23 @@ host use and the VM locked up under `npm ci`.
    committed). It stops at `tailscale up` for its login link; afterwards the
    operator disables the node's key expiry. Tailscale runs with
    `--netfilter-mode=nodivert` so ufw decides what the tailnet reaches
-   ([tailscale.md](tailscale.md)).
+   ([tailscale.md](tailscale.md)). This first run also installs `uv` and the
+   Python it pins, and builds the data and picture tools in
+   `~/.local/share/khe/py-tools` from [`py-tools.txt`](agent-vm/py-tools.txt).
+   `python3` stays Debian's: `uv` puts nothing on `PATH`.
 3. **Sign in.** `gh auth login` and `claude auth login` (the operator opens
    the links; 2FA on the claude.ai account). Rerun `setup-agent-vm.sh`: it now
    clones the workspace and every repo, runs `npm ci`, installs Playwright
-   browsers, builds the `.venv` of ha-estfeed, of khe-bunny-tales (its
-   spellcheck, then the stories app in `.app/` through `scripts/build_app.sh`) and of khe-home-assistant (ruff and `websockets`, for
-   `ha-ws.py` and `ha-dashboard.py`), copies the K2 printer server from
+   browsers, builds the `.venv` of ha-estfeed and khe-albums (on step 2's
+   pinned Python, since both need a newer one than Debian's), of
+   khe-bunny-tales (its spellcheck, then the stories app in `.app/` through
+   `scripts/build_app.sh`) and of khe-home-assistant (ruff and `websockets`,
+   for `ha-ws.py` and `ha-dashboard.py`), copies the K2 printer server from
    khe-meta into `/usr/local/lib/khe/k2/` (below), unpacks the pinned
    OrcaSlicer and OpenSCAD AppImages into `/usr/local/lib/` behind the
    `orca-slicer` and `openscad` commands, and writes the MCP servers into
    `/etc/claude-code/managed-mcp.json`
-   ([MCP servers](#day-to-day) below). ha-estfeed needs Home Assistant's Python (3.14 on
-   2026-11-14), newer than Debian 13's 3.13, so the script skips it and
-   ha-estfeed commits stay with the laptop until the VM has that Python.
+   ([MCP servers](#day-to-day) below).
 4. **Authorise** the VM's docker-vm key line (printed by the script, with
    its `restrict,from,command` prefix) for user `agent` on docker-vm: add it
    to the keys file and rerun `sudo scripts/setup-agent-user.sh <keys file>`
@@ -95,8 +98,11 @@ host use and the VM locked up under `npm ci`.
   `systemctl --user restart remote-control`: a running server loses its
   program file when the binary is replaced. The installer checks the binary
   against the checksum in the release's manifest; the installer script itself
-  is fetched unpinned. Node, gitleaks and mcp-grafana are pinned with
-  checksums in the script; OrcaSlicer and OpenSCAD with the repo that uses
+  is fetched unpinned. Node, gitleaks, mcp-grafana and `uv` are pinned with
+  checksums in the script, and the Python `uv` installs by its version; the
+  tools venv's five packages, not their dependencies, in
+  [`py-tools.txt`](agent-vm/py-tools.txt);
+  OrcaSlicer and OpenSCAD with the repo that uses
   each: OrcaSlicer in khe-meta's
   `house/k2-printer/orcaslicer.json`, read from the installed copy, and
   OpenSCAD in khe-workshop's `ci.yml` on `origin/main`. A missing or
@@ -144,6 +150,11 @@ host use and the VM locked up under `npm ci`.
   differ from the recipe that has printed well.
   A legitimate command the sandbox blocks gets its host or exclusion added
   to the template, not a session override.
+  Model files from MakerWorld, Printables and Thingiverse are downloaded on
+  the laptop, so their hosts are not listed. On 2026-12-16 Printables refused
+  a download link without its browser check
+  (`turnstile_verification_failed`) and Thingiverse's `/zip` answered with a
+  Cloudflare challenge; MakerWorld sits behind Cloudflare too.
 - **MCP servers.** Every MCP server runs outside the sandbox with khe's
   access, so the VM has only those in `/etc/claude-code/managed-mcp.json`
   (root, 644), which the setup script writes; its exclusive control stops

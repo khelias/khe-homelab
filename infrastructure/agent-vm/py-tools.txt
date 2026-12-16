@@ -1,0 +1,7 @@
+# Data and picture work on agent-vm, installed by scripts/setup-agent-vm.sh
+# into ~/.local/share/khe/py-tools on Debian's Python.
+matplotlib==3.11.2
+numpy==2.5.5
+pandas==3.1.2
+pillow==13.0.0
+trimesh==5.2.5
