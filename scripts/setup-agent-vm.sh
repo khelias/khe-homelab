@@ -17,7 +17,7 @@
 #   LAN_CIDR                         where ssh may come from besides the tailnet
 set -euo pipefail
 
-CLAUDE_VERSION="${CLAUDE_VERSION:-2.1.325}"
+CLAUDE_VERSION="${CLAUDE_VERSION:-2.1.345}"
 NODE_VERSION=26.15.0
 NODE_SHA256=8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6
 GITLEAKS_VERSION=8.30.1
