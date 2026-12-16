@@ -333,6 +333,19 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 - `nginx.conf` and `headers.conf` are single-file bind mounts: a change to
   them alone needs a deploy with `force_recreate`, as landing.
 - Source: `khelias/khe-trips` (private).
+- `trips-reader` (distroless Node, pinned by digest) reads TREK for the atlas
+  (khe-trips ADR-019): `/api/trips` and `/api/trek/...` through nginx. It runs
+  `/srv/data/trips/reader/reader.mjs` with `overlay.json` beside it, both
+  written by the khe-trips deploy, and stops itself when the file changes. It
+  is not on `proxy`: nginx reaches it over the stack's own network, and it
+  joins TREK's `trek_inner` and Immich's `immich_photos`. It keeps its last
+  good copy in the `reader-cache` volume; `/api/trips` answers 503 while it has
+  read nothing. The khe-trips deploy creates the directory, so it runs before
+  the service first starts.
+- Its secrets are in `services/apps/trips/.env` (mode 600, see
+  `.env.example`): a TREK machine client with read scopes only, a read-only
+  Immich key and `HOME_TRIM`. Without the TREK client or `HOME_TRIM` it stops
+  at start and restarts; without the Immich key its photos are a 404.
 - Share sites (one trip each, public by link) and the public demo are served
   by landing at `khe.ee/r/<slug>/` and `khe.ee/trips/`, not here; see
   "Landing page".

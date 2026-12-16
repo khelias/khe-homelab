@@ -9,6 +9,7 @@ services:
       - /srv/data/trips/app:/usr/share/nginx/html:ro
     networks:
       - proxy
+      - reader
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:80/healthz"]
       interval: 30s
@@ -21,6 +22,70 @@ services:
           memory: 128M
           cpus: '0.25'
 
+  # Reads TREK for trips.khe.ee (khe-trips ADR-019, estate ADR-054). No image of
+  # our own (estate ADR-008 point 17): the trips deploy writes one bundled file
+  # and its overlay into /reader, and the process stops when the file changes.
+  trips-reader:
+    image: gcr.io/distroless/nodejs26-debian13:nonroot@sha256:98f3e55809fbef854a14bbcfc7a83e70906ff818643b60ff1c997a1c9ff49ac9
+    container_name: trips-reader
+    restart: unless-stopped
+    command: ["/reader/reader.mjs"]
+    environment:
+      - TZ=Europe/Tallinn
+      # TREK's container on TREK's network, asked for a token naming its public
+      # address.
+      - TREK_URL=http://trek-app:3000
+      - TREK_RESOURCE=https://trek.khe.ee/mcp
+      - TREK_CLIENT_ID=${TREK_CLIENT_ID:-}
+      - TREK_CLIENT_SECRET=${TREK_CLIENT_SECRET:-}
+      - IMMICH_URL=http://immich-server:2283
+      - IMMICH_API_KEY=${IMMICH_API_KEY:-}
+      - HOME_TRIM=${HOME_TRIM:-}
+      - OVERLAY_FILE=/reader/overlay.json
+      # The image's own writable home, so a new volume is its user's.
+      - CACHE_DIR=/home/nonroot
+    volumes:
+      # Made by the trips deploy, which must have run once before this service
+      # first starts: Docker would otherwise create it root-owned.
+      - /srv/data/trips/reader:/reader:ro
+      - reader-cache:/home/nonroot
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Not on `proxy`: it answers without a login, so only this stack's nginx
+    # reaches it, besides TREK's and Immich's own networks, where it is the
+    # caller.
+    networks:
+      - reader
+      - trek
+      - immich-photos
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+
 networks:
   proxy:
     external: true
+  # nginx and the reader, with the way out its weather and roads need.
+  reader:
+  # TREK's own network (services/apps/trek), deployed before this stack.
+  trek:
+    external: true
+    name: trek_inner
+  # Immich's server and the reader only (services/media/immich).
+  immich-photos:
+    external: true
+    name: immich_photos
+
+volumes:
+  reader-cache:

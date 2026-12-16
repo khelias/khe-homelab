@@ -59,6 +59,14 @@ the required `validate.yml` check:
   place, a day or a booking, so the way back is the nightly copy and a
   read-back saved before each batch of changes. Undone by deleting the
   client in TREK.
+- **The trips reader** (`trips-reader`, khe-trips ADR-019) reads the family's
+  trips from TREK with a machine client that has six read scopes and nothing
+  that writes, and their linked photos from Immich with a key that can only
+  read and view. Both are in `services/apps/trips/.env` on docker-vm (mode
+  600), with the home coordinate it leaves out. It answers without a login, so
+  only the trips stack's nginx reaches it, behind Access from outside and open
+  on the LAN and the tailnet as the atlas is. Undone by deleting the client in
+  TREK and the key in Immich.
 - **autoheal** restarts any container whose healthcheck reads unhealthy,
   through a socket proxy that allows container reads (list and inspect,
   every container's environment included) and restart, stop and kill,
