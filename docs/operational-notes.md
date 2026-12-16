@@ -476,8 +476,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 
 ## TREK
 
-- `services/apps/trek/` stack: TREK, the ready-made trip planner on trial at
-  `trek.khe.ee` ([why](service-choices.md#trip-planner---trek-on-trial)), one
+- `services/apps/trek/` stack: TREK, the ready-made trip planner at
+  `trek.khe.ee` ([why](service-choices.md#trip-planner---trek)), one
   container with SQLite and an nginx in front, `trek-look`. `trek.khe.ee` ->
   `trek:3000` via CF Tunnel only: no Access, no AdGuard rewrite, no NPM host,
   so without internet at home the phones have what their app keeps offline.

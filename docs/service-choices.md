@@ -43,7 +43,7 @@ comparable, the one that scores better on these wins.
 | Mesh VPN              | Tailscale             | High       | 2026-05-05    |
 | Password manager      | Vaultwarden           | High       | 2026-05-05    |
 | Photo management      | Immich                | High       | 2026-05-05    |
-| Trip planner          | TREK, on trial to 2027-01-31 | Low | 2026-12-13    |
+| Trip planner          | TREK                  | Medium     | 2026-12-16    |
 | Photo triage UI       | Immich Swipe          | Medium     | 2026-11-24    |
 | Media server          | Jellyfin, removed 2026-10 | —      | 2026-10-01    |
 | Audiobook server      | Audiobookshelf, removed 2026-10 | — | 2026-10-01   |
@@ -312,12 +312,13 @@ today.
 
 ---
 
-## Trip planner - TREK (on trial)
+## Trip planner - TREK
 
-On trial from December 2026 to 2027-01-31, with a real trip in it, beside our
-own atlas at `trips.khe.ee` (khe-trips). Then one of three is chosen: TREK for
-everything, TREK for plans with the atlas for memories, or the atlas. khe-trips
-gets no new features until that day.
+TREK holds the family's trips and their journals; the atlas at `trips.khe.ee`
+(khe-trips) shows them in its own look by reading TREK through a read-only
+reader, and keeps no copy of its own by hand
+([estate ADR-054](https://github.com/khelias/khe-architecture/blob/main/decisions/054-trek-holds-the-familys-trips-and-trips-reads-them.md)).
+The trial that was to end on 2027-01-31 ended early with this, on 2026-12-16.
 
 Since 2026-12-14 TREK wears khe-trips' colours and font. A small nginx in front
 of it adds our stylesheet to its pages
@@ -330,9 +331,9 @@ server that builds none
 
 | Tool | Notable strengths | Why not for us |
 |------|-------------------|----------------|
-| **[TREK](https://github.com/liketrek/TREK)** | Co-editing, phone apps that keep a trip offline, costs and bookings, an MCP endpoint for the agent; one container with SQLite | (on trial) |
+| **[TREK](https://github.com/liketrek/TREK)** | Co-editing, phone apps that keep a trip offline, costs and bookings, an MCP endpoint for the agent; one container with SQLite | (chosen) |
 | khe-trips as it is | Our own look, the memories view with Immich's photos, read offline | One writer: a trip is a JSON file in git, so nobody edits it on the road |
-| khe-trips with a backend of its own | Fits exactly, every change recorded, edits offline | Months of work for what TREK largely does today; on hold until the verdict |
+| khe-trips with a backend of its own | Fits exactly, every change recorded, edits offline | Months of work for what TREK largely does today |
 
 ### Known costs
 
@@ -350,7 +351,8 @@ server that builds none
 
 ### When we'd revisit
 
-- On 2027-01-31, with the verdict.
+- A release changes what its MCP tools return in a way the reader cannot
+  follow.
 - TREK is abandoned or changes its licence, or an update loses data.
 
 ---
