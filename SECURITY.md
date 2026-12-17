@@ -67,6 +67,14 @@ the required `validate.yml` check:
   only the trips stack's nginx reaches it, behind Access from outside and open
   on the LAN and the tailnet as the atlas is. Undone by deleting the client in
   TREK and the key in Immich.
+- **A plan share's live trip** (khe-trips ADR-019): the landing server answers
+  `khe.ee/r/<slug>/trip.json` and `khe.ee/r/<slug>/t/<picture>` from the reader,
+  through the trips nginx, which is the one path on the public internet that reaches
+  it. The reader answers only a slug the overlay marks as a plan share, matched
+  whole, and only that trip's own place pictures, with a limit of 1200 requests a
+  minute for all slugs together; the trip is the share filter's, never the journal.
+  Not cached at the edge (`private`). Undone by removing the two locations from
+  landing's nginx, after which a share shows what it was built with.
 - **autoheal** restarts any container whose healthcheck reads unhealthy,
   through a socket proxy that allows container reads (list and inspect,
   every container's environment included) and restart, stop and kill,
