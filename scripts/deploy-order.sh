@@ -2,7 +2,8 @@
 # Sourced by deploy.sh and deploy-stacks.sh.
 # A stack that owns a shared network comes before every stack that joins it
 # as external: nginx-proxy-manager owns `proxy`, loki owns `observability`,
-# cloudflare-tunnel owns `draft-tunnel`, mosquitto owns `home-internal`.
+# cloudflare-tunnel owns `draft-tunnel`, mosquitto owns `home-internal`, trek owns
+# `trek_inner`, immich owns `immich_photos`.
 # shellcheck disable=SC2034
 DEPLOY_ORDER=(
   "core/nginx-proxy-manager"
@@ -22,10 +23,10 @@ DEPLOY_ORDER=(
   "apps/landing"
   "apps/games"
   "apps/pages"
-  "apps/trips"
   "apps/stories"
   "apps/workshop"
   "apps/trek"
+  "apps/trips"
   "observability/alertmanager"
   "observability/grafana"
   "observability/alloy"
