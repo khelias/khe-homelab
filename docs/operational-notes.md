@@ -476,6 +476,28 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   edge after ~1.7MB, the same POST via NPM on the LAN reached Immich.
   Routing the tunnel through NPM would not help - the cap is at the CF
   edge, before the origin. Large videos have to go via LAN or Tailscale.
+- **JPEG files named `.heic` show stretched** (2026-12-17). Immich 3.4.2
+  picks the HEIF branch by file extension, drops the EXIF Orientation and
+  keeps landscape width/height while the preview is a correct portrait.
+  The Google Takeout imported with immich-go (tag `takeout-20261209T152924Z-1`)
+  has 13 267 such files, 12 955 of them visibly stretched. Immich 3.4.3,
+  4.0.0-rc.3 and `main` still have the extension check (four fix PRs were
+  closed unmerged; maintainers want the real file type inferred), so an
+  upgrade does not fix it.
+- **The fix is `tiff:Orientation` in each file's XMP sidecar**, which Immich
+  merges after the HEIF override. Every immich-go import already has a
+  `<file>.heic.xmp` (tags, date, GPS), so the tag goes into that file and
+  needs no Discover. `scripts/immich-orient-sidecar.sh` selects by the bytes
+  and holds the run and undo commands in its header. Afterwards refresh
+  metadata: a per-asset `POST /api/assets/jobs` (`refresh-metadata`) for the
+  assets with orientation null, and Jobs > Sidecar metadata > Discover once
+  for the few sidecars it created.
+- **A later Takeout needs the same pass.** Check with the thumbhash: the
+  preview is rotated correctly, so a landscape/portrait flag that disagrees
+  with the stored width/height means stretched. Undo (`UNDO=1`) removes only that
+  tag and leaves the few sidecars the script created, now empty; Immich's own
+  sidecar writes keep the tag. If Immich ever infers the real type, both sources agree and
+  nothing conflicts.
 
 ## Workshop
 
