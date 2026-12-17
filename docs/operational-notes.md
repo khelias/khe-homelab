@@ -342,6 +342,13 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   good copy in the `reader-cache` volume; `/api/trips` answers 503 while it has
   read nothing. The khe-trips deploy creates the directory, so it runs before
   the service first starts.
+- A plan share's live trip: landing's nginx asks the reader for
+  `/r/<slug>/trip.json` and `/r/<slug>/t/<picture>` through the `trips` container
+  (`/share/` in its nginx), since the reader is not on `proxy`. Both names are
+  matched whole in each nginx and again in the reader; a slug that is not a plan
+  share, or a picture the share does not show, is a 404, never cached. The
+  edge copy has no reader and answers 404, which the page takes as "show what you
+  were built with".
 - Its secrets are in `services/apps/trips/.env` (mode 600, see
   `.env.example`): a TREK machine client with read scopes only, a read-only
   Immich key and `HOME_TRIM`. Without the TREK client or `HOME_TRIM` it stops
