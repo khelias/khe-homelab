@@ -52,7 +52,8 @@ Image tags live in each `docker-compose.yml`; Renovate opens the bump PRs,
 except for the estate's own images (rule 3). CI (`validate.yml`, the required
 check) runs the pin App guard, `scripts/verify-estate-pins.sh`, `bash -n` on
 each `scripts/*.sh` and `scripts/validate-compose.sh`, every script from the
-base branch against the PR tree. The edge fallback's Worker tests
+base branch against the PR tree, then the PR's own digest post and
+`scripts/publish-static-test.sh` tests. The edge fallback's Worker tests
 (`node --test infrastructure/edge-fallback/test/`, no install needed) run in
 `edge-fallback.yml` before every deploy and in the workspace commit gate, which
 also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
@@ -165,13 +166,12 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   `force_recreate`, `dry_run`).
 - **`scripts/publish-static.sh` publishes static app builds** from this
   checkout on the runner: it renames a staged copy in entry by entry and keeps
-  the bind-mounted directory. khe-albums' swipe page and khe-trips (the atlas,
-  the share sites and the demo, since 2026-12-19) use it; it is also written
-  for khe-study and khe-sites, whose deploys still empty the directory and
-  copy the build themselves until their workflow change lands. A change to it reaches the runner only with a pull, since it is
-  outside `deploy.yml`'s paths filter: dispatch `deploy.yml` with `dry_run`.
-  khe-bunny-tales keeps its own swap: its staged tree hard-links the audio
-  store, which a copy would duplicate.
+  the bind-mounted directory. The deploys of khe-albums' swipe page, the
+  workshop room, khe-trips, khe-study and khe-sites use it. A change to it
+  reaches the runner only with a pull, since it is outside `deploy.yml`'s
+  paths filter: dispatch `deploy.yml` with `dry_run`. khe-bunny-tales keeps
+  its own swap: its staged tree hard-links the audio store, which a copy
+  would duplicate.
 - **Rolling back an estate app** is a git change here. Pin every image of
   the app to the same `sha-<full commit>@sha256:<digest>` and push. The pin
   job skips a `sha-` pin, so the rollback stays until the operator returns
