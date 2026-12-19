@@ -222,8 +222,7 @@ when the homelab does not ([estate ADR-016](https://github.com/khelias/khe-archi
 ### When we'd revisit
 
 - Traffic nears the free daily quota (check the zone analytics first).
-- The trips backend changes what is private, or a private site needs a
-  fallback.
+- A private site needs a fallback.
 - A second host arrives and failover can stay inside the estate.
 
 ## Mesh VPN — Tailscale
@@ -472,7 +471,7 @@ breadth, removed on 2026-10-01:
   nobody, the internal one never), and its Telegram step never delivered.
 - **Every planned use had another carrier.** The architecture page numbers
   are a CI snapshot, the maintenance digest a `/schedule` routine, house
-  data Home Assistant, trips jobs the trips backend, OS update reminders
+  data Home Assistant, trips jobs TREK and the trips reader, OS update reminders
   Uptime Kuma push monitors
   ([notes](operational-notes.md#os-update-heartbeats)). Paperless-ngx
   fetched mail itself.

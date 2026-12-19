@@ -1,5 +1,5 @@
-# TREK, the family's trip planner at trek.khe.ee, on trial
-# (docs/service-choices.md). On the Cloudflare Tunnel without Access: it has
+# TREK, the family's trip planner at trek.khe.ee, holding every trip
+# (docs/service-choices.md, estate ADR-054). On the Cloudflare Tunnel without Access: it has
 # its own login with a second factor (estate ADR-022 point 3).
 # No ENCRYPTION_KEY here: TREK keeps its key in the data volume, so there is no
 # secret and no .env (docs/operational-notes.md#trek).
