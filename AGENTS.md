@@ -165,10 +165,10 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   `force_recreate`, `dry_run`).
 - **`scripts/publish-static.sh` publishes static app builds** from this
   checkout on the runner: it renames a staged copy in entry by entry and keeps
-  the bind-mounted directory. khe-albums' swipe page uses it; it is also
-  written for khe-study, khe-trips and khe-sites, whose deploys still empty
-  the directory and copy the build themselves until their workflow change
-  lands. A change to it reaches the runner only with a pull, since it is
+  the bind-mounted directory. khe-albums' swipe page and khe-trips (the atlas,
+  the share sites and the demo, since 2026-12-19) use it; it is also written
+  for khe-study and khe-sites, whose deploys still empty the directory and
+  copy the build themselves until their workflow change lands. A change to it reaches the runner only with a pull, since it is
   outside `deploy.yml`'s paths filter: dispatch `deploy.yml` with `dry_run`.
   khe-bunny-tales keeps its own swap: its staged tree hard-links the audio
   store, which a copy would duplicate.
