@@ -25,7 +25,8 @@ before_usage="$(root_usage_percent)"
 echo "Root filesystem usage before cleanup: ${before_usage}%"
 
 # Never prune Docker volumes here. Named volumes hold application data.
-docker container prune -f --filter "until=24h"
+# A stopped one-off job keeps its logs until its next run (scripts/agent-ops.sh).
+docker container prune -f --filter "until=24h" --filter "label!=khe.agent-job"
 docker builder prune -af --filter "until=${BUILDER_UNTIL}"
 
 if [ "$AGGRESSIVE" = "true" ] || [ "$before_usage" -ge "$AGGRESSIVE_THRESHOLD" ]; then

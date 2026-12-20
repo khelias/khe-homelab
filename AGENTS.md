@@ -234,11 +234,15 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   through Grafana too. A new verb is an edit to `agent-ops.sh` and its test,
   a push, then the operator's `ssh -t khe@docker-vm "cd ~/homelab && git
   pull --ff-only && sudo scripts/setup-agent-user.sh"`, which shows the
-  dispatcher's diff before installing it. A change to the host still goes
-  through git and a deploy, never an edit on the VM; anything that needs
-  root or the docker group beyond the verbs (the runbook's procedures,
-  fetching a secret, deleting data) is a handover `ssh -t khe@docker-vm
-  "..."` for the operator.
+  dispatcher's diff before installing it. A one-off data job is a script and
+  a conf in `scripts/jobs/`, pushed to `main` and pulled by the next deploy
+  (or a `deploy.yml` dispatch with `dry_run`), then `docker-vm-agent job-run
+  <job> [KEY=value]` and `logs agent-job-<job>`; a new area or a write mount
+  is a dispatcher change, and the agent asks before any run that writes. A
+  change to the host still goes through git and a deploy, never an edit on
+  the VM; anything that needs root or the docker group beyond the verbs (the
+  runbook's procedures, fetching a secret, deleting data) is a handover `ssh
+  -t khe@docker-vm "..."` for the operator.
 - **Fork PRs can reach the runner**, since every deploy and operation runs
   there: approve a fork run as the workspace `AGENTS.md` says
   ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)

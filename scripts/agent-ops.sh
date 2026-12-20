@@ -8,7 +8,8 @@
 # Stage one runs as agent, checks SSH_ORIGINAL_COMMAND, logs it and re-runs
 # itself through sudo as `--root <verb> [args]`, where every check runs again
 # on argv. The story audio store is written as its owner (`--store`), since
-# /srv is NFS. Nothing is read from the ~/homelab checkout at run time.
+# /srv is NFS. From the ~/homelab checkout only git is read, as khe: the
+# homelab-git verb, and the jobs' scripts and confs at its HEAD commit.
 set -euo pipefail
 set -f
 
@@ -34,6 +35,9 @@ docker-vm-agent <verb> [args], arguments as key=value:
   audio-list               the files in the story audio store
   audio-put <sha256>       stdin becomes <sha256>.m4a if its bytes hash to it
   audio-check              every file in the store hashes to its name
+  job-list                 the jobs in scripts/jobs/ at the checkout's HEAD, and their containers
+  job-run <job> [KEY=value ...]   start scripts/jobs/<job>.py in container agent-job-<job>
+  job-stop <job>           remove container agent-job-<job>
 EOF
 }
 
@@ -45,11 +49,11 @@ refuse() {
 
 # A well-formed call the store turns down.
 reject() {
-  echo "agent-ops: $*" >&2
+  echo "${reject_prefix:-agent-ops}: $*" >&2
   exit 3
 }
 
-# The test rewrites prefix, self, PATH and audio_max in its copy
+# The test rewrites prefix, self, PATH, audio_max and job_areas in its copy
 # (agent-ops-test.sh).
 prefix=
 self=/usr/local/lib/khe/agent-ops
@@ -61,6 +65,13 @@ store=$data_root/stories/audio
 homelab=$prefix/home/khe/homelab
 status_log=$prefix/var/lib/khe-status/status.log
 audio_max=$((200 * 1024 * 1024))
+# One-off data jobs (docs/service-choices.md): the image, the time cap and
+# the areas a job may mount, each with the strongest mount it allows. A new
+# area is a change here, which the operator installs.
+job_image=python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+job_dir=$prefix/var/lib/khe/agent-jobs
+job_timeout=7200
+job_areas="disk-import:ro"
 
 re_name='^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'
 re_unit='^[A-Za-z0-9][A-Za-z0-9@_.:-]{0,127}$'
@@ -69,6 +80,11 @@ re_count='^[1-9][0-9]{0,3}$'
 re_sha='^[0-9a-f]{64}$'
 re_audio='^[0-9a-f]{64}\.m4a$'
 re_dir='^/srv/(data|backups)(/[A-Za-z0-9_.-]+)*$'
+re_job='^[a-z0-9][a-z0-9-]{0,47}$'
+re_area='^[a-z0-9][a-z0-9-]{0,63}$'
+re_env_key='^[A-Z][A-Z0-9_]{0,31}$'
+re_env_value='^[A-Za-z0-9_.-]{1,64}$'
+re_commit='^[0-9a-f]{40}$'
 
 # Parsed options of the current verb.
 since=
@@ -117,7 +133,7 @@ check() {
   shift
   case $verb in
     help | ps | stats | images | docker-df | networks | volumes | host | \
-      updates | net | firewall | homelab-git | status | audio-list | audio-check)
+      updates | net | firewall | homelab-git | status | audio-list | audio-check | job-list)
       [ $# -eq 0 ] || refuse "$verb takes no arguments"
       ;;
     logs)
@@ -151,16 +167,43 @@ check() {
       [ $# -eq 1 ] || refuse "audio-put takes one sha256"
       [[ $1 =~ $re_sha ]] || refuse "not a sha256: $1"
       ;;
+    job-stop)
+      [ $# -eq 1 ] || refuse "job-stop takes one job"
+      [[ $1 =~ $re_job ]] || refuse "bad job: $1"
+      ;;
+    job-run)
+      [ $# -ge 1 ] || refuse "job-run needs a job"
+      [[ $1 =~ $re_job ]] || refuse "bad job: $1"
+      shift
+      [ $# -le 8 ] || refuse "job-run takes at most 8 KEY=value"
+      local arg key seen=" "
+      for arg in "$@"; do
+        key=${arg%%=*}
+        [ "$key" != "$arg" ] && [[ $key =~ $re_env_key ]] && [[ ${arg#*=} =~ $re_env_value ]] ||
+          refuse "not KEY=value: $arg"
+        case $seen in *" $key "*) refuse "$key given twice" ;; esac
+        seen="$seen$key "
+      done
+      ;;
     *) refuse "unknown verb: $verb" ;;
   esac
 }
 
 # The container must exist; docker's own name filter is a regex, so match
 # the list exactly instead.
-container() {
+has_container() {
   local names
   names=$(docker ps -a --format '{{.Names}}')
-  grep -qxF -- "$1" <<< "$names" || refuse "no such container: $1"
+  grep -qxF -- "$1" <<< "$names"
+}
+
+container() {
+  has_container "$1" || refuse "no such container: $1"
+}
+
+# Git in khe's checkout, as khe, taking no lock there.
+khe_git() {
+  as_khe git --no-optional-locks -C "$homelab" "$@"
 }
 
 # Files that khe, or code from the checkout running as khe, writes are read
@@ -183,6 +226,149 @@ real_dir() {
     case $real/ in "$root"/*) echo "$real"; return 0 ;; esac
   done
   refuse "outside /srv/data and /srv/backups: $1"
+}
+
+# --- one-off data jobs ----------------------------------------------------------
+# A job is scripts/jobs/<job>.py and .conf, read from the checkout's HEAD
+# commit through git as khe, never from the working tree: a symlink, a
+# skip-worktree bit or an edit after the pull changes nothing that runs.
+
+# The commit the runner last pulled.
+job_commit() {
+  local commit
+  commit=$(khe_git rev-parse --verify -q 'HEAD^{commit}') ||
+    reject "the checkout has no HEAD commit"
+  [[ $commit =~ $re_commit ]] || reject "not a commit: $commit"
+  khe_git merge-base --is-ancestor "$commit" refs/remotes/origin/main ||
+    reject "the checkout's HEAD is not on origin/main"
+  echo "$commit"
+}
+
+# Prints a regular file of scripts/jobs/ at a commit, at most $3 bytes.
+job_blob() {
+  local commit=$1 file=scripts/jobs/$2 cap=$3 entry mode type object size
+  entry=$(khe_git ls-tree -l "$commit" -- "$file")
+  [ -n "$entry" ] || reject "no $file at ${commit:0:12}"
+  read -r mode type object size _ <<< "$entry"
+  [ "$mode" = 100644 ] && [ "$type" = blob ] && [ "${entry#*$'\t'}" = "$file" ] ||
+    reject "$file is not a plain file at ${commit:0:12}"
+  [[ $object =~ $re_commit ]] && [[ $size =~ ^[0-9]+$ ]] || reject "bad tree entry for $file"
+  [ "$size" -le "$cap" ] || reject "$file is over $cap bytes"
+  khe_git cat-file blob "$object"
+}
+
+job_tmp=
+
+# Parses a job's conf into conf_area, conf_mount and conf_env.
+job_conf() {
+  local line key value seen=" " k
+  conf_area=
+  conf_mount=
+  conf_env=
+  while IFS= read -r line || [ -n "$line" ]; do
+    case $line in '' | '#'*) continue ;; esac
+    key=${line%%=*}
+    value=${line#*=}
+    [ "$key" != "$line" ] || reject "a conf line without =: ${line:0:40}"
+    case $seen in *" $key "*) reject "$key twice in the conf" ;; esac
+    seen="$seen$key "
+    case $key in
+      area) [[ $value =~ $re_area ]] || reject "bad area: $value"; conf_area=$value ;;
+      mount) case $value in ro | rw) conf_mount=$value ;; *) reject "bad mount: $value" ;; esac ;;
+      env)
+        for k in $value; do [[ $k =~ $re_env_key ]] || reject "bad env key: $k"; done
+        conf_env=$value
+        ;;
+      *) reject "unknown conf key: $key" ;;
+    esac
+  done <<< "$1"
+  [ -n "$conf_area" ] && [ -n "$conf_mount" ] || reject "the conf needs area= and mount="
+}
+
+# The real path of a job's area: on the list, its mount within the list's,
+# and directly under /srv/data by its own name.
+job_area() {
+  local entry allowed= real parent
+  for entry in $job_areas; do
+    [ "${entry%%:*}" != "$conf_area" ] || allowed=${entry#*:}
+  done
+  [ -n "$allowed" ] || reject "area not on the dispatcher's list: $conf_area"
+  [ "$conf_mount" = ro ] || [ "$allowed" = rw ] || reject "$conf_area allows only $allowed"
+  [ -d "$data_root/$conf_area" ] || reject "no such area: $conf_area"
+  real=$(realpath -- "$data_root/$conf_area") || reject "cannot resolve: $conf_area"
+  parent=$(realpath -- "$data_root")
+  [ "$real" = "$parent/$conf_area" ] || reject "$conf_area does not resolve to itself"
+  echo "$real"
+}
+
+# A job's container, if any: refused unless it carries the job's label.
+# Prints running, stopped or none.
+job_container() {
+  local name=agent-job-$1 label running
+  has_container "$name" || { echo none; return 0; }
+  # Running first: a missing label prints nothing.
+  read -r running label <<< "$(docker inspect --format '{{.State.Running}} {{index .Config.Labels "khe.agent-job"}}' -- "$name")"
+  [ "$label" = "$1" ] || reject "$name is not a job container"
+  if [ "$running" = true ]; then echo running; else echo stopped; fi
+}
+
+job_run() {
+  local job=$1 commit conf area arg key state script uid gid ro=
+  shift
+  commit=$(job_commit)
+  conf=$(job_blob "$commit" "$job.conf" 1024)
+  job_conf "$conf"
+  area=$(job_area)
+  for arg in "$@"; do
+    key=${arg%%=*}
+    case " $conf_env " in *" $key "*) ;; *) reject "$job takes no $key" ;; esac
+  done
+  uid=$(id -u khe) && gid=$(id -g khe) || reject "no user khe"
+  mkdir -p -m 700 -- "$job_dir"
+  # One job-run of a job at a time, from the state check to the start.
+  exec 9> "$job_dir/.$job.lock"
+  flock -n 9 || reject "another job-run of $job is starting"
+  state=$(job_container "$job")
+  [ "$state" != running ] || reject "agent-job-$job is running"
+  # A new file each run: a container still holding the old one keeps it.
+  script=$job_dir/$job.py
+  job_tmp=$(mktemp "$job_dir/.$job.XXXXXX")
+  trap 'rm -f "$job_tmp"' EXIT
+  job_blob "$commit" "$job.py" 65536 > "$job_tmp"
+  chmod 644 "$job_tmp"
+  mv -f -- "$job_tmp" "$script"
+  [ "$state" = none ] || docker rm -- "agent-job-$job" > /dev/null
+  # --init: busybox timeout execs python as PID 1, which ignores its SIGTERM.
+  local args=(run -d --init --name "agent-job-$job" --label "khe.agent-job=$job" --restart no
+    --network none --user "$uid:$gid" --read-only --tmpfs /tmp
+    --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --cpus 1 --memory 512m
+    --workdir /w --mount "type=bind,source=$script,target=/job/run.py,readonly")
+  [ "$conf_mount" = rw ] || ro=,readonly
+  args+=(--mount "type=bind,source=$area,target=/w$ro")
+  for arg in "$@"; do args+=(-e "$arg"); done
+  args+=(--entrypoint timeout "$job_image" "$job_timeout" python3 -I -u /job/run.py)
+  docker "${args[@]}"
+  echo "started agent-job-$job from ${commit:0:12}: docker-vm-agent logs agent-job-$job"
+}
+
+job_list() {
+  local commit file job
+  commit=$(job_commit)
+  echo "jobs at ${commit:0:12}:"
+  while IFS= read -r file; do
+    case $file in scripts/jobs/*.conf) ;; *) continue ;; esac
+    job=${file#scripts/jobs/}
+    job=${job%.conf}
+    [[ $job =~ $re_job ]] || continue
+    # A bad conf is listed with its refusal, and the list goes on.
+    (
+      reject_prefix="$job refused"
+      conf=$(job_blob "$commit" "$job.conf" 1024) || exit 3
+      job_conf "$conf"
+      state=$(job_container "$job") || exit 3
+      echo "$job area=$conf_area mount=$conf_mount env=$conf_env container=$state"
+    ) 2>&1 || true
+  done < <(khe_git ls-tree --name-only "$commit" -- scripts/jobs/)
 }
 
 store_owner() {
@@ -292,8 +478,8 @@ networks={{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' -- "$1"
       ;;
     firewall) ufw status numbered ;;
     homelab-git)
-      as_khe git --no-optional-locks -C "$homelab" status --short --branch
-      as_khe git --no-optional-locks -C "$homelab" log --oneline -10
+      khe_git status --short --branch
+      khe_git log --oneline -10
       echo "last deployed: $(as_khe cat -- "$homelab/.deploy/last-successful-sha")"
       ;;
     status) as_khe tail -n 400 -- "$status_log" ;;
@@ -304,6 +490,14 @@ networks={{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' -- "$1"
       [ -n "$project" ] && [ "$project" != "<no value>" ] || refuse "not a compose container: $1"
       docker restart -- "$1"
       ;;
+    job-run) job_run "$@" ;;
+    job-stop)
+      local state
+      state=$(job_container "$1")
+      [ "$state" != none ] || reject "no container agent-job-$1"
+      docker rm -f -- "agent-job-$1"
+      ;;
+    job-list) job_list ;;
     audio-list | audio-check | audio-put)
       owner=$(store_owner)
       exec runuser -u "$owner" -- "$self" --store "$verb" "$@"

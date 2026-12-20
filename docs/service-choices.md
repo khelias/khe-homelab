@@ -767,15 +767,24 @@ fixed list of verbs (`docker-vm-agent help`): no `eval` and no shell on the
 string; it splits the command on spaces with globbing off, matches the verb
 and every argument against a pattern, logs the call, and re-runs itself as
 root through one sudoers entry that checks argv again. Files that `khe` or
-the checkout's code can write are read as `khe`. Two verbs change
-something, both chosen by the operator: `restart` of a container that
-exists and belongs to a compose project, and `audio-put`, which adds a
-story audio file only if its bytes hash to its name and it is new. Every
-other change is git and a deploy, a pre-written workflow or the operator's
-`ssh -t khe@docker-vm`. The installed copy changes only when the operator
-runs [`setup-agent-user.sh`](../scripts/setup-agent-user.sh), which shows its
-diff; a session can push a verb but not install it, the same pattern as the
-K2 server. The client, `docker-vm-agent`, refuses any argument that starts
+the checkout's code can write are read as `khe`. Three verbs change
+something: `restart` of a container that exists and belongs to a compose
+project; `audio-put`, which adds a story audio file only if its bytes hash
+to its name and it is new; and `job-run` (2026-12-21), which starts a
+one-off data job, `scripts/jobs/<job>.py`, in a container the dispatcher
+shapes: a pinned image, a fixed command under a time cap, no capabilities,
+no network, no socket, and one folder under `/srv/data` from the
+dispatcher's own list of areas, read-only unless the list allows writing.
+The script and its `.conf` are read through git from the commit the
+checkout last pulled, never from the working tree, and only if that commit
+is on `origin/main`, so what runs is on `main`. Every other
+change is git and a deploy, a pre-written workflow or the operator's `ssh -t
+khe@docker-vm`. The installed copy changes only when the operator runs
+[`setup-agent-user.sh`](../scripts/setup-agent-user.sh), which shows its
+diff; a session can push a verb, or widen a job's reach, but not install
+it, the same pattern as the K2 server. Only a job's script is the agent's
+alone: it replaced one `ssh khe@docker-vm 'docker run ...'` handover per
+data task, which the Takeout and disk imports made a dozen of a day. The client, `docker-vm-agent`, refuses any argument that starts
 with a dash and puts `--` before the host, so no ssh option rides along,
 which a permission rule on `ssh` could not stop; verbs take `key=value`
 arguments for that reason. On agent-vm it is root-owned and runs without a

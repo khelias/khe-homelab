@@ -222,8 +222,10 @@ that means for the blast radius:
   LAN and tailnet addresses, with `restrict` and a forced command: the
   root-owned dispatcher (`scripts/agent-ops.sh`), whose verbs read
   containers, logs, the host, the journal and the firewall, restart a
-  container and add story audio files whose bytes hash to their name
-  (`docker-vm-agent help`). It checks every argument, logs each call with
+  container, add story audio files whose bytes hash to their name and run a
+  one-off data job from `main` in a container without network or
+  capabilities, on one listed `/srv/data` folder
+  ([service choices](docs/service-choices.md), `docker-vm-agent help`). It checks every argument, logs each call with
   `logger -t agent-ops`, refused ones too, and runs its root part through one
   sudoers entry that checks the arguments again; sshd's Match block gives
   `agent` no TTY and no forwarding. `docker-vm-agent`, the client, is

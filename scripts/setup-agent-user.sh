@@ -60,8 +60,9 @@ if [ -n "$keys" ]; then
   echo "installed $n key(s) for agent"
 fi
 
-# The dispatcher.
+# The dispatcher, and the root-only folder its jobs' scripts are copied to.
 install -d -o root -g root -m 755 /usr/local/lib/khe
+install -d -o root -g root -m 700 /var/lib/khe/agent-jobs
 if cmp -s "$src" "$dest"; then
   echo "$dest is current"
 else

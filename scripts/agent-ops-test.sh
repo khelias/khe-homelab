@@ -11,10 +11,12 @@ trap 'rm -rf "$tmp"' EXIT
 # A copy with every path under $tmp/root, PATH kept for the stubs and a 4 KB
 # audio cap; the installed script has no test mode.
 script=$tmp/agent-ops
+areas="disk-import:ro scratch:rw alias:rw backuplink:ro"
 sed -e "s|^prefix=\$|prefix=$tmp/root|" -e "s|^self=.*|self=$script|" -e '/^PATH=/d' \
-  -e 's|^audio_max=.*|audio_max=4096|' "$(cd "$(dirname "$0")" && pwd)/agent-ops.sh" > "$script"
+  -e 's|^audio_max=.*|audio_max=4096|' -e "s|^job_areas=.*|job_areas=\"$areas\"|" \
+  "$(cd "$(dirname "$0")" && pwd)/agent-ops.sh" > "$script"
 chmod +x "$script"
-[ "$(grep -cE "^(prefix=$tmp/root|self=$script|audio_max=4096)\$" "$script")" -eq 3 ] ||
+[ "$(grep -cE "^(prefix=$tmp/root|self=$script|audio_max=4096|job_areas=\"$areas\")\$" "$script")" -eq 4 ] ||
   { echo "agent-ops-test: the copy's constants were not rewritten" >&2; exit 1; }
 calls=$tmp/calls
 failures=0
@@ -35,14 +37,29 @@ for name in journalctl ufw apt ip tailscale uptime free df findmnt du; do
   stub "$name" "echo \"$name \$*\" >> \"$calls\"; echo \"$name out\""
 done
 stub logger "echo \"logger \$*\" >> \"$calls\""
+# id: khe exists only on docker-vm.
+stub flock '[ "$1" = -n ] && [ "$2" = 9 ] || exit 1'
+real_id=$(command -v id)
+stub id '
+case "$*" in
+  "-u khe") echo 1000 ;;
+  "-g khe") echo 1001 ;;
+  *) exec '"$real_id"' "$@" ;;
+esac'
 # docker: two compose containers and one without a project label.
 stub docker '
 echo "docker $*" >> "'"$calls"'"
 case "$1 $2" in
-  "ps -a") if [ "$4" = "{{.Names}}" ]; then printf "homepage\nloki\nplain\n"; else echo "table"; fi ;;
+  "ps -a") if [ "$4" = "{{.Names}}" ]; then printf "homepage\nloki\nplain\nagent-job-running\nagent-job-stopped\nagent-job-fake\n"; else echo "table"; fi ;;
   "inspect --format")
     case "$3" in
       *compose.project*) [ "$5" = plain ] || echo homelab ;;
+      *khe.agent-job*)
+        case "$5" in
+          agent-job-fake) echo "false " ;;
+          agent-job-running) echo "true running" ;;
+          *) echo "false ${5#agent-job-}" ;;
+        esac ;;
       *) echo "inspected $5" ;;
     esac ;;
   *) echo "docker out" ;;
@@ -301,6 +318,108 @@ root_refused restart plain
 rc=0
 "$script" --store nope > /dev/null 2>&1 < /dev/null || rc=$?
 [ "$rc" -eq 2 ] || fail "store stage accepted an unknown verb"
+
+# --- one-off jobs ---------------------------------------------------------------
+
+co=$root/home/khe/homelab
+mkdir -p "$co/scripts/jobs" "$root/srv/data/disk-import/passport" "$root/srv/data/scratch" "$root/srv/backups/x"
+ln -s "$root/srv/data/disk-import" "$root/srv/data/alias"
+ln -s "$root/srv/backups/x" "$root/srv/data/backuplink"
+jobconf() { printf '%s\n' "${@:2}" > "$co/scripts/jobs/$1.conf"; echo "print('$1')" > "$co/scripts/jobs/$1.py"; }
+jobconf census area=disk-import mount=ro "env=DIR MODE"
+jobconf running area=disk-import mount=ro
+jobconf stopped area=disk-import mount=ro
+jobconf fake area=disk-import mount=ro
+jobconf rwjob area=disk-import mount=rw
+jobconf scratch area=scratch mount=rw
+jobconf unlisted area=immich mount=ro
+jobconf nested area=disk-import/passport mount=ro
+jobconf extra area=disk-import mount=ro other=1
+jobconf twice area=disk-import area=disk-import mount=ro
+jobconf nomount area=disk-import
+jobconf aliased area=alias mount=ro
+jobconf backups area=backuplink mount=ro
+jobconf big area=disk-import mount=ro "# $(head -c 1100 /dev/zero | tr '\0' x)"
+jobconf linked area=disk-import mount=ro
+ln -sf census.py "$co/scripts/jobs/linked.py"
+git -C "$co" add -A scripts
+git -C "$co" -c user.name=t -c user.email=t@t commit -q -m jobs
+git -C "$co" update-ref refs/remotes/origin/main HEAD
+# A working-tree edit after the commit, and a job only in the tree.
+echo "print('edited')" > "$co/scripts/jobs/census.py"
+jobconf uncommitted area=disk-import mount=ro
+
+job_rejected() {
+  local rc=0
+  ssh_cmd "$1" < /dev/null || rc=$?
+  [ "$rc" -eq 3 ] || fail "job not rejected with 3 ($rc): $1 ($(head -1 "$tmp/err"))"
+  grep -qE '^docker (run|rm)' "$calls" && fail "ran docker for: $1: $(cat "$calls")"
+  return 0
+}
+
+area_real=$(realpath "$root/srv/data/disk-import")
+jobs=$root/var/lib/khe/agent-jobs
+accepted "job-run census DIR=passport MODE=a.b-c_1"
+called "docker run -d --init --name agent-job-census --label khe.agent-job=census --restart no --network none --user 1000:1001 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --cpus 1 --memory 512m --workdir /w --mount type=bind,source=$jobs/census.py,target=/job/run.py,readonly --mount type=bind,source=$area_real,target=/w,readonly -e DIR=passport -e MODE=a.b-c_1 --entrypoint timeout python:3.15.3-alpine@sha256:"
+called " 7200 python3 -I -u /job/run.py"
+grep -q "docker rm" "$calls" && fail "job-run removed a container that was not there"
+[ "$(cat "$jobs/census.py")" = "print('census')" ] || fail "the job ran the working tree, not the commit"
+[ "$(ls -l "$jobs/census.py" | cut -c1-10)" = "-rw-r--r--" ] || fail "the job copy's mode"
+[ -z "$(find "$jobs" -name '.*' ! -name '*.lock')" ] || fail "a temp file was left in the jobs folder"
+accepted "job-run scratch"
+called "--mount type=bind,source=$(realpath "$root/srv/data/scratch"),target=/w --entrypoint"
+accepted "job-run stopped"
+called "docker rm -- agent-job-stopped"
+called "docker run -d --init --name agent-job-stopped"
+accepted "job-stop running"
+called "docker rm -f -- agent-job-running"
+accepted "job-list"
+grep -q "^census area=disk-import mount=ro env=DIR MODE container=none" "$tmp/out" || fail "job-list: $(cat "$tmp/out")"
+grep -q "^fake refused: agent-job-fake is not a job container" "$tmp/out" || fail "job-list: fake not refused"
+grep -q "^fake area" "$tmp/out" && fail "job-list printed a line after a refusal"
+[ "$(grep -c "^big " "$tmp/out")" -eq 1 ] || fail "job-list: big has more than one line"
+grep -q "^running .* container=running" "$tmp/out" || fail "job-list shows no running container"
+grep -q "uncommitted" "$tmp/out" && fail "job-list shows a job only in the tree"
+grep -q "^big refused: scripts/jobs/big.conf is over 1024 bytes" "$tmp/out" || fail "job-list hides a bad conf"
+
+job_rejected "job-run nosuch"
+git -C "$co" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "off main"
+job_rejected "job-run census"
+grep -q "not on origin/main" "$tmp/err" || fail "a HEAD off origin/main was not the refusal"
+git -C "$co" reset -q --hard refs/remotes/origin/main
+echo "print('edited')" > "$co/scripts/jobs/census.py"
+job_rejected "job-run uncommitted"
+job_rejected "job-run linked"
+job_rejected "job-run unlisted"
+job_rejected "job-run rwjob"
+job_rejected "job-run nested"
+job_rejected "job-run extra"
+job_rejected "job-run twice"
+job_rejected "job-run nomount"
+job_rejected "job-run aliased"
+job_rejected "job-run backups"
+job_rejected "job-run big"
+job_rejected "job-run census OTHER=1"
+job_rejected "job-run running"
+job_rejected "job-run fake"
+job_rejected "job-stop fake"
+job_rejected "job-stop census"
+refused "job-run"
+refused "job-run Census"
+refused "job-run ../census"
+refused "job-run census DIR"
+refused "job-run census dir=x"
+refused "job-run census DIR=a b"
+refused "job-run census DIR=a/b"
+refused "job-run census DIR=x DIR=y"
+refused "job-run census DIR=\$HOME"
+refused "job-run census --network=host"
+refused "job-run census A=1 B=1 C=1 D=1 E=1 F=1 G=1 H=1 I=1"
+refused "job-stop"
+refused "job-stop running extra"
+refused "job-list extra"
+root_refused job-run "census; id"
+root_refused job-run census "DIR=a b"
 
 # backup-log never reads past its two files.
 grep -rq secret "$tmp/out" && fail "a file outside was read"
