@@ -238,8 +238,8 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   dispatcher's diff before installing it. A one-off data job is a script and
   a conf in `scripts/jobs/`, pushed to `main`, which pulls it, then
   `docker-vm-agent job-run <job> [KEY=value]` and `logs agent-job-<job>`; a
-  new area or a write mount is a dispatcher change, and the agent asks before
-  any run that writes. A change to the host still goes through git and a
+  new area or a write mount is a dispatcher change, and before any run that
+  writes the agent asks in chat, naming the job and what it changes. A change to the host still goes through git and a
   deploy, never an edit on the VM; anything that needs root or the docker
   group beyond the verbs (the runbook's procedures, fetching a secret,
   deleting data) is a handover `ssh -t khe@docker-vm "..."` for the operator.

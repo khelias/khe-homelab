@@ -38,7 +38,7 @@ for name in journalctl ufw apt ip tailscale uptime free df findmnt du; do
 done
 stub logger "echo \"logger \$*\" >> \"$calls\""
 # id: khe exists only on docker-vm.
-stub flock '[ "$1" = -n ] && [ "$2" = 9 ] || exit 1'
+stub flock '[ "$1" = -n ] && [ "$2" = 9 ] && [ ! -e "'"$tmp"'/flock-busy" ] || exit 1'
 real_id=$(command -v id)
 stub id '
 case "$*" in
@@ -383,6 +383,10 @@ grep -q "uncommitted" "$tmp/out" && fail "job-list shows a job only in the tree"
 grep -q "^big refused: scripts/jobs/big.conf is over 1024 bytes" "$tmp/out" || fail "job-list hides a bad conf"
 
 job_rejected "job-run nosuch"
+touch "$tmp/flock-busy"
+job_rejected "job-run census"
+grep -q "another job-run of census is starting" "$tmp/err" || fail "a held lock did not refuse"
+rm "$tmp/flock-busy"
 git -C "$co" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "off main"
 job_rejected "job-run census"
 grep -q "not on origin/main" "$tmp/err" || fail "a HEAD off origin/main was not the refusal"
