@@ -158,7 +158,8 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   `scripts/deploy.sh`, `scripts/deploy-stacks.sh`, `scripts/lib.sh` (which
   deploy-stacks.sh and the cron backups source), `scripts/homelab-status.sh`,
   `scripts/retire-stack.sh` (the status timer runs those two from the VM
-  checkout) or the workflow changes: the runner pulls `/home/khe/homelab`
+  checkout), `scripts/jobs/**` (the dispatcher's jobs) or the workflow
+  changes: the runner pulls `/home/khe/homelab`
   with `git pull --ff-only` and deploys the stacks changed since
   `.deploy/last-successful-sha`. A manual deploy after that push is a no-op.
   One is needed only for changes outside the paths filter or when CI is
@@ -235,14 +236,13 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   a push, then the operator's `ssh -t khe@docker-vm "cd ~/homelab && git
   pull --ff-only && sudo scripts/setup-agent-user.sh"`, which shows the
   dispatcher's diff before installing it. A one-off data job is a script and
-  a conf in `scripts/jobs/`, pushed to `main` and pulled by the next deploy
-  (or a `deploy.yml` dispatch with `dry_run`), then `docker-vm-agent job-run
-  <job> [KEY=value]` and `logs agent-job-<job>`; a new area or a write mount
-  is a dispatcher change, and the agent asks before any run that writes. A
-  change to the host still goes through git and a deploy, never an edit on
-  the VM; anything that needs root or the docker group beyond the verbs (the
-  runbook's procedures, fetching a secret, deleting data) is a handover `ssh
-  -t khe@docker-vm "..."` for the operator.
+  a conf in `scripts/jobs/`, pushed to `main`, which pulls it, then
+  `docker-vm-agent job-run <job> [KEY=value]` and `logs agent-job-<job>`; a
+  new area or a write mount is a dispatcher change, and the agent asks before
+  any run that writes. A change to the host still goes through git and a
+  deploy, never an edit on the VM; anything that needs root or the docker
+  group beyond the verbs (the runbook's procedures, fetching a secret,
+  deleting data) is a handover `ssh -t khe@docker-vm "..."` for the operator.
 - **Fork PRs can reach the runner**, since every deploy and operation runs
   there: approve a fork run as the workspace `AGENTS.md` says
   ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)
