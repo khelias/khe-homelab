@@ -11,17 +11,34 @@ ERROR: gitleaks not found in PATH.
 This repo's pre-commit hook needs gitleaks to scan staged changes.
 
 Install:
-  Linux (Debian):  sudo apt install gitleaks
   macOS:           brew install gitleaks
   Windows:         winget install gitleaks.gitleaks
-  Manual:          https://github.com/gitleaks/gitleaks/releases
+  Linux / manual:  https://github.com/gitleaks/gitleaks/releases
+                   (a distro package can be older than 8.19.0)
 
 Then re-run your commit. Do NOT bypass with --no-verify.
 MSG
   exit 1
 fi
 
-# --staged scans only what's about to be committed (fast, hook-appropriate).
+# `gitleaks git` came in 8.19.0 and deprecated `protect`; a distro package can be older.
+min=8.19.0
+have="$(gitleaks version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+if [ -z "$have" ] || [ "$(printf '%s\n' "$min" "$have" | sort -V | head -n 1)" != "$min" ]; then
+  cat >&2 <<MSG
+ERROR: gitleaks ${have:-(version not readable)} is not $min or newer, which this hook needs.
+
+Install a current release (a distro package can be older):
+  macOS:           brew upgrade gitleaks
+  Windows:         winget upgrade gitleaks.gitleaks
+  Linux / manual:  https://github.com/gitleaks/gitleaks/releases
+
+Then re-run your commit. Do NOT bypass with --no-verify.
+MSG
+  exit 1
+fi
+
+# --pre-commit --staged scans only what's about to be committed (fast, hook-appropriate).
 # --redact replaces matched secrets with "REDACTED" in the output so the
 # error message itself doesn't leak what was caught.
-exec gitleaks protect --staged --redact --verbose
+exec gitleaks git --pre-commit --staged --redact --verbose
