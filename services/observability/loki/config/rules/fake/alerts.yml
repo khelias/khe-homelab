@@ -66,6 +66,17 @@ groups:
         annotations:
           summary: "Uptime Kuma's monitors have not been compared with git for 40 minutes"
 
+      # Two runs in a row, as KumaMonitorDifference: a runner restarting to
+      # update itself is down for one.
+      - alert: DeployRunnerDown
+        expr: |
+          sum(count_over_time({job="homelab-status"} |= "WARN  Runner down:" [8m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A deploy runner on docker-vm is down, so its repo's deploys wait; see the homelab-status stream"
+
   - name: containers
     interval: 1m
     rules:

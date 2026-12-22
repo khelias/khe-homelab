@@ -7,6 +7,10 @@
 # Large user data (Immich uploads) is deliberately excluded: it is already
 # mirrored to iCloud + Google Photos.
 #
+# The two large databases (Immich, the Home Assistant recorder) are written
+# uncompressed: gzip changes every byte after the first new row, so restic would
+# upload the whole file every night. restic compresses what it stores.
+#
 # Known risk: volumes containing live SQLite (uptime-kuma, npm) are tarred
 # while the writing process is running. SQLite journal replay handles most
 # crashes on restore, but a snapshot captured mid-transaction is not
@@ -125,18 +129,19 @@ for entry in "${POSTGRES_JOBS[@]}"; do
   echo "-> postgres: $container (user=$user db=$db)"
   dump_file="$BACKUP_DIR/${container}.dump"
   err_file="$BACKUP_DIR/${container}.err"
-  if ! docker exec "$container" pg_dump -U "$user" -Fc "$db" \
+  if ! docker exec "$container" pg_dump -U "$user" -Fc -Z 0 "$db" \
          > "$dump_file" 2> "$err_file"; then
     rm -f "$dump_file"
     fail "pg_dump failed: $container (see $(basename "$err_file"))"
     continue
   fi
-  # Post-validate: pg_restore -l parses the archive TOC. Catches truncated
-  # dumps (daemon died mid-stream, disk full) that completed exit 0 in rare
-  # edge cases.
-  if ! docker exec -i "$container" pg_restore -l >/dev/null \
+  # Post-validate: pg_restore reads the whole archive and throws the SQL away.
+  # Catches a dump cut short (daemon died mid-stream, disk full, a write-back
+  # error on the soft NFS mount) that still ended with exit 0; -l would read
+  # only the table of contents at its head.
+  if ! docker exec -i "$container" pg_restore -f /dev/null \
          < "$dump_file" 2>>"$err_file"; then
-    fail "pg_dump TOC invalid: $container (see $(basename "$err_file"))"
+    fail "pg_dump unreadable: $container (see $(basename "$err_file"))"
     continue
   fi
   rm -f "$err_file"
@@ -150,13 +155,16 @@ NAMED_VOLUMES=(
   "nginx-proxy-manager_npm_data:npm-data"
   "nginx-proxy-manager_npm_letsencrypt:npm-letsencrypt"
   "uptime-kuma_uptime_kuma_data:uptime-kuma-data"
-  "adguard_adguard_work:adguard-work"
   "matter-server_matter_data:matter-server-data"
 )
 
 for entry in "${NAMED_VOLUMES[@]}"; do
   backup_volume "${entry%%:*}" "${entry##*:}"
 done
+
+# Without the DNS query log: it is most of the volume, new every night, and a
+# record of what the family looked up that a rebuild does not need.
+backup_volume "adguard_adguard_work" "adguard-work" --exclude='querylog.json*'
 
 # --- Vaultwarden. Its SQLite DB is copied through Vaultwarden's own `backup`
 #     subcommand (VACUUM INTO on a read-only connection), the one consistent
@@ -282,14 +290,16 @@ HA_CONTAINER="homeassistant"
 HA_CONFIG="homeassistant_ha_config"
 if container_running "$HA_CONTAINER"; then
   echo "-> sqlite: $HA_CONTAINER recorder"
-  dump_file="$BACKUP_DIR/homeassistant-recorder.db.gz"
+  dump_file="$BACKUP_DIR/homeassistant-recorder.db"
   err_file="$BACKUP_DIR/homeassistant-recorder.err"
   ha_image="$(docker inspect -f '{{.Image}}' "$HA_CONTAINER" 2>/dev/null)"
   if [ -z "$ha_image" ]; then
     fail "recorder backup failed: no image for $HA_CONTAINER from docker inspect"
+  # The copy's size goes to stderr and must match the file: uncompressed it has
+  # no checksum, and a write-back error on the soft NFS mount shows only then.
   elif { docker run --rm --network none --entrypoint python3 \
            -v "$HA_CONFIG":/config "$ha_image" -c "
-import shutil, sqlite3, sys
+import os, shutil, sqlite3, sys
 tmp = '/tmp/recorder-backup.db'
 src = sqlite3.connect('file:/config/home-assistant_v2.db?mode=ro', uri=True)
 dst = sqlite3.connect(tmp)
@@ -297,7 +307,9 @@ src.backup(dst)
 dst.close(); src.close()
 with open(tmp, 'rb') as f:
     shutil.copyfileobj(f, sys.stdout.buffer)
-" | gzip -c > "$dump_file"; } 2>"$err_file"; then
+print('copied', os.path.getsize(tmp), file=sys.stderr)
+" > "$dump_file"; } 2>"$err_file" \
+    && [ "$(stat -c %s "$dump_file")" = "$(sed -n 's/^copied //p' "$err_file")" ]; then
     rm -f "$err_file"
   else
     rm -f "$dump_file"

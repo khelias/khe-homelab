@@ -125,9 +125,9 @@ The prune deletes offsite data, so the operator runs or approves it
 set -a; source ~/homelab/.env.offsite; set +a
 
 restic snapshots                                # list
-restic restore <snapshot-id> --target /tmp/r    # full restore
+restic restore <snapshot-id> --target /var/tmp/r    # full restore
 # --include matches the absolute path as stored in the snapshot
-restic restore <snapshot-id> --target /tmp/r \
+restic restore <snapshot-id> --target /var/tmp/r \
        --include "/srv/backups/2026-04-18/immich-postgres.dump"
 ```
 
@@ -138,7 +138,7 @@ DB recovery example:
 
 ```bash
 docker exec -i immich-postgres pg_restore -U postgres -d immich --clean \
-       < /tmp/r/srv/backups/2026-04-18/immich-postgres.dump
+       < /var/tmp/r/srv/backups/2026-04-18/immich-postgres.dump
 ```
 
 ## Integrity

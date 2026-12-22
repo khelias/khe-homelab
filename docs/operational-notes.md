@@ -210,6 +210,18 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
 `backup.sh` saves the identity of every `actions-runner*` directory that has
 a `.runner` file.
 
+A runner that stops (one was OOM-killed during a build on 2026-12-12) leaves
+its repo's deploys queued. `homelab-status.sh` checks every enabled
+`actions.runner.*` unit, and Loki's `DeployRunnerDown` sends the alert. GitHub's
+unit has no restart policy, so one drop-in, whose name systemd matches by
+prefix to every runner here and every later one, gives it (once, on the VM):
+
+```bash
+sudo mkdir -p /etc/systemd/system/actions.runner.khelias-.service.d
+printf '[Service]\nRestart=always\nRestartSec=15\nOOMPolicy=continue\n' | sudo tee /etc/systemd/system/actions.runner.khelias-.service.d/restart.conf
+sudo systemctl daemon-reload
+```
+
 A new runner, by the operator since the registration token is a secret: on
 the Mac `gh api -X POST repos/khelias/<repo>/actions/runners/registration-token --jq .token`;
 on the VM, in a new `/home/khe/actions-runner-<name>`, unpack the current
@@ -967,8 +979,9 @@ companion app login and webhooks, and this host will eventually control the
 ventilation and heat pump. Remote access is Tailscale.
 
 **Backup.** `backup.sh` copies the recorder DB via Python's `sqlite3` backup
-API in a throwaway container of the running HA image, streamed through gzip
-(`homeassistant-recorder.db.gz`). Not through `docker exec`: the page cache of
+API in a throwaway container of the running HA image, uncompressed so that
+restic uploads only what changed (`homeassistant-recorder.db`; a `.db.gz`
+before 2026-12-23). Not through `docker exec`: the page cache of
 copying the whole DB is charged to the cgroup the copy runs in, and inside HA's
 memory limit that OOM-killed HA at 02:00. The SQLite copy stays in the
 throwaway's `/tmp`, off the soft NFS `/srv/backups`. It also tars the config
@@ -976,7 +989,7 @@ volume with the live DB, its journals and the log excluded
 (`homeassistant-config.tar.gz`). Restore: with HA stopped, untar into the
 volume through a throwaway alpine container
 (`docker run --rm -v homeassistant_ha_config:/config -v <backup dir>:/backup:ro alpine:3 tar xzf /backup/homeassistant-config.tar.gz -C /config`),
-drop the gunzipped DB in as `home-assistant_v2.db` the same way, start the
+drop the DB in as `home-assistant_v2.db` the same way, start the
 container.
 
 **Everything about the configuration** (template reloads and the price

@@ -48,7 +48,8 @@ on_exit() {
 }
 STAGE="init"
 TABLES=0
-WORKDIR="$(mktemp -d)"
+# Not /tmp, which may be memory: the uncompressed dump is several GB.
+WORKDIR="$(mktemp -d -p /var/tmp)"
 trap on_exit EXIT
 
 STAGE="pg-image"

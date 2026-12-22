@@ -419,6 +419,26 @@ else
 fi
 echo
 
+echo "Deploy runners"
+# A runner killed for memory stays down and its repo's deploys queue unseen.
+# svc.sh enables a unit per registered runner, so a retired one is not listed.
+# The Loki rule matches the "WARN  Runner down:" line.
+runners="$(systemctl list-unit-files 'actions.runner.*.service' --state=enabled --no-legend 2>/dev/null | awk '{ print $1 }')"
+if [ -z "$runners" ]; then
+  warn "Runner down: no enabled runner service found"
+else
+  n_down=0
+  while read -r unit; do
+    state="$(systemctl is-active "$unit" 2>/dev/null)"
+    [ "$state" = active ] && continue
+    n_down=$((n_down + 1))
+    name="${unit#actions.runner.}"
+    warn "Runner down: ${name%.service} (${state:-unknown})"
+  done <<< "$runners"
+  [ "$n_down" -eq 0 ] && ok "$(printf '%s\n' "$runners" | wc -l | tr -d ' ') runner services active"
+fi
+echo
+
 echo "Estate images"
 # Images built by the estate's own repos carry OCI labels (estate
 # ADR-008). The revision shows which commit is live without a shell, and two
