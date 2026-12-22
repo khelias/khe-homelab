@@ -10,8 +10,11 @@ services:
     # khe-home-assistant's deploy writes configuration.yaml, packages/,
     # tuya_local_devices/ and www/house3d/ into ha_config. A named volume on
     # the VM's local disk, not /srv/data, because the recorder is SQLite.
+    # ha_media is HA's default media folder: the 3D house's baked files
+    # (khe-home-assistant ADR-022), not backed up, since a bake makes them again.
     volumes:
       - ha_config:/config
+      - ha_media:/media
       - /etc/localtime:/etc/localtime:ro
     # proxy stays the default gateway; home-internal carries MQTT and the
     # Matter server's WebSocket.
@@ -33,6 +36,7 @@ services:
 
 volumes:
   ha_config:
+  ha_media:
 
 networks:
   proxy:
