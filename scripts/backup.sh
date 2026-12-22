@@ -41,6 +41,13 @@ BACKUP_ROOT="${BACKUP_ROOT:-/srv/backups}"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
 BACKUP_DIR="${BACKUP_ROOT}/$(date +%Y-%m-%d)"
 
+# Unmounted, /srv/backups is a plain directory on the VM disk: the backup would
+# land beside the data it protects and still end as OK. The heartbeat reports it.
+if [ "$BACKUP_ROOT" = /srv/backups ] && ! mountpoint -q "$BACKUP_ROOT"; then
+  echo "FATAL: $BACKUP_ROOT is not mounted" >&2
+  exit 2
+fi
+
 if ! mkdir -p "$BACKUP_DIR"; then
   echo "FATAL: cannot create $BACKUP_DIR" >&2
   exit 2
