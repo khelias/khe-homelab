@@ -109,6 +109,15 @@ host use and the VM locked up under `npm ci`.
   malformed pin warns and skips that tool.
 - **When the VM is down,** work from the laptop's personal Claude instance;
   the workspace and its gate are the same.
+- **In a session here,** unlike the laptop: the config dir is `~/.claude`,
+  bash is 5 with gawk, and there is no browser pane or Claude in Chrome, so
+  Playwright stands in (Sandbox, below). Data and picture work uses
+  `~/.local/share/khe/py-tools/bin/python` (pandas, numpy, Pillow,
+  matplotlib, trimesh). ha-estfeed and khe-albums need a newer Python than
+  Debian's and no `python3.14` is on `PATH`: a worktree's venv is built with
+  `"$(uv --no-cache python find 3.14)" -m venv .venv`, since the sandbox
+  cannot write uv's cache, then installed as the repo says (ha-estfeed with
+  `--config-settings editable_mode=compat`).
 - **Artifacts.** The template sets `CLAUDE_CODE_ARTIFACT=1`: a session
   that `claude remote-control` spawns for the phone app otherwise has no
   Artifact tool, so no Claude Design canvas or artifact page

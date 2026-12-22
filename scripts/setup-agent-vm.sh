@@ -150,8 +150,7 @@ step "Python $PYTHON_VERSION"
 py="$(/usr/local/bin/uv --no-config python find --system --managed-python --no-project "$PYTHON_VERSION")"
 "$py" -V
 
-# Data and picture work, outside every repo (docs/agent-vm-sessions.md in the
-# workspace).
+# Data and picture work, outside every repo (infrastructure/agent-vm.md, "Day to day").
 step "Python tools venv"
 tools="$HOME/.local/share/khe/py-tools"
 [ -x "$tools/bin/pip" ] || /usr/bin/python3 -m venv "$tools"
