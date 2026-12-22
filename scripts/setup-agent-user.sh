@@ -63,6 +63,9 @@ fi
 # The dispatcher, and the root-only folder its jobs' scripts are copied to.
 install -d -o root -g root -m 755 /usr/local/lib/khe
 install -d -o root -g root -m 700 /var/lib/khe/agent-jobs
+# The print store (estate ADR-055), which the dispatcher writes as khe.
+mountpoint -q /srv/data || die "/srv/data is not mounted"
+install -d -o khe -g khe -m 755 /srv/data/prints
 if cmp -s "$src" "$dest"; then
   echo "$dest is current"
 else
@@ -78,7 +81,7 @@ else
 fi
 
 # One sudoers entry: the dispatcher's root stage, which checks argv again.
-# No pty, so audio-put's bytes pass unchanged.
+# No pty, so a put's and a get's bytes pass unchanged.
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 printf '%s\n' "Defaults:agent !use_pty" "agent ALL=(root) NOPASSWD: $dest --root *" > "$tmp"

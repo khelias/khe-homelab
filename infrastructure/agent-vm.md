@@ -141,7 +141,8 @@ host use and the VM locked up under `npm ci`.
   Claude's credentials unreadable to sandboxed commands and the Read tool.
   The gh token stays readable, because `gh` and git need it. Commands outside it
   match `excludedCommands` only when written alone, with no `cd`, pipe or
-  redirect in the same call: `/usr/local/bin/docker-vm-agent <verb>`, by
+  redirect in the same call (so `print-put` and `print-get` take `file=<path>`
+  instead): `/usr/local/bin/docker-vm-agent <verb>`, by
   that path because `~/.local/bin`, which a session can write, is first in
   PATH, and the HA scripts as
   `/home/khe/khe/repos/khe-home-assistant/.venv/bin/python scripts/ha-ws.py '<json>'`

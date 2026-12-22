@@ -222,8 +222,9 @@ that means for the blast radius:
   LAN and tailnet addresses, with `restrict` and a forced command: the
   root-owned dispatcher (`scripts/agent-ops.sh`), whose verbs read
   containers, logs, the host, the journal and the firewall, restart a
-  container, add story audio files whose bytes hash to their name and run a
-  one-off data job from `main` in a container without network or
+  container, add story audio files whose bytes hash to their name, put, get
+  and delete files of the print store (estate ADR-055; `print-delete` is the
+  first verb that deletes) and run a one-off data job from `main` in a container without network or
   capabilities, on one listed `/srv/data` folder
   ([service choices](docs/service-choices.md), `docker-vm-agent help`). It checks every argument, logs each call with
   `logger -t agent-ops`, refused ones too, and runs its root part through one
@@ -232,7 +233,9 @@ that means for the blast radius:
   root-owned on agent-vm and, called by that path, runs without a tap (a
   session can write `~/.local/bin`, first in PATH): the list on docker-vm is
   the boundary. That also closes the detour a session once took through
-  docker-vm round the sandbox's host list. The laptop holds a key of its
+  docker-vm round the sandbox's host list. Its one reach into local files,
+  `file=` on the print verbs, stays under the workshop data's `projects/`. The
+  laptop holds a key of its
   own, for its tailnet address. The VM pushes to GitHub as the operator,
   under
   [estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md).

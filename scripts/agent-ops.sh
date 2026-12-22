@@ -7,8 +7,8 @@
 #
 # Stage one runs as agent, checks SSH_ORIGINAL_COMMAND, logs it and re-runs
 # itself through sudo as `--root <verb> [args]`, where every check runs again
-# on argv. The story audio store is written as its owner (`--store`), since
-# /srv is NFS. From the ~/homelab checkout only git is read, as khe: the
+# on argv. The story audio and print stores are read and written as their
+# owner (`--store`), since /srv is NFS. From the ~/homelab checkout only git is read, as khe: the
 # homelab-git verb, and the jobs' scripts and confs at its HEAD commit.
 set -euo pipefail
 set -f
@@ -35,6 +35,11 @@ docker-vm-agent <verb> [args], arguments as key=value:
   audio-list               the files in the story audio store
   audio-put <sha256>       stdin becomes <sha256>.m4a if its bytes hash to it
   audio-check              every file in the store hashes to its name
+  print-list               the files in the print store, as keys
+  print-put <key> <sha256> stdin becomes <key> if its bytes hash to sha256
+  print-get <key> <sha256> the file at <key>, if it hashes to sha256
+  print-delete <key> <sha256>  deletes <key>, if it hashes to sha256
+                           a key is <project>/<slices|source>/<file>
   job-list                 the jobs in scripts/jobs/ at the checkout's HEAD, and their containers
   job-run <job> [KEY=value ...]   start scripts/jobs/<job>.py in container agent-job-<job>
   job-stop <job>           remove container agent-job-<job>
@@ -53,8 +58,8 @@ reject() {
   exit 3
 }
 
-# The test rewrites prefix, self, PATH, audio_max and job_areas in its copy
-# (agent-ops-test.sh).
+# The test rewrites prefix, self, PATH, audio_max, print_max and job_areas in
+# its copy (agent-ops-test.sh).
 prefix=
 self=/usr/local/lib/khe/agent-ops
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -62,9 +67,13 @@ export PATH
 data_root=$prefix/srv/data
 backups_root=$prefix/srv/backups
 store=$data_root/stories/audio
+# Sliced print files and downloaded models (estate ADR-055): never served,
+# never offsite.
+prints=$data_root/prints
 homelab=$prefix/home/khe/homelab
 status_log=$prefix/var/lib/khe-status/status.log
 audio_max=$((200 * 1024 * 1024))
+print_max=$((500 * 1024 * 1024))
 # One-off data jobs (docs/service-choices.md): the image, the time cap and
 # the areas a job may mount, each with the strongest mount it allows. A new
 # area is a change here, which the operator installs.
@@ -79,6 +88,7 @@ re_since='^[1-9][0-9]{0,3}[smhd]$'
 re_count='^[1-9][0-9]{0,3}$'
 re_sha='^[0-9a-f]{64}$'
 re_audio='^[0-9a-f]{64}\.m4a$'
+re_print='^[a-z0-9][a-z0-9._-]{0,63}/(slices|source)/[a-z0-9][a-z0-9._-]{0,95}$'
 re_dir='^/srv/(data|backups)(/[A-Za-z0-9_.-]+)*$'
 re_job='^[a-z0-9][a-z0-9-]{0,47}$'
 re_area='^[a-z0-9][a-z0-9-]{0,63}$'
@@ -133,7 +143,7 @@ check() {
   shift
   case $verb in
     help | ps | stats | images | docker-df | networks | volumes | host | \
-      updates | net | firewall | homelab-git | status | audio-list | audio-check | job-list)
+      updates | net | firewall | homelab-git | status | audio-list | audio-check | print-list | job-list)
       [ $# -eq 0 ] || refuse "$verb takes no arguments"
       ;;
     logs)
@@ -166,6 +176,11 @@ check() {
     audio-put)
       [ $# -eq 1 ] || refuse "audio-put takes one sha256"
       [[ $1 =~ $re_sha ]] || refuse "not a sha256: $1"
+      ;;
+    print-put | print-get | print-delete)
+      [ $# -eq 2 ] || refuse "$verb takes a key and a sha256"
+      [[ $1 =~ $re_print ]] || refuse "bad key: $1"
+      [[ $2 =~ $re_sha ]] || refuse "not a sha256: $2"
       ;;
     job-stop)
       [ $# -eq 1 ] || refuse "job-stop takes one job"
@@ -373,14 +388,46 @@ job_list() {
 
 store_owner() {
   local owner
-  owner=$(ls -ld -- "$store" | awk '{print $3}')
-  [ -n "$owner" ] && [ "$owner" != root ] || refuse "the audio store has no owner to write as"
+  [ -d "$1" ] || refuse "no store at ${1#"$prefix"}"
+  owner=$(ls -ld -- "$1" | awk '{print $3}')
+  [ -n "$owner" ] && [ "$owner" != root ] || refuse "${1#"$prefix"} has no owner to write as"
   echo "$owner"
+}
+
+# No part of a key's path in the print store may be a symlink: it would lead
+# a write, a read or a removal out of the store.
+no_links() {
+  local path=$prints part
+  [ ! -L "$path" ] || reject "the print store is a symlink"
+  for part in ${1//\// }; do
+    path=$path/$part
+    [ ! -L "$path" ] || reject "a symlink in the store: $1"
+  done
+}
+
+# A stored file that is what its caller says it is, or a refusal.
+stored() {
+  no_links "$1"
+  [ -f "$prints/$1" ] || reject "no $1 in the store"
+  [ "$(sha256 "$prints/$1")" = "$2" ] || reject "$1 does not hash to $2"
+}
+
+# Reads stdin, at most $2 bytes, into a temp file in the store folder $1; sets
+# put_tmp and sum. One pass: the store is on NFS. Not for $(...), whose
+# subshell would remove the file.
+take_stdin() {
+  local size
+  put_tmp=$(mktemp "$1/.put.XXXXXX")
+  trap 'rm -f "${put_tmp:?}"' EXIT
+  sum=$(head -c $(($2 + 1)) | tee "$put_tmp" | sha256sum | awk '{print $1}')
+  size=$(ls -ln -- "$put_tmp" | awk '{print $5}')
+  [ "$size" -gt 0 ] || reject "empty file"
+  [ "$size" -le "$2" ] || reject "over $2 bytes"
 }
 
 # Runs as the store's owner, after check.
 store_stage() {
-  local file name bad=0 n=0 sum size
+  local file name bad=0 n=0 sum
   case $1 in
     audio-list) ls -1 -- "$store" ;;
     audio-check)
@@ -404,18 +451,45 @@ store_stage() {
     audio-put)
       # Checked before 200 MB of stdin is read; the link below decides.
       [ ! -e "$store/$2.m4a" ] || reject "$2.m4a is already in the store"
-      put_tmp=$(mktemp "$store/.put.XXXXXX")
-      trap 'rm -f "$put_tmp"' EXIT
-      # One pass over stdin: the store is on NFS.
-      sum=$(head -c $((audio_max + 1)) | tee "$put_tmp" | sha256sum | awk '{print $1}')
-      size=$(ls -ln -- "$put_tmp" | awk '{print $5}')
-      [ "$size" -gt 0 ] || reject "empty file"
-      [ "$size" -le "$audio_max" ] || reject "over $audio_max bytes"
+      take_stdin "$store" "$audio_max"
       [ "$sum" = "$2" ] || reject "the bytes hash to $sum, not $2"
       chmod 644 "$put_tmp"
       # A hard link never replaces a file another put has just written.
       ln -- "$put_tmp" "$store/$2.m4a" 2> /dev/null || reject "$2.m4a is already in the store"
       echo "added $2.m4a"
+      ;;
+    print-list)
+      # find follows no symlink, so this lists what no_links would let through.
+      find "$prints" -mindepth 3 -maxdepth 3 -type f | sort | while IFS= read -r file; do
+        name=${file#"$prints"/}
+        if [[ $name =~ $re_print ]]; then echo "$name"; fi
+      done
+      ;;
+    print-put)
+      no_links "$2"
+      file=$prints/$2
+      mkdir -p -- "${file%/*}"
+      take_stdin "${file%/*}" "$print_max"
+      # The actual hash is not named: the client sends a file's bytes without
+      # having read them, and only one who knows the hash may store them.
+      [ "$sum" = "$3" ] || reject "the bytes do not hash to $3"
+      chmod 644 "$put_tmp"
+      # A hard link never replaces a file. The same one already there is done.
+      if [ -e "$file" ] || ! ln -- "$put_tmp" "$file" 2> /dev/null; then
+        [ -f "$file" ] && [ "$(sha256 "$file")" = "$3" ] || reject "another file is at $2"
+        echo "already stored $2"
+        return 0
+      fi
+      echo "added $2"
+      ;;
+    print-get)
+      stored "$2" "$3"
+      cat -- "$prints/$2"
+      ;;
+    print-delete)
+      stored "$2" "$3"
+      rm -- "${prints:?}/${2:?}"
+      echo "deleted $2"
       ;;
     *) refuse "not a store verb: $1" ;;
   esac
@@ -425,7 +499,7 @@ store_stage() {
 run() {
   local verb=$1 owner
   shift
-  [ "$verb" = audio-put ] || exec < /dev/null
+  case $verb in audio-put | print-put) ;; *) exec < /dev/null ;; esac
   case $verb in
     help) usage ;;
     ps) docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' ;;
@@ -499,7 +573,11 @@ networks={{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' -- "$1"
       ;;
     job-list) job_list ;;
     audio-list | audio-check | audio-put)
-      owner=$(store_owner)
+      owner=$(store_owner "$store")
+      exec runuser -u "$owner" -- "$self" --store "$verb" "$@"
+      ;;
+    print-list | print-put | print-get | print-delete)
+      owner=$(store_owner "$prints")
       exec runuser -u "$owner" -- "$self" --store "$verb" "$@"
       ;;
     *) refuse "unknown verb: $verb" ;;

@@ -767,10 +767,11 @@ fixed list of verbs (`docker-vm-agent help`): no `eval` and no shell on the
 string; it splits the command on spaces with globbing off, matches the verb
 and every argument against a pattern, logs the call, and re-runs itself as
 root through one sudoers entry that checks argv again. Files that `khe` or
-the checkout's code can write are read as `khe`. Three verbs change
+the checkout's code can write are read as `khe`. The verbs that change
 something: `restart` of a container that exists and belongs to a compose
 project; `audio-put`, which adds a story audio file only if its bytes hash
-to its name and it is new; and `job-run` (2026-12-21), which starts a
+to its name and it is new; `print-put` and `print-delete` (2026-12-22), for
+the print store below; and `job-run` (2026-12-21), which starts a
 one-off data job, `scripts/jobs/<job>.py`, in a container the dispatcher
 shapes: a pinned image, a fixed command under a time cap, no capabilities,
 no network, no socket, and one folder under `/srv/data` from the
@@ -796,6 +797,17 @@ Docker socket proxy: a new container that covers only Docker reads. Not
 `ask` on `khe`'s key alone: a tap on a compound command string is not a
 review, and the key stayed root. The deploy route stays as it was: a push to
 `main` deploys with the docker group, in git and in the Actions log.
+
+**The print store (2026-12-22):** `/srv/data/prints`
+([estate ADR-055](https://github.com/khelias/khe-architecture/blob/main/decisions/055-large-files-stay-out-of-git.md))
+holds the sliced files and downloaded models that stay out of git: never
+served, not in any backup, since each can be sliced or downloaded again. Its
+verbs take a key, `<project>/<slices|source>/<file>`, and the file's SHA-256:
+`print-put` never replaces a file and never names the hash of the bytes it
+refused, `print-get` sends only a file that hashes to it, and `print-delete`,
+the first verb that deletes, removes only that file. `file=` on the client
+stands in for a redirect, which on agent-vm would keep the call in the
+sandbox, and only under `khe-workshop-data/projects/`.
 
 **Why pushes do not ask (2026-11-14):** the commit gate refuses a push that
 could run a command or whose options it cannot read. Sessions start in auto

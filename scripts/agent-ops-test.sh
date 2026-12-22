@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/agent-ops.sh with stub docker, sudo, runuser and logger and
-# a temporary store, under bash 3.2 and 5.
+# temporary stores, under bash 3.2 and 5, and the file= side of its client,
+# scripts/docker-vm-agent.sh, with a stub ssh that runs the dispatcher.
 #
 #   scripts/agent-ops-test.sh
 set -euo pipefail
@@ -8,15 +9,16 @@ set -euo pipefail
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-# A copy with every path under $tmp/root, PATH kept for the stubs and a 4 KB
-# audio cap; the installed script has no test mode.
+# A copy with every path under $tmp/root, PATH kept for the stubs and 4 KB
+# caps; the installed script has no test mode.
 script=$tmp/agent-ops
 areas="disk-import:ro scratch:rw alias:rw backuplink:ro"
 sed -e "s|^prefix=\$|prefix=$tmp/root|" -e "s|^self=.*|self=$script|" -e '/^PATH=/d' \
-  -e 's|^audio_max=.*|audio_max=4096|' -e "s|^job_areas=.*|job_areas=\"$areas\"|" \
+  -e 's|^audio_max=.*|audio_max=4096|' -e 's|^print_max=.*|print_max=4096|' \
+  -e "s|^job_areas=.*|job_areas=\"$areas\"|" \
   "$(cd "$(dirname "$0")" && pwd)/agent-ops.sh" > "$script"
 chmod +x "$script"
-[ "$(grep -cE "^(prefix=$tmp/root|self=$script|audio_max=4096|job_areas=\"$areas\")\$" "$script")" -eq 4 ] ||
+[ "$(grep -cE "^(prefix=$tmp/root|self=$script|audio_max=4096|print_max=4096|job_areas=\"$areas\")\$" "$script")" -eq 5 ] ||
   { echo "agent-ops-test: the copy's constants were not rewritten" >&2; exit 1; }
 calls=$tmp/calls
 failures=0
@@ -81,7 +83,8 @@ fi
 export PATH="$tmp/bin:$PATH"
 root=$tmp/root
 store="$root/srv/data/stories/audio"
-mkdir -p "$store" "$root/srv/data/immich" "$root/srv/backups/2026-12-05" \
+prints="$root/srv/data/prints"
+mkdir -p "$store" "$prints" "$root/srv/data/immich" "$root/srv/backups/2026-12-05" \
   "$root/var/lib/khe-status" "$root/home/khe/homelab/.deploy" "$tmp/outside" "$tmp/etc"
 echo "backup line" > "$root/srv/backups/backup.log"
 echo "offsite line" > "$root/srv/backups/offsite-backup.log"
@@ -312,12 +315,185 @@ root_refused du /srv/data/link
 root_refused du ../etc
 root_refused backup-log ../../etc/passwd
 root_refused audio-put "$old.m4a"
+root_refused print-delete ../../etc/passwd "$(printf '%064d' 0)"
+root_refused print-put egg/slices/a abc
 root_refused restart plain
 : > "$calls"
 "$script" --root ps > /dev/null 2>&1 < /dev/null || fail "root stage refused ps"
 rc=0
 "$script" --store nope > /dev/null 2>&1 < /dev/null || rc=$?
 [ "$rc" -eq 2 ] || fail "store stage accepted an unknown verb"
+
+# --- the print store ------------------------------------------------------------
+
+accepted print-list
+[ ! -s "$tmp/out" ] || fail "print-list of an empty store: $(cat "$tmp/out")"
+# Every byte value, so a get that changes one shows.
+perl -e 'print map { chr } 0..255' > "$tmp/slice"
+slice=$(sha_of "$tmp/slice")
+key=egg/slices/egg_1.gcode
+ssh_cmd "print-put $key $slice" < "$tmp/slice" || fail "print-put refused: $(cat "$tmp/err")"
+cmp -s "$tmp/slice" "$prints/$key" || fail "print-put did not store the bytes"
+[ "$(ls -l "$prints/$key" | cut -c1-10)" = "-rw-r--r--" ] || fail "print-put mode"
+called "runuser -u $(id -un) -- $script --store print-put $key $slice"
+accepted print-list
+[ "$(cat "$tmp/out")" = "$key" ] || fail "print-list: $(cat "$tmp/out")"
+ssh_cmd "print-put $key $slice" < "$tmp/slice" || fail "the same file again was refused"
+grep -q "already stored" "$tmp/out" || fail "the same file again: $(cat "$tmp/out")"
+[ -z "$(find "$prints" -name '.put.*')" ] || fail "a temp file was left by a repeated put"
+
+# Turned down with exit 3: the call is well formed.
+rejected() {
+  local rc=0
+  ssh_cmd "$1" < "${2:-/dev/null}" || rc=$?
+  [ "$rc" -eq 3 ] || fail "not rejected with 3 ($rc): $1 ($(head -1 "$tmp/err"))"
+}
+
+# Never replaced, whatever hash the caller names.
+printf 'other slice' > "$tmp/other-slice"
+# The stored file's hash does not pass other bytes off as stored.
+rejected "print-put $key $slice" "$tmp/other-slice"
+rejected "print-put $key $(sha_of "$tmp/other-slice")" "$tmp/other-slice"
+cmp -s "$tmp/slice" "$prints/$key" || fail "print-put replaced a file"
+# Wrong hash, over the cap, empty: nothing stored, and the hash is not told.
+rejected "print-put egg/slices/b.gcode $slice" "$tmp/other-slice"
+grep -q "$(sha_of "$tmp/other-slice")" "$tmp/err" "$tmp/out" && fail "print-put told the bytes' hash"
+rejected "print-put egg/slices/b.gcode $(sha_of "$tmp/big")" "$tmp/big"
+grep -q "over 4096 bytes" "$tmp/err" || fail "the print cap did not refuse"
+rejected "print-put egg/slices/b.gcode $slice"
+[ ! -e "$prints/egg/slices/b.gcode" ] || fail "a refused put was stored"
+[ -z "$(find "$prints" -name '.put.*')" ] || fail "a temp file was left in the print store"
+
+accepted "print-get $key $slice"
+cmp -s "$tmp/slice" "$tmp/out" || fail "print-get changed the bytes"
+rejected "print-get $key $(sha_of "$tmp/other-slice")"
+[ ! -s "$tmp/out" ] || fail "print-get sent bytes for a wrong hash"
+rejected "print-get egg/slices/none.gcode $slice"
+rejected "print-delete $key $(sha_of "$tmp/other-slice")"
+[ -f "$prints/$key" ] || fail "print-delete with a wrong hash deleted"
+rejected "print-delete egg/slices/none.gcode $slice"
+
+for bad in ../egg/slices/a egg/slices/../a egg/slices/.a egg/slices/-a egg/other/a egg/slices \
+  /egg/slices/a egg//a Egg/slices/a egg/slices/a/b .egg/slices/a -egg/slices/a \
+  egg/slices/a..b/.. "$(printf 'e%.0s' {1..65})/slices/a"; do
+  refused "print-put $bad $slice"
+  refused "print-get $bad $slice"
+  refused "print-delete $bad $slice"
+done
+refused "print-put $key"
+refused "print-put $key ${slice}0"
+refused "print-get $key $slice extra"
+refused "print-delete $key"
+refused "print-delete"
+refused "print-list extra"
+
+# A symlink anywhere on a key's path leads nowhere.
+mkdir -p "$tmp/outside/slices" "$prints/egg/source"
+cp "$tmp/slice" "$tmp/outside/slices/a.gcode"
+ln -s "$tmp/outside" "$prints/away"
+ln -s "$tmp/outside/slices" "$prints/egg/linked"
+ln -s "$tmp/outside/slices/a.gcode" "$prints/egg/source/a.gcode"
+for bad in away/slices/a.gcode egg/source/a.gcode; do
+  rejected "print-get $bad $slice"
+  [ ! -s "$tmp/out" ] || fail "print-get read through a symlink: $bad"
+  rejected "print-delete $bad $slice"
+  rejected "print-put $bad $slice" "$tmp/slice"
+done
+rm -r "$prints/egg/source"
+ln -s "$tmp/outside/slices" "$prints/egg/source"
+rejected "print-put egg/source/new.gcode $slice" "$tmp/slice"
+[ -f "$tmp/outside/slices/a.gcode" ] && [ ! -e "$tmp/outside/slices/new.gcode" ] ||
+  fail "a symlink led out of the store"
+accepted print-list
+[ "$(cat "$tmp/out")" = "$key" ] || fail "print-list followed a symlink: $(cat "$tmp/out")"
+
+mv "$prints" "$tmp/prints-away"
+refused "print-list"
+grep -q "no store at /srv/data/prints" "$tmp/err" || fail "a missing store: $(cat "$tmp/err")"
+mv "$tmp/prints-away" "$prints"
+
+accepted "print-delete $key $slice"
+[ ! -e "$prints/$key" ] || fail "print-delete left the file"
+
+# --- the client's file= -----------------------------------------------------------
+
+# The client with its home and PATH the test's, and an ssh that hands the
+# command to the dispatcher as sshd would.
+client=$tmp/docker-vm-agent
+home=$(cd -P "$tmp" && pwd -P)/home
+sed -e '/^PATH=/d' -e "s|^home=\$(eval.*|home=$home|" "$(cd "$(dirname "$0")" && pwd)/docker-vm-agent.sh" > "$client"
+grep -qx "home=$home" "$client" || { echo "agent-ops-test: the client's home was not rewritten" >&2; exit 1; }
+stub ssh '
+while [ "$1" != docker-vm ]; do shift; done
+shift
+echo "ssh $*" >> "'"$tmp"'/ssh-calls"
+SSH_ORIGINAL_COMMAND="$*" SSH_CLIENT="10.0.0.1 5000 22" exec "'"$script"'"'
+data=$home/khe/repos/khe-workshop-data
+mkdir -p "$data/projects/egg/slices" "$home/.ssh"
+cp "$tmp/slice" "$data/projects/egg/slices/egg_1.gcode"
+cp "$tmp/slice" "$tmp/secret"
+
+# agent <args...>: the client run from the workshop data's checkout.
+agent() {
+  : > "$tmp/ssh-calls"
+  (cd "$data" && HOME=$home bash "$client" "$@") > "$tmp/out" 2> "$tmp/err"
+}
+client_refused() {
+  local rc=0
+  agent "$@" || rc=$?
+  [ "$rc" -eq 2 ] || fail "client did not refuse ($rc): $* ($(head -1 "$tmp/err"))"
+  [ ! -s "$tmp/ssh-calls" ] || fail "client called ssh for: $*"
+}
+
+agent print-put "$key" "$slice" file=projects/egg/slices/egg_1.gcode || fail "client put: $(cat "$tmp/err")"
+cmp -s "$tmp/slice" "$prints/$key" || fail "client put did not store the bytes"
+grep -q "file=" "$tmp/ssh-calls" && fail "file= was sent to the dispatcher"
+agent print-get "$key" "$slice" file=projects/egg/slices/back.gcode || fail "client get: $(cat "$tmp/err")"
+cmp -s "$tmp/slice" "$data/projects/egg/slices/back.gcode" || fail "client get changed the bytes"
+agent print-get "$key" "$slice" "file=$data/projects/egg/slices/back.gcode" || fail "client get again"
+grep -q "already there" "$tmp/out" || fail "client get of a file that is there: $(cat "$tmp/out")"
+echo mine > "$data/projects/egg/slices/mine.gcode"
+client_refused print-get "$key" "$slice" file=projects/egg/slices/mine.gcode
+[ "$(cat "$data/projects/egg/slices/mine.gcode")" = mine ] || fail "a get replaced a file"
+rc=0
+agent print-get egg/slices/none.gcode "$slice" file=projects/egg/slices/none.gcode || rc=$?
+[ "$rc" -eq 3 ] || fail "the dispatcher's refusal was not passed on ($rc)"
+[ ! -e "$data/projects/egg/slices/none.gcode" ] || fail "a refused get left a file"
+[ -z "$(find "$data" -name '.get.*')" ] || fail "a temp file was left by a get"
+# The redirect form is unchanged.
+: > "$tmp/ssh-calls"
+HOME=$home bash "$client" print-get "$key" "$slice" > "$tmp/out" 2> "$tmp/err" || fail "client get to stdout"
+cmp -s "$tmp/slice" "$tmp/out" || fail "client get to stdout changed the bytes"
+
+# Nothing outside projects/, by the real path.
+client_refused print-put "$key" "$slice" "file=$tmp/secret"
+client_refused print-put "$key" "$slice" file=../../../../secret
+client_refused print-get "$key" "$slice" "file=$tmp/new-file"
+client_refused print-get "$key" "$slice" file=projects/../new-file
+client_refused print-get "$key" "$slice" file=projects/egg/slices/.hidden
+client_refused print-get "$key" "$slice" file=projects/egg/slices/
+ln -s "$tmp/secret" "$data/projects/egg/slices/link.gcode"
+client_refused print-put "$key" "$slice" file=projects/egg/slices/link.gcode
+client_refused print-get "$key" "$slice" file=projects/egg/slices/link.gcode
+ln -s "$tmp/nowhere" "$data/projects/egg/slices/dangling.gcode"
+client_refused print-get "$key" "$slice" file=projects/egg/slices/dangling.gcode
+[ ! -e "$tmp/nowhere" ] || fail "a get wrote through a dangling link"
+ln -s "$tmp/outside" "$data/projects/egg/out"
+client_refused print-put "$key" "$slice" file=projects/egg/out/slices/a.gcode
+client_refused print-get "$key" "$slice" file=projects/egg/out/new.gcode
+mkdir -p "$tmp/elsewhere/egg"
+cp "$tmp/slice" "$tmp/elsewhere/egg/a.gcode"
+mv "$data/projects" "$data/projects.real"
+ln -s "$tmp/elsewhere" "$data/projects"
+client_refused print-put "$key" "$slice" file=projects/egg/a.gcode
+client_refused print-get "$key" "$slice" file=projects/egg/new.gcode
+rm "$data/projects"
+mv "$data/projects.real" "$data/projects"
+client_refused print-put "$key" "$slice" file=projects/egg/slices/egg_1.gcode file=projects/egg/slices/egg_1.gcode
+client_refused print-put "$key" "$slice" file=
+client_refused print-put "$key" file=projects/egg/slices/egg_1.gcode
+client_refused print-get "$key" abc file=projects/egg/slices/x.gcode
+client_refused print-put "$key" "$slice" -o file=projects/egg/slices/egg_1.gcode
 
 # --- one-off jobs ---------------------------------------------------------------
 
@@ -350,9 +526,7 @@ echo "print('edited')" > "$co/scripts/jobs/census.py"
 jobconf uncommitted area=disk-import mount=ro
 
 job_rejected() {
-  local rc=0
-  ssh_cmd "$1" < /dev/null || rc=$?
-  [ "$rc" -eq 3 ] || fail "job not rejected with 3 ($rc): $1 ($(head -1 "$tmp/err"))"
+  rejected "$1"
   grep -qE '^docker (run|rm)' "$calls" && fail "ran docker for: $1: $(cat "$calls")"
   return 0
 }

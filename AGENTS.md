@@ -243,6 +243,9 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
   deploy, never an edit on the VM; anything that needs root or the docker
   group beyond the verbs (the runbook's procedures, fetching a secret,
   deleting data) is a handover `ssh -t khe@docker-vm "..."` for the operator.
+  The one verb that deletes is `print-delete`: one file of the print store,
+  named by its key and hash (estate ADR-055,
+  [service choices](docs/service-choices.md)).
 - **Fork PRs can reach the runner**, since every deploy and operation runs
   there: approve a fork run as the workspace `AGENTS.md` says
   ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)
