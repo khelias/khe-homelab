@@ -137,6 +137,9 @@ The sections above come first.
   - *Waits for:* the Immich config-secrets and SMTP items above, before
     family accounts rely on it, and the upload-backup assumption in the
     Immich list being retired.
+    Put off by the operator on 2026-12-23, asked about a disk at a relative's
+    home, a bought disk or the cloud: the mirrors are enough for now. Raise it
+    again before an import leaves originals only in Immich.
   - *Risk and cost:* until the offsite copy exists and restore-verify
     covers it, dropping a mirror would make this box the only copy of the
     family photo archive. The payoff is independence, and money only if a
