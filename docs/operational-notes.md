@@ -978,13 +978,16 @@ hears nothing.
   no notification of its own; silence means Kuma is down.
 - **The ping URLs are secrets:** anyone with one can keep a check green.
   Kuma's lives in its database.
-- **Drills**, after a change to either path: stop `alertmanager` for 20
-  minutes (the first check pages, then recovers); `amtool
+- **Drills**, after a change to either path: `amtool
   --alertmanager.url=http://localhost:9093 alert add
-  alertname=AlertDeliveryFailed severity=critical --end=<now+25m>` inside
-  the container (the Watchdog shows as inhibited and the check pages; the
-  fake alert's own Telegram message is expected);
-  stop `uptime-kuma` for 8 minutes (the second check pages).
+  alertname=AlertDeliveryFailed severity=critical --end=<now+35m>` inside
+  the container (the Watchdog shows as inhibited and the first check pages
+  about 25 minutes after its last ping, then recovers when the fake alert
+  ends; that alert's own Telegram messages are expected). Stopping
+  `alertmanager` for 35 minutes tests the same check.
+  `docker stop uptime-kuma` for 8 minutes pages the second check; start it
+  again with `docker-vm-agent restart uptime-kuma`, since a `nohup` timer
+  left behind by an `ssh -t` command dies with the connection.
 - The Grafana overview's Active alerts panel filters out `Watchdog`,
   which always fires.
 
