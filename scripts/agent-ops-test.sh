@@ -533,6 +533,8 @@ job_rejected() {
 
 area_real=$(realpath "$root/srv/data/disk-import")
 jobs=$root/var/lib/khe/agent-jobs
+# Git for Windows cannot give a new folder the mode agent-ops.sh asks for.
+case $(uname -s) in MINGW*) mkdir -p "$jobs" ;; esac
 accepted "job-run census DIR=passport MODE=a.b-c_1"
 called "docker run -d --init --name agent-job-census --label khe.agent-job=census --restart no --network none --user 1000:1001 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --cpus 1 --memory 512m --workdir /w --mount type=bind,source=$jobs/census.py,target=/job/run.py,readonly --mount type=bind,source=$area_real,target=/w,readonly -e DIR=passport -e MODE=a.b-c_1 --entrypoint timeout python:3.15.3-alpine@sha256:"
 called " 7200 python3 -I -u /job/run.py"
