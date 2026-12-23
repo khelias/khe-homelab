@@ -13,8 +13,8 @@ pointers; the reference lives in:
 - [README.md](README.md) - what the homelab is, the resilience layers in one line each,
   day-to-day ops
 - [ARCHITECTURE.md](ARCHITECTURE.md) - the two paths in, the services
-  table, the automation and the resilience layers (khe-sites builds the
-  khe.ee architecture page from its numbered `## Resilience` list, a bold
+  table, the automation and the resilience layers (khe-sites checks the
+  khe.ee architecture page against its numbered `## Resilience` list, a bold
   title per item)
 - [docs/runbook.md](docs/runbook.md) - what to do when something is broken
 - [docs/operational-notes.md](docs/operational-notes.md) - per-service quirks

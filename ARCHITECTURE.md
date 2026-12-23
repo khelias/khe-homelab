@@ -9,7 +9,8 @@ access model is in
 
 ## Overview
 
-The drawn diagram is on [khe.ee/architecture](https://khe.ee/architecture/).
+[khe.ee/architecture](https://khe.ee/architecture/) shows in pictures what happens
+when a page is opened and when an app, the server or the power fails.
 
 Two independent paths to the same containers:
 - **External**: the internet reaches each container directly through Cloudflare Tunnel, on its public hostname. CF Access OTP gates the private apps. Subject to Cloudflare's 100MB upload limit.
