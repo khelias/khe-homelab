@@ -17,8 +17,8 @@ export const CSP_KHE =
 export const CSP_KHE_HA = CSP_KHE.replace("'unsafe-inline' https://static", "'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://static").replace("connect-src", "worker-src 'self' blob:; connect-src");
 // /ha/demo/ may also be framed by khe.ee's own pages: the /ha/ page shows it in a window.
 export const CSP_KHE_HA_DEMO = CSP_KHE_HA.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
-// The khe CSP with media-src for the stories' audio.
-export const CSP_STORIES = CSP_KHE.replace("img-src 'self' data: https:; ", "img-src 'self' data: https:; media-src 'self'; ");
+// The khe CSP with media-src for the stories' audio and frame-src for their films.
+export const CSP_STORIES = CSP_KHE.replace("img-src 'self' data: https:; ", "img-src 'self' data: https:; media-src 'self'; ").replace("upgrade-", "frame-src https://www.youtube-nocookie.com; upgrade-");
 export const CSP_GAMES =
   "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; upgrade-insecure-requests";
 
