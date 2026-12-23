@@ -894,7 +894,14 @@ the public one mounts the same directory read-only).
     `label_values({cluster="homelab"}, container_name)`. Auto-
     populates from whatever Alloy is currently shipping, no manual
     ID-to-name map.
-  - `Visitors` — Cloudflare's edge counts for every request, bots included:
+  - `Visitors` — first, people in the last 7 days on khe.ee and games.khe.ee,
+    from the landing and games access logs in Loki: different address and
+    browser pairs that opened a page. Those two nginx add to each log line
+    (`log_format people`) `Sec-Fetch-Mode`, which browsers set to `navigate` and
+    most bots leave out, and Cloudflare's visitor address, IPv6 cut to its /64.
+    The page's files are no sign of a person: Cloudflare serves them from its
+    cache, so the log misses many. Then Cloudflare's edge counts for every
+    request, bots included:
     page opens per host and path, visits per day, countries,
     device types and what the WAF blocked (no IP column), plus Adventure games
     and turns per day from the proxy's `proxy ok: schema=` log lines in Loki.

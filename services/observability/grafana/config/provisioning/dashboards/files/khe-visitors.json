@@ -47,7 +47,70 @@
       "targets": [],
       "options": {
         "mode": "markdown",
-        "content": "Counted at the Cloudflare edge for every request, **bots included**, with nothing stored on or read from a visitor's device. The family's own khe.ee visits at home are **not** counted (they never reach Cloudflare); games.khe.ee and pages.khe.ee visits **are**. Visits are Cloudflare's referrer-based count, not unique people. Totals only: no panel shows an IP address. Cloudflare keeps about 31 days."
+        "content": "The first panel counts people, from the web servers' logs, without the bots that can be told apart. The rest is counted at the Cloudflare edge for every request, **bots included**, with nothing stored on or read from a visitor's device. The family's own khe.ee visits at home are **not** counted (they never reach Cloudflare); games.khe.ee and pages.khe.ee visits **are**. Visits are Cloudflare's referrer-based count, not unique people. Totals only: no panel shows an IP address. Cloudflare keeps about 31 days."
+      }
+    },
+    {
+      "id": 12,
+      "title": "People, last 7 days",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "count by (container_name) (count by (container_name, net, ua) (count_over_time({container_name=~\"landing|games\"} | pattern `<_> - <_> [<_>] \"GET <_>\" <status> <_> \"<_>\" \"<ua>\" \"<_>\" \"<mode>\" \"<net>\"` | mode=\"navigate\" | net!=\"-\" | status=~\"200|304\" | ua!~`(?i).*(bot|crawl|spider|curl|python|wget|scan|headless|monitor|kuma|preview|facebookexternal|http-client|okhttp|axios|undici).*` [7d])))",
+          "queryType": "range",
+          "interval": "1d",
+          "legendFormat": "{{container_name}}"
+        }
+      ],
+      "description": "Different browsers that opened a page in the 7 days before each point, from the web servers' own logs. Bots that name themselves and the home network's khe.ee visits are left out; a bot that runs a full browser is not. One person on two networks or devices counts as two. Counted from 2026-12-23, so the first week is still filling; the logs go back 30 days, so the oldest week of a 30-day view reads low.",
+      "interval": "1d",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "landing"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "khe.ee"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "games"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "games.khe.ee"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -56,7 +119,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 12,
         "w": 12,
         "h": 8
       },
@@ -118,7 +181,7 @@
       "type": "table",
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 12,
         "w": 12,
         "h": 8
       },
@@ -178,7 +241,7 @@
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 20,
         "w": 12,
         "h": 8
       },
@@ -232,7 +295,7 @@
       "type": "table",
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 20,
         "w": 12,
         "h": 8
       },
@@ -286,7 +349,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -323,7 +386,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 20,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -359,7 +422,7 @@
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 36,
         "w": 8,
         "h": 8
       },
@@ -464,7 +527,7 @@
       "type": "table",
       "gridPos": {
         "x": 8,
-        "y": 28,
+        "y": 36,
         "w": 8,
         "h": 8
       },
@@ -572,7 +635,7 @@
       "type": "table",
       "gridPos": {
         "x": 16,
-        "y": 28,
+        "y": 36,
         "w": 8,
         "h": 8
       },
@@ -680,7 +743,7 @@
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 44,
         "w": 8,
         "h": 8
       },
