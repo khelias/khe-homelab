@@ -80,6 +80,9 @@ fi
 #                  as khe, and one unreadable file makes restic exit 3, which
 #                  skips the check below. mosquitto/data is only the
 #                  broker's retained-message cache, rebuilt by its clients.
+#                  alertmanager/config/secrets is unreadable to khe too and
+#                  in no tarball: it is written again from Uptime Kuma and
+#                  healthchecks.io (docs/operational-notes.md, "First deploy").
 # - /srv/data/stories/audio  the bedtime stories' audio store (estate ADR-031),
 #                  kept outside git, so this is its only copy off the VM.
 echo "-> restic backup"
@@ -90,6 +93,7 @@ if ! restic backup \
        --exclude "${HOME}/homelab/services/core/adguard/config" \
        --exclude "${HOME}/homelab/services/home/mosquitto/config" \
        --exclude "${HOME}/homelab/services/home/mosquitto/data" \
+       --exclude "${HOME}/homelab/services/observability/alertmanager/config/secrets" \
        "$TODAY_DIR" \
        "${HOME}/homelab" \
        /srv/data/stories/audio; then

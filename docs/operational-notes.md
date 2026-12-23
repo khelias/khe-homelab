@@ -826,7 +826,8 @@ the public one mounts the same directory read-only).
   (gitignored): the Telegram bot token and chat ID (the bot Uptime Kuma
   uses, from its Settings → Notifications) and the Watchdog's
   healthchecks.io ping URL. The container runs as `nobody`, so the
-  operator writes them once with:
+  files are in no backup, and the operator writes them once, or after a
+  rebuild, with:
   `ssh -t khe@docker-vm 'd=~/homelab/services/observability/alertmanager/config/secrets && mkdir -p "$d" && for f in telegram-bot-token telegram-chat-id watchdog-url; do read -rsp "$f: " v && echo && printf %s "$v" | sudo install -o 65534 -g 65534 -m 0400 /dev/stdin "$d/$f"; done'`.
 - **Alertmanager mounts its config directory**, not the file, against
   the inode trap of `immich.config.json` (above), and reads the file only
