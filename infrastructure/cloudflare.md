@@ -198,7 +198,7 @@ only use the path (no hostname). Optional; the nginx `limit_req` in
 
 | Name | Expression | Threshold | Action | Purpose |
 |------|-----------|-----------|--------|---------|
-| Adventure API flood | `starts_with(http.request.uri.path, "/adventure/api/")` | 10 requests / 10 s | Block 10 s | Stops a flood at the edge before it reaches the tunnel; a full table (six phones and a TV on one address) can touch it when everyone answers in the same seconds, and the phones then ask again by themselves. Only games.khe.ee serves that path |
+| Adventure API flood | `starts_with(http.request.uri.path, "/adventure/api/")` | 50 requests / 10 s | Block 10 s | Stops a flood at the edge before it reaches the tunnel. A family plays from one address: six phones and a TV made up to 35 requests in 10 s, and at the 10 that held until 2026-12-23 three phones were already refused while sitting down. Only games.khe.ee serves that path |
 
 ## SSL/TLS
 
