@@ -81,6 +81,13 @@ export function storiesAudioCache(status) {
     : "private, no-cache";
 }
 
+// landing's $baked_cache map.
+export function bakedCache(status) {
+  return status === 200 || status === 206 || status === 304
+    ? "public, max-age=31536000, immutable"
+    : "no-cache";
+}
+
 // nginx's expires applies only to a success, and landing's asset
 // Cache-Control has no "always"; on a miss the copy sends ifMissed.
 function onSuccess(value, ifMissed) {
@@ -130,6 +137,7 @@ const kheLocations = [
   [(p) => p.startsWith("/stories/assets/"), { file: true, headers: "stories", cache: shareAssetCache }],
   [(p) => p.startsWith("/stories/audio/"), { file: true, headers: "stories", cache: storiesAudioCache }],
   [(p) => p.startsWith("/stories/"), { file: true, dir: true, headers: "stories" }],
+  [(p) => p.startsWith("/ha/demo/baked/"), { file: true, headers: "kheHaDemo", cache: bakedCache }],
   [(p) => p.startsWith("/ha/") && LANDING_ASSET.test(p), (p) => ({ file: true, cache: onSuccess("public, max-age=2592000"), headers: haHeaders(p) })],
   [(p) => p.startsWith("/ha/"), (p) => ({ file: true, dir: true, missPage: "/404.html", headers: haHeaders(p), missHeaders: "khe" })],
   [(p) => LANDING_ASSET.test(p), { file: true, cache: onSuccess("public, max-age=2592000") }],

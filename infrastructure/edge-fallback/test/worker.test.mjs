@@ -178,6 +178,16 @@ describe("hard 404s", () => {
     assert.equal(response.headers.get("Cache-Control"), "public, max-age=2592000");
   });
 
+  test("the demo house's baked files are cached a year, a miss is not", async () => {
+    const hit = (await request("khe", "/ha/demo/baked/0a1b2c3d4e/geo.bin")).response;
+    assert.equal(hit.status, 200);
+    assert.equal(hit.headers.get("Cache-Control"), "public, max-age=31536000, immutable");
+    assert.match(hit.headers.get("Content-Security-Policy"), /frame-ancestors 'self'/);
+    const miss = (await request("khe", "/ha/demo/baked/ffffffffff/geo.bin")).response;
+    assert.equal(miss.status, 404);
+    assert.equal(miss.headers.get("Cache-Control"), "no-cache");
+  });
+
   test("a known ADR id is served", async () => {
     const { response, body } = await request("khe", "/architecture/decisions/001/");
     assert.equal(response.status, 200);
