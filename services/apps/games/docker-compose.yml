@@ -34,7 +34,6 @@ services:
     container_name: adventure-web
     restart: unless-stopped
     environment:
-      - API_SECRET=${API_SECRET:-}
       - TZ=Europe/Tallinn
     networks:
       - games-internal
@@ -55,18 +54,12 @@ services:
     container_name: adventure-proxy
     restart: unless-stopped
     environment:
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      # Without the key the server does not start: nobody would read the texts
+      # before they are shown.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-      - API_SECRET=${API_SECRET:-}
-      - GEMINI_MODEL=gemini-2.5-flash
-      - CLAUDE_MODEL=claude-sonnet-4-6
-      - DEFAULT_PROVIDER=gemini
-      # The proxy's spend ceiling below the provider cap; raising one widens
-      # the abuse ceiling (khe-ai-adventure ADR 0006). Per client, then global.
-      - PROXY_MAX_REQUESTS_PER_HOUR=80
-      - PROXY_MAX_TOKENS_PER_HOUR=300000
-      - PROXY_MAX_TOKENS_PER_DAY=1200000
-      - PROXY_MAX_TOKENS_GLOBAL_PER_DAY=5000000
+      # Past this no new game starts for the rest of the day, and past a third
+      # of it none from the same address. A game costs about 0.07.
+      - JUDGE_DOLLARS_PER_DAY=3
       - TZ=Europe/Tallinn
     networks:
       - games-internal

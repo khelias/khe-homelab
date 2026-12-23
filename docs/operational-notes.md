@@ -182,9 +182,6 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
   automerges once `validate.yml` passes ([runbook](runbook.md#estate-app-deploy)).
   Renovate does not touch these images.
 - The proxy holds the rooms in memory, so every deploy ends the games in progress.
-- `API_SECRET`, the Gemini lines and the `PROXY_MAX_*` budgets in the compose belong to
-  the first game and are unused since Päästeplaan. They stay for a rollback and go when
-  the AI judge is connected.
 - The games nginx resolves both upstreams per request (`resolver
   127.0.0.11`), because every deploy recreates both containers.
 
@@ -237,14 +234,13 @@ and served via a per-location `root`. Do NOT nest it under
 **Networks**: `games-internal` (nginx <-> adventure-web, adventure-proxy) + `proxy`
 (CF tunnel -> nginx).
 
-**API keys**: `GEMINI_API_KEY` in `services/apps/games/.env` on VM (never
-committed). `ANTHROPIC_API_KEY` is unset since 2026-11-17, so the proxy's
-Claude mode answers 503; setting it again turns the mode back on.
-The Gemini key bills a prepaid AI Studio account that the stories
-service's key shares, with auto-reload off and a monthly spend cap per
-project (the game's: €1). When the balance runs out, Gemini answers 402 "prepayment credits
-are depleted" and the game stops; the proxy logs it, so check
-`{container_name="adventure-proxy"}` in Loki first.
+**API key**: `ANTHROPIC_API_KEY` in `services/apps/games/.env` on the VM (never
+committed) is the adventure judge's. Without it the server does not start,
+since the AI also reads every name and text before the others see it. The
+credit bought in the Claude Console is the real spending limit, and
+`JUDGE_DOLLARS_PER_DAY` in the compose the daily one. When the judge falls
+silent, look at `{container_name="adventure-proxy"}` in Loki for
+`proxy: error judge` lines.
 
 ### Image pins
 
@@ -905,7 +901,7 @@ the public one mounts the same directory read-only).
     request, bots included:
     page opens per host and path, visits per day, countries,
     device types and what the WAF blocked (no IP column), plus Adventure games
-    and turns per day from the proxy's `proxy ok: schema=` log lines in Loki.
+    and judged rounds per day from the game server's log lines in Loki.
     GraphQL keeps 31 days and answers at most 30 days per query. The family's
     own khe.ee visits at home never reach Cloudflare; games.khe.ee and
     pages.khe.ee have no home route, so those are counted.

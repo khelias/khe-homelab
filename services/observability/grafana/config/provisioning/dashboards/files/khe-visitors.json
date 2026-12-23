@@ -364,12 +364,12 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum(count_over_time({container_name=\"adventure-proxy\"} |~ \"proxy ok: schema=(storyGeneration|customStory)\" [1d]))",
+          "expr": "sum(count_over_time({container_name=\"adventure-proxy\"} |= \"room opened:\" [1d]))",
           "queryType": "range",
           "interval": "1d"
         }
       ],
-      "description": "storyGeneration and customStory, from the proxy's log lines (no player text).",
+      "description": "Rooms opened, from the server's log lines (no player text).",
       "interval": "1d",
       "fieldConfig": {
         "defaults": {
@@ -382,7 +382,7 @@
     },
     {
       "id": 7,
-      "title": "Adventure turns per day",
+      "title": "Adventure rounds judged per day",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
@@ -401,7 +401,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum(count_over_time({container_name=\"adventure-proxy\"} |= \"proxy ok: schema=turnSchema\" [1d]))",
+          "expr": "sum(count_over_time({container_name=\"adventure-proxy\"} |= \"judge ok: what=verdict\" [1d]))",
           "queryType": "range",
           "interval": "1d"
         }
