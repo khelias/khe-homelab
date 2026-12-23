@@ -53,7 +53,7 @@ const NESTED = [
   ["landing", "location ^~ /trips/assets/ {", "trips"],
   ["landing", "location ^~ /stories/assets/ {", "stories"],
   ["landing", "location ^~ /stories/audio/ {", "stories"],
-  ["landing", "location ~* \\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|ico|svg|webp)$ {", "khe"],
+  ["landing", "location ~* \\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|ico|svg|webp|mp4)$ {", "khe"],
   ["games", "location /study/ {", "games"],
   ["games", "location = /study/sw.js {", "games"],
   ["games", "location = /study/manifest.webmanifest {", "games"],

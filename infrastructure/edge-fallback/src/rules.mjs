@@ -99,7 +99,7 @@ export const PASS_THROUGH = {
 
 const MANIFEST_TYPE = "application/manifest+json";
 
-const LANDING_ASSET = /\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|ico|svg|webp)$/i;
+const LANDING_ASSET = /\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|ico|svg|webp|mp4)$/i;
 
 // A location says how nginx answers a path:
 //   redirect   301 to this target
