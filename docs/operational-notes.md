@@ -108,8 +108,8 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
   `curl -sI https://khe.ee/ | grep -i x-khe-fallback`, from outside the home
   network (inside it `khe.ee` goes to NPM). `https://khe.ee/healthz`,
   `https://games.khe.ee/healthz` and `/adventure/api/*` never come from the copy, so they fail during an outage.
-  In fallback the adventure game shows "AI unavailable": the copy's
-  `config.js` has no API secret and the proxy is down anyway.
+  In fallback the adventure game opens and says that there is no connection when
+  a game is started: the rooms are in the proxy, which is down.
 - **Sync.** `edge-fallback.yml` runs hourly on the homelab runner:
   `scripts/edge-fallback-stage.sh` copies `/srv/data/sites/khe`,
   `/srv/data/trips/share`, `/srv/data/trips/demo`, `/srv/data/games/launcher`,
@@ -181,11 +181,10 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
   both pins in one PR through the `khe-adventure-pins` App, and the PR
   automerges once `validate.yml` passes ([runbook](runbook.md#estate-app-deploy)).
   Renovate does not touch these images.
-- The web image writes `/adventure/config.js` at start from `API_SECRET`,
-  from the same games `.env` as the proxy. Rotating the key is an `.env`
-  change and a recreate, no rebuild.
-- The proxy's production usage budgets are the `PROXY_MAX_*` lines in the
-  compose; they are in-memory and reset on every recreate.
+- The proxy holds the rooms in memory, so every deploy ends the games in progress.
+- `API_SECRET`, the Gemini lines and the `PROXY_MAX_*` budgets in the compose belong to
+  the first game and are unused since Päästeplaan. They stay for a rollback and go when
+  the AI judge is connected.
 - The games nginx resolves both upstreams per request (`resolver
   127.0.0.11`), because every deploy recreates both containers.
 
