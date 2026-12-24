@@ -91,6 +91,17 @@ services:
     volumes:
       - /srv/data/workshop/public:/git
 
+  # Nupukas, which khe-study's CI builds into its branch `site` as study/; the games stack
+  # mounts the same folder.
+  study-sync:
+    <<: *git-sync
+    container_name: study-sync
+    environment:
+      <<: *git-sync-settings
+      GITSYNC_REPO: https://github.com/khelias/khe-study
+    volumes:
+      - /srv/data/games/published:/git
+
 networks:
   proxy:
     external: true
