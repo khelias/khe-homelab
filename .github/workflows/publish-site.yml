@@ -1,0 +1,74 @@
+name: Publish site
+
+# Called by the public repos whose static pages this host serves (estate ADR-001). It commits
+# what the caller's build made to the caller's branch `site`, and a git-sync container here
+# fetches it: docs/operational-notes.md#pages-fetched-from-a-public-repo.
+#
+# The calling job grants `contents: write` and `actions: read`. Callers pin this file by commit
+# and move the pin by hand. A caller that moves the call to another workflow file starts at a
+# lower run number, and the job then takes every run for an old one.
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: The artifact the caller's build uploaded in the same run
+        required: true
+        type: string
+      folders:
+        description: The folders in it, separated by spaces; each must hold an index.html
+        required: true
+        type: string
+    outputs:
+      published:
+        description: "'true' when this run's pages went to the branch, empty when a newer run's are there"
+        value: ${{ jobs.publish.outputs.published }}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  # It may write to the caller's repo, so it runs none of its code and no action.
+  publish:
+    name: Commit the pages to the site branch
+    # Named events only: `pull_request_target` and `workflow_run` have main's ref too, and could
+    # carry a fork's build.
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      published: ${{ steps.commit.outputs.published }}
+    steps:
+      - name: Commit them
+        id: commit
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ inputs.artifact }}
+          FOLDERS: ${{ inputs.folders }}
+        run: |
+          set -euo pipefail
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$ARTIFACT" -D site
+          read -ra folders <<< "${FOLDERS//$'\n'/ }"
+          [ "${#folders[@]}" -gt 0 ] || { echo "no folders named" >&2; exit 1; }
+          for folder in "${folders[@]}"; do
+            [ -f "site/$folder/index.html" ] || { echo "the build has no $folder/index.html" >&2; exit 1; }
+          done
+          [ -z "$(find site -type l)" ] || { echo "the build has a symlink" >&2; exit 1; }
+          gh auth setup-git
+          if git ls-remote --exit-code "$url" refs/heads/site > /dev/null; then
+            git clone -q --bare --depth 1 --branch site "$url" site.git
+            # A re-run of an older run must not put its pages over newer ones.
+            last="$(git -C site.git log -1 --format=%s | sed -n 's/.*(run \([0-9]*\))$/\1/p')"
+            if [ "${last:-0}" -gt "$GITHUB_RUN_NUMBER" ]; then echo "Run $last has published newer pages."; exit 0; fi
+          else
+            git init -q --bare -b site site.git
+            git -C site.git remote add origin "$url"
+          fi
+          export GIT_DIR="$RUNNER_TEMP/site.git" GIT_WORK_TREE="$RUNNER_TEMP/site"
+          git add -A -f
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q --allow-empty -m "The pages from $GITHUB_SHA (run $GITHUB_RUN_NUMBER)"
+          git push -q origin HEAD:refs/heads/site
+          echo "published=true" >> "$GITHUB_OUTPUT"

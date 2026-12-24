@@ -246,9 +246,12 @@ of each. Nothing outside can start work on this host.
   then empties the folder and fetches again, so the pages are gone for that long.
 - **Go back:** revert the commit in the product's repo; its CI publishes the
   pages again.
-- **Another product:** copy the service with its own folder and network.
-  `deploy-stacks.sh` creates a missing `/srv/data` folder as `khe`, whose UID
-  the container runs as.
+- **Another product:** its build uploads one artifact with a folder for each
+  site, and a job calls `.github/workflows/publish-site.yml` here, pinned by
+  commit, with `contents: write` and `actions: read`. Renovate is off for that
+  pin, since every commit here would move it. Then copy the service with its own
+  folder and network. `deploy-stacks.sh` creates a missing `/srv/data` folder as
+  `khe`, whose UID the container runs as.
 
 **nginx mount nesting**: study is bind-mounted **outside** the launcher root
 and served via a per-location `root`. Do NOT nest it under
