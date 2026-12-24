@@ -65,9 +65,13 @@ touch "$out/$marker"
 
 # A symlink could point the copy at a tree outside the allowlist.
 copy_tree() {
-  local src dest="$2"
-  # git-sync may move the workshop's link `current` between the check and the copy.
-  src="$(cd -P "$1" 2>/dev/null && pwd)" || die "source $1 is missing"
+  local parent src dest="$2"
+  # git-sync's own link `current` is followed once, since it may move between the check and
+  # the copy. The folder below it comes from the fetched branch, so it may not be a link.
+  parent="$(cd -P "$(dirname "$1")" 2>/dev/null && pwd)" || die "source $1 is missing"
+  src="$parent/$(basename "$1")"
+  [ ! -L "$src" ] || die "source $1 is a symlink"
+  [ -d "$src" ] || die "source $1 is missing"
   [ -n "$(ls -A "$src")" ] || die "source $src is empty"
   [ -z "$(find "$src" -type l | head -1)" ] || die "source $src contains a symlink"
   mkdir -p "$dest"
