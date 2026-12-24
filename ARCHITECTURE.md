@@ -67,7 +67,7 @@ Operational work is kept to a minimum by pushing everything into code and cron.
 - **Renovate** — watches every pinned image tag except the estate's own and opens PRs for updates (digests + changelogs).
 - **GitHub Actions self-hosted runners** — repo-specific runners on the Docker VM deploy
   `khe-sites` (`khe.ee` and the games launcher), `khe-study`, `khe-trips` and
-  `khe-bunny-tales` (the stories app) and `khe-albums` (the swipe triage page) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` into Home
+  `khe-bunny-tales` (the stories app) and `khe-albums` (the swipe triage page) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` its demo house's dashboard there and its config into Home
   Assistant's config volume.
 - **Estate images**: `khe-ai-adventure` is built in GitHub-hosted CI and published to
   GHCR; this repo pins the digests and the app's CI moves them in an automerged pin PR,

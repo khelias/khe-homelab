@@ -212,6 +212,7 @@ describe("redirects", () => {
     ["khe", "/stories?lang=en", "/stories/?lang=en"],
     ["khe", "/architecture", "/architecture/"],
     ["khe", "/ha", "/ha/"],
+    ["khe", "/ha/demo?lang=en", "/ha/demo/?lang=en"],
     ["khe", "/privacy?a=b", "/privacy/?a=b"],
     ["khe", "/r/abc123", "/r/abc123/"],
     ["khe", "/architecture/decisions/001", "/architecture/decisions/001/"],

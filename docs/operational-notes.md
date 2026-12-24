@@ -114,6 +114,7 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
   `scripts/edge-fallback-stage.sh` copies `/srv/data/sites/khe`,
   `/srv/data/trips/share`, `/srv/data/trips/demo`, `/srv/data/games/launcher`,
   `/srv/data/games/study`, `/srv/data/stories/public` without its `audio/`,
+  `/srv/data/ha-demo/public/demo`,
   and the pinned `adventure-web` image's build into
   `.stage/`, and each site is deployed only when its tree or the Worker
   changed (hash in `~/.cache/khe-edge-fallback/` on the runner). A deploy
@@ -713,8 +714,12 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 - `/lab` and `/lab/`, the Lab Atlas retired in 2026-10, answer 301 to
   `/architecture/` with the query string kept (`?lang=et` survives).
 - `/house3d` and everything under `/house3d/`, the Home Assistant demo's old
-  path, answer 301 to the same path under `/ha/`, where khe-sites builds it
-  since 2026-10, query string kept.
+  path, answer 301 to the same path under `/ha/`, query string kept.
+- `/ha/` is khe-sites' page around the Home Assistant demo. The demo in its
+  window, `/ha/demo/`, comes from `/srv/data/ha-demo/public/demo`, mounted with
+  its parent at `/srv/demo/ha` and filled by khe-home-assistant's `demo.yml`. `/ha/demo`
+  answers 301 to `/ha/demo/`. Its deploy creates the directory first; the
+  same root-owned trap as `/trips/` applies.
 - khe-sites builds the landing, privacy and architecture pages once per
   language, Estonian at the path and English under `/en/` ([khe-sites
   ADR-001](https://github.com/khelias/khe-sites/blob/main/docs/decisions/001-khe-ee-pages-are-one-static-page-per-language.md)).

@@ -137,6 +137,7 @@ const kheLocations = [
   [(p) => p.startsWith("/stories/assets/"), { file: true, headers: "stories", cache: shareAssetCache }],
   [(p) => p.startsWith("/stories/audio/"), { file: true, headers: "stories", cache: storiesAudioCache }],
   [(p) => p.startsWith("/stories/"), { file: true, dir: true, headers: "stories" }],
+  [(p) => p === "/ha/demo", { redirect: "/ha/demo/", keepQuery: true }],
   [(p) => p.startsWith("/ha/demo/baked/"), { file: true, headers: "kheHaDemo", cache: bakedCache }],
   [(p) => p.startsWith("/ha/") && LANDING_ASSET.test(p), (p) => ({ file: true, cache: onSuccess("public, max-age=2592000"), headers: haHeaders(p) })],
   [(p) => p.startsWith("/ha/"), (p) => ({ file: true, dir: true, missPage: "/404.html", headers: haHeaders(p), missHeaders: "khe" })],

@@ -16,6 +16,8 @@ services:
       - /srv/data/trips/demo:/srv/demo/trips:ro
       # Filled by the khe-bunny-tales deploy (estate ADR-031); the same rule.
       - /srv/data/stories/public:/srv/demo/stories:ro
+      # Filled by khe-home-assistant's demo.yml (estate ADR-001); the same rule.
+      - /srv/data/ha-demo/public:/srv/demo/ha:ro
     networks:
       - proxy
     healthcheck:
