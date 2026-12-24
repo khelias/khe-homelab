@@ -36,6 +36,10 @@ jobs:
         # bash -eo pipefail, so a failed stage piped into tee fails the step.
         shell: bash
         working-directory: infrastructure/edge-fallback
+    env:
+      # A shared trip's address is all that guards it, and these logs are public.
+      # Tools name it by its page, its staged copy or the folder it comes from.
+      HIDE_SHARES: 's#(/r/|/srv/data/trips/share/)(\./)?[A-Za-z0-9_-]+#\1[hidden]#g'
 
     steps:
       - name: Checkout
@@ -50,7 +54,8 @@ jobs:
       - name: Stage
         run: |
           stage() { bash ../../scripts/edge-fallback-stage.sh .stage | tee "$RUNNER_TEMP/trees"; }
-          stage || { echo "Stage failed, retrying in 30 s"; sleep 30; stage; }
+          { stage || { echo "Stage failed, retrying in 30 s"; sleep 30; stage; }; } 2>&1 |
+            sed -uE "$HIDE_SHARES"
 
       - name: Find changed sites
         id: changes
@@ -97,6 +102,7 @@ jobs:
           state="$HOME/.cache/khe-edge-fallback"
           mkdir -p "$state"
           for site in $SITES; do
-            npx wrangler deploy --env "$site"
+            # Wrangler lists every file it uploads.
+            npx wrangler deploy --env "$site" 2>&1 | sed -uE "$HIDE_SHARES"
             cp "$RUNNER_TEMP/$site.sha" "$state/$site.sha"
           done

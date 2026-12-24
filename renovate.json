@@ -40,6 +40,11 @@
       "separateMinorPatch": true
     },
     {
+      "description": "Homepage reads every container's environment through its socket proxy, so a poisoned image would read every secret in one, and ghcr images get no release-age wait. Every update waits for review. Placed after the automerge rule so it overrides it.",
+      "matchPackageNames": ["ghcr.io/gethomepage/homepage"],
+      "automerge": false
+    },
+    {
       "description": "Critical infrastructure: never automerge, collect every update type into one PR. Placed after the automerge rule so it overrides it, which keeps the package list in exactly one place.",
       "matchManagers": ["docker-compose", "dockerfile"],
       "matchUpdateTypes": ["patch", "minor", "major", "digest"],
