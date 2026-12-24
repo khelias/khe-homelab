@@ -171,8 +171,8 @@ this repo is bounded by the required `validate.yml` check:
   shift until it is set by hand.
 
 The pages that git-sync containers fetch are outside that check: khe.ee and the
-games hub's front page from khe-sites, khe.ee/workshop from khe-workshop. Each
-looks at its repo's branch `site` every two minutes, so whoever can push to that
+games hub's front page from khe-sites, games.khe.ee/study from khe-study,
+khe.ee/workshop from khe-workshop. Each looks at its repo's branch `site` every two minutes, so whoever can push to that
 repo can put pages and scripts on the site within minutes. They get no further:
 the containers hold no credential, have no Docker socket and write one folder
 each, which nginx reads. No fork's pull request can write the branch.

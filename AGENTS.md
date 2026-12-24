@@ -171,7 +171,7 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
 - **`scripts/publish-static.sh` publishes static app builds** from this
   checkout on the runner: it renames a staged copy in entry by entry and keeps
   the bind-mounted directory. The deploys of khe-albums' swipe page, the
-  workshop room, khe-trips, khe-study and khe-sites use it. A change to it
+  private workshop room, khe-trips and khe-home-assistant's demo use it. A change to it
   reaches the runner only with a pull, since it is outside `deploy.yml`'s
   paths filter: dispatch `deploy.yml` with `dry_run`. khe-bunny-tales keeps
   its own swap: its staged tree hard-links the audio store, which a copy

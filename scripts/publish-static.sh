@@ -2,7 +2,7 @@
 # Publishes a static build into a directory the homelab nginx serves: copies
 # it beside the live tree, then renames it in entry by entry, so no file of
 # the old build is left and the bind-mounted directory itself stays. Dotfiles
-# at the build's top level (study's .htaccess) are not published.
+# at the build's top level are not published.
 #
 #   publish-static.sh [--no-index] <src-dir> <dest-dir>
 #

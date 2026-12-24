@@ -91,7 +91,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.container_name }} has not fetched from GitHub for an hour, so khe.ee shows old pages"
+          summary: "{{ $labels.container_name }} has not fetched from GitHub for an hour, so the site it fills shows old pages"
 
   - name: containers
     interval: 1m

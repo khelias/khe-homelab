@@ -113,7 +113,7 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
 - **Sync.** `edge-fallback.yml` runs hourly on the homelab runner:
   `scripts/edge-fallback-stage.sh` copies `khe/` and `games/` in
   `/srv/data/sites/published/current`, `/srv/data/trips/share`, `/srv/data/trips/demo`,
-  `/srv/data/games/study`, `/srv/data/stories/public` without its `audio/`,
+  `/srv/data/games/published/current/study`, `/srv/data/stories/public` without its `audio/`,
   `/srv/data/ha-demo/public/demo`, `/srv/data/workshop/public/current/workshop`,
   and the pinned `adventure-web` image's build into
   `.stage/`, and each site is deployed only when its tree or the Worker
@@ -166,7 +166,7 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
   them alone needs a deploy with `force_recreate`, as landing.
 - `/` -> launcher (`games/` in khe-sites' built pages, fetched by `sites-sync`:
   [Pages fetched from a public repo](#pages-fetched-from-a-public-repo))
-- `/study/` -> `khe-study` (`/srv/data/games/study/`, GH Actions runner deploys here)
+- `/study/` -> `khe-study` (`study/` in its built pages, fetched by `study-sync`)
 - `/adventure/` -> `adventure-web` container (`khe-ai-adventure` web image)
 - `/adventure/api/` -> `adventure-proxy` container, prefix stripped
 - CF tunnel route `games.khe.ee` -> `games:80` (direct, no alias).
@@ -189,7 +189,8 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
 
 **Per-repo runners on the VM**:
 
-- `/home/khe/actions-runner` - khe-study
+- `/home/khe/actions-runner` - khe-study, with no job since 2026-12-25, as
+  khe-sites' below
 - `/home/khe/actions-runner-adventure` - unregistered and its service
   removed on 2026-11-26 (khe-ai-adventure had no job for it since its images
   moved to CI); the directory stays until the operator deletes it
@@ -260,8 +261,8 @@ of each. Nothing outside can start work on this host.
   `khe`, whose UID the container runs as.
 
 **nginx mount nesting**: study is bind-mounted **outside** the launcher's
-folder (`/srv/sites`) and served via a per-location `root`. Do not nest it
-there: the launcher's folder is a git-sync checkout, replaced on every update.
+folder (`/srv/sites`), at `/srv/study`, and served via a per-location `root`.
+Do not nest it there: both are git-sync checkouts, replaced on every update.
 
 **Networks**: `games-internal` (nginx <-> adventure-web, adventure-proxy) + `proxy`
 (CF tunnel -> nginx).

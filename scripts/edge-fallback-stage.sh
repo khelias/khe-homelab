@@ -48,7 +48,7 @@ stories_root="${EF_STORIES_ROOT:-/srv/data/stories/public}"
 workshop_root="${EF_WORKSHOP_ROOT:-/srv/data/workshop/public/current/workshop}"
 ha_demo_root="${EF_HA_DEMO_ROOT:-/srv/data/ha-demo/public/demo}"
 launcher_root="${EF_LAUNCHER_ROOT:-/srv/data/sites/published/current/games}"
-study_root="${EF_STUDY_ROOT:-/srv/data/games/study}"
+study_root="${EF_STUDY_ROOT:-/srv/data/games/published/current/study}"
 adventure_root="${EF_ADVENTURE_ROOT:-}"
 
 # Only a directory this script made is emptied, so a wrong <out-dir> fails

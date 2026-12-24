@@ -66,10 +66,10 @@ Operational work is kept to a minimum by pushing everything into code and cron.
   is version-controlled here. Rebuilding any service is `git pull && docker compose up -d`.
 - **Renovate** — watches every pinned image tag except the estate's own and opens PRs for updates (digests + changelogs).
 - **GitHub Actions self-hosted runners** — repo-specific runners on the Docker VM deploy
-  `khe-study`, `khe-trips`,
+  `khe-trips`,
   `khe-bunny-tales` (the stories app), `khe-workshop-data` (the private workshop) and `khe-albums` (the swipe triage page) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` its demo house's dashboard there and its config into Home
   Assistant's config volume.
-- **Fetched pages**: `khe-sites` (`khe.ee` and the games launcher) and `khe-workshop` (khe.ee/workshop)
+- **Fetched pages**: `khe-sites` (`khe.ee` and the games launcher), `khe-study` (games.khe.ee/study) and `khe-workshop` (khe.ee/workshop)
   commit their built pages to a branch, and git-sync containers in the landing stack fetch them
   within two minutes.
 - **Estate images**: `khe-ai-adventure` is built in GitHub-hosted CI and published to

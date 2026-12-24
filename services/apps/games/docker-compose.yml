@@ -8,7 +8,8 @@ services:
       - ./headers.conf:/etc/nginx/headers.conf:ro
       # The front page, from khe-sites: filled by sites-sync in the landing stack.
       - /srv/data/sites/published:/srv/sites:ro
-      - /srv/data/games/study:/srv/data/games/study:ro
+      # Nupukas, filled by study-sync in the landing stack.
+      - /srv/data/games/published:/srv/study:ro
     networks:
       - proxy
       - games-internal
