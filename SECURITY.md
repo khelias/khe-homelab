@@ -170,11 +170,12 @@ this repo is bounded by the required `validate.yml` check:
   reverting `heating_price.yaml`, after which the unit keeps the last written
   shift until it is set by hand.
 
-khe.ee/workshop is outside that check: `workshop-sync` fetches khe-workshop's
-branch `site` every two minutes, so whoever can push to that repo can put pages
-and scripts on khe.ee within minutes. They get no further: the container holds no
-credential, has no Docker socket and writes one folder, and nginx reads it only
-under `/workshop/`. No fork's pull request can write the branch.
+The pages that git-sync containers fetch are outside that check: khe.ee and the
+games hub's front page from khe-sites, khe.ee/workshop from khe-workshop. Each
+looks at its repo's branch `site` every two minutes, so whoever can push to that
+repo can put pages and scripts on the site within minutes. They get no further:
+the containers hold no credential, have no Docker socket and write one folder
+each, which nginx reads. No fork's pull request can write the branch.
 
 ## Automated readers
 

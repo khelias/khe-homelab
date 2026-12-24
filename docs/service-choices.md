@@ -548,7 +548,7 @@ in 2023.
   `pages.khe.ee` (fully public). The two-host split is forced — CF Access
   gates an entire hostname, so public-GET and private-write cannot share one.
 - `/srv/data/pages` is its own tree, separate from the `khe-sites`-managed
-  roots (`/srv/data/sites/khe`, `/srv/data/games/launcher`), so site deploys
+  tree (`/srv/data/sites/published`), so site deploys
   never touch it. The page tree must be owned by UID 1000.
 - Clean URLs: nginx `try_files $uri $uri.html $uri/ =404` — a flat
   `leht1.html` serves at `pages.khe.ee/leht1`.

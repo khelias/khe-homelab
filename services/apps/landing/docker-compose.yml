@@ -44,7 +44,8 @@ services:
       - ./share-headers.conf:/etc/nginx/share-headers.conf:ro
       - ./trips-headers.conf:/etc/nginx/trips-headers.conf:ro
       - ./stories-headers.conf:/etc/nginx/stories-headers.conf:ro
-      - /srv/data/sites/khe:/usr/share/nginx/html:ro
+      # Filled by sites-sync below.
+      - /srv/data/sites/published:/srv/sites:ro
       - /srv/data/trips/share:/srv/share/r:ro
       # Created and filled by the khe-trips deploy; it must exist before this
       # container starts, or Docker creates it root-owned.

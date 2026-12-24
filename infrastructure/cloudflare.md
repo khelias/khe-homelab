@@ -146,7 +146,7 @@ Applies to all Access-protected apps (dash, trips, status, stories, workshop, dr
 | Field | Value |
 |-------|-------|
 | Organization's name | `KHE Homelab` |
-| Logo URL | `https://khe.ee/logo.svg` (served by landing container, bind-mounted from `/srv/data/sites/khe`, which khe-sites deploys) |
+| Logo URL | `https://khe.ee/logo.svg` (served by landing container, from khe-sites' built pages, which `sites-sync` fetches) |
 | Header text | `Access limited to homelab owner.` |
 | Message | `Sign in with your authorized email to receive a one-time code. All access attempts are logged.` |
 | Background color | `#09090b` (matches landing page `--bg`) |

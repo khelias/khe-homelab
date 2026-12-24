@@ -111,8 +111,8 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
   In fallback the adventure game opens and says that there is no connection when
   a game is started: the rooms are in the proxy, which is down.
 - **Sync.** `edge-fallback.yml` runs hourly on the homelab runner:
-  `scripts/edge-fallback-stage.sh` copies `/srv/data/sites/khe`,
-  `/srv/data/trips/share`, `/srv/data/trips/demo`, `/srv/data/games/launcher`,
+  `scripts/edge-fallback-stage.sh` copies `khe/` and `games/` in
+  `/srv/data/sites/published/current`, `/srv/data/trips/share`, `/srv/data/trips/demo`,
   `/srv/data/games/study`, `/srv/data/stories/public` without its `audio/`,
   `/srv/data/ha-demo/public/demo`, `/srv/data/workshop/public/current/workshop`,
   and the pinned `adventure-web` image's build into
@@ -164,7 +164,8 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
 
 - `nginx.conf` and `headers.conf` are single-file bind mounts: a change to
   them alone needs a deploy with `force_recreate`, as landing.
-- `/` -> launcher (`khe-sites` repo deploys to `/srv/data/games/launcher/`)
+- `/` -> launcher (`games/` in khe-sites' built pages, fetched by `sites-sync`:
+  [Pages fetched from a public repo](#pages-fetched-from-a-public-repo))
 - `/study/` -> `khe-study` (`/srv/data/games/study/`, GH Actions runner deploys here)
 - `/adventure/` -> `adventure-web` container (`khe-ai-adventure` web image)
 - `/adventure/api/` -> `adventure-proxy` container, prefix stripped
@@ -244,7 +245,9 @@ of each. Nothing outside can start work on this host.
 - **When GitHub does not answer** the old pages stay and Loki's
   `PagesSyncFailing` alerts after an hour. One exception: a fetch that is killed
   halfway, by a restart or after ten minutes, leaves a git lock, and git-sync
-  then empties the folder and fetches again, so the pages are gone for that long.
+  then empties the folder and fetches again. Until it has, nginx answers 503 and
+  the edge fallback serves its copy; the home route, which skips Cloudflare,
+  gets the 503.
 - **Go back:** revert the commit in the product's repo; its CI publishes the
   pages again.
 - **Another product:** its build uploads one artifact with a folder for each
@@ -254,10 +257,9 @@ of each. Nothing outside can start work on this host.
   others, with its own folder. `deploy-stacks.sh` creates a missing `/srv/data` folder as
   `khe`, whose UID the container runs as.
 
-**nginx mount nesting**: study is bind-mounted **outside** the launcher root
-and served via a per-location `root`. Do NOT nest it under
-`/usr/share/nginx/html` - nginx then sees launcher placeholders and returns
-403 for `/study/`.
+**nginx mount nesting**: study is bind-mounted **outside** the launcher's
+folder (`/srv/sites`) and served via a per-location `root`. Do not nest it
+there: the launcher's folder is a git-sync checkout, replaced on every update.
 
 **Networks**: `games-internal` (nginx <-> adventure-web, adventure-proxy) + `proxy`
 (CF tunnel -> nginx).

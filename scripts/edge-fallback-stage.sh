@@ -38,7 +38,7 @@ if $fixtures; then
   EF_SITES_ROOT="$fx/sites" EF_SHARE_ROOT="$fx/share" EF_DEMO_ROOT="$fx/demo" EF_STORIES_ROOT="$fx/stories" EF_HA_DEMO_ROOT="$fx/ha-demo" EF_WORKSHOP_ROOT="$fx/workshop"
   EF_LAUNCHER_ROOT="$fx/launcher" EF_STUDY_ROOT="$fx/study" EF_ADVENTURE_ROOT="$fx/adventure"
 fi
-sites_root="${EF_SITES_ROOT:-/srv/data/sites/khe}"
+sites_root="${EF_SITES_ROOT:-/srv/data/sites/published/current/khe}"
 share_root="${EF_SHARE_ROOT:-/srv/data/trips/share}"
 demo_root="${EF_DEMO_ROOT:-/srv/data/trips/demo}"
 # The public stories build only (estate ADR-031): the family build in
@@ -47,7 +47,7 @@ stories_root="${EF_STORIES_ROOT:-/srv/data/stories/public}"
 # The public room only: the private one, /srv/data/workshop/app, never reaches the copy.
 workshop_root="${EF_WORKSHOP_ROOT:-/srv/data/workshop/public/current/workshop}"
 ha_demo_root="${EF_HA_DEMO_ROOT:-/srv/data/ha-demo/public/demo}"
-launcher_root="${EF_LAUNCHER_ROOT:-/srv/data/games/launcher}"
+launcher_root="${EF_LAUNCHER_ROOT:-/srv/data/sites/published/current/games}"
 study_root="${EF_STUDY_ROOT:-/srv/data/games/study}"
 adventure_root="${EF_ADVENTURE_ROOT:-}"
 
