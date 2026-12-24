@@ -193,7 +193,8 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
 - `/home/khe/actions-runner-adventure` - unregistered and its service
   removed on 2026-11-26 (khe-ai-adventure had no job for it since its images
   moved to CI); the directory stays until the operator deletes it
-- `/home/khe/actions-runner-sites` - khe-sites
+- `/home/khe/actions-runner-sites` - khe-sites, with no job since 2026-12-25
+  (its pages are fetched); registered until the operator removes it
 - `/home/khe/actions-runner-trips` - khe-trips
 - `/home/khe/actions-runner-homelab` - khe-homelab
 - `/home/khe/actions-runner-home-assistant` - khe-home-assistant
