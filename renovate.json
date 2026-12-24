@@ -45,6 +45,11 @@
       "automerge": false
     },
     {
+      "description": "git-sync writes the pages khe.ee serves and reaches the internet, and registry.k8s.io images get no release-age wait, so every update waits for review. Placed after the automerge rule so it overrides it.",
+      "matchPackageNames": ["registry.k8s.io/git-sync/git-sync"],
+      "automerge": false
+    },
+    {
       "description": "Critical infrastructure: never automerge, collect every update type into one PR. Placed after the automerge rule so it overrides it, which keeps the package list in exactly one place.",
       "matchManagers": ["docker-compose", "dockerfile"],
       "matchUpdateTypes": ["patch", "minor", "major", "digest"],

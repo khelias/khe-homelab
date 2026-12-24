@@ -227,6 +227,30 @@ https://github.com/khelias/<repo> --token <token> --name <name>-runner
 --labels homelab`, `sudo ./svc.sh install khe` and `sudo ./svc.sh start`,
 and add it to the list above.
 
+### Pages fetched from a public repo
+
+A public repo needs no runner here. Its CI builds the pages on a GitHub-hosted
+runner and commits them to a branch of its own, and a
+[git-sync](https://github.com/kubernetes/git-sync) container in the stack that
+serves them looks at that branch every two minutes. It checks a new commit out
+beside the old one and then moves the link `current`, so no visitor gets half
+of each. Nothing outside can start work on this host.
+
+- `workshop-sync` in the landing stack: khe-workshop, into
+  `/srv/data/workshop/public`. On trial since 2026-12-24 with the repo's `main`,
+  which nothing serves.
+- **Is it up to date?** `docker logs workshop-sync` names the commit; the
+  folder that `current` points at is named after it too.
+- **When GitHub does not answer** the old pages stay and Loki's
+  `PagesSyncFailing` alerts after an hour. One exception: a fetch that is killed
+  halfway, by a restart or after ten minutes, leaves a git lock, and git-sync
+  then empties the folder and fetches again, so the pages are gone for that long.
+- **Go back:** revert the commit in the product's repo; its CI publishes the
+  pages again.
+- **Another product:** copy the service with its own folder and network.
+  `deploy-stacks.sh` creates a missing `/srv/data` folder as `khe`, whose UID
+  the container runs as.
+
 **nginx mount nesting**: study is bind-mounted **outside** the launcher root
 and served via a per-location `root`. Do NOT nest it under
 `/usr/share/nginx/html` - nginx then sees launcher placeholders and returns

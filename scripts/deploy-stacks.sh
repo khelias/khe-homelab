@@ -45,6 +45,17 @@ ordered_stacks() {
   done
 }
 
+# Docker creates a missing bind folder as root, and a container or a runner that
+# is not root cannot write there.
+create_data_dirs() {
+  local dirs dir
+  dirs="$(docker compose -f "$1" config --format json |
+    jq -r '.services[].volumes[]? | select(.type == "bind") | .source | select(startswith("/srv/data/"))')"
+  while IFS= read -r dir; do
+    if [ -n "$dir" ] && [ ! -e "$dir" ]; then mkdir -p -- "$dir"; fi
+  done <<< "$dirs"
+}
+
 deploy_stack() {
   local service="$1"
   shift
@@ -59,6 +70,7 @@ deploy_stack() {
   echo "::group::Deploy $service"
   docker compose -f "$compose" config -q
   docker compose -f "$compose" build --pull
+  create_data_dirs "$compose"
   docker compose -f "$compose" up -d --build --pull missing --remove-orphans "$@"
   if [ -x "$dir/post-deploy.sh" ]; then
     "$dir/post-deploy.sh"

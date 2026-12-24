@@ -32,6 +32,46 @@ services:
           memory: 128M
           cpus: '0.25'
 
+  # Brings a public repo's files here: a new commit is checked out beside the old one and
+  # the link `current` moves to it in one step. On trial with khe-workshop's `main`, which
+  # nothing serves; its built pages will come from its branch `site`.
+  # docs/operational-notes.md#pages-fetched-from-a-public-repo.
+  workshop-sync:
+    image: registry.k8s.io/git-sync/git-sync:v4.8.1@sha256:6eabb33faf08810811756f364a8e2ec9a3a2622363352e469f7bef78cc2294f5
+    container_name: workshop-sync
+    restart: unless-stopped
+    user: "1000:1000"
+    command:
+      - --repo=https://github.com/khelias/khe-workshop
+      - --ref=main
+      - --root=/git
+      - --link=current
+      - --period=2m
+      - --submodules=off
+      # The edge copy's hourly stage may still be reading the old pages.
+      - --stale-worktree-timeout=30m
+      # A fetch killed halfway makes git-sync empty the folder and start again.
+      - --sync-timeout=10m
+      # It keeps trying; Loki's PagesSyncFailing reports an hour of failures.
+      - --max-failures=-1
+    volumes:
+      - /srv/data/workshop/public:/git
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - workshop-sync
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+
 networks:
   proxy:
     external: true
+  workshop-sync:

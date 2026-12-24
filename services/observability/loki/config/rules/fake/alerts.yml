@@ -77,6 +77,22 @@ groups:
         annotations:
           summary: "A deploy runner on docker-vm is down, so its repo's deploys wait; see the homelab-status stream"
 
+  - name: pages-sync
+    interval: 1m
+    rules:
+      # git-sync tries every 2 minutes, or every 12 when a fetch runs into its time limit,
+      # and logs each failure; the old pages stay up, so nothing else notices.
+      - alert: PagesSyncFailing
+        expr: |
+          sum by (container_name) (
+            count_over_time({container_name="workshop-sync"} |= "error syncing repo" [15m])
+          ) > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.container_name }} has not fetched from GitHub for an hour, so khe.ee shows old pages"
+
   - name: containers
     interval: 1m
     rules:
