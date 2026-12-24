@@ -32,8 +32,8 @@ may frame it, and every other path, its 404 page included, still refuses framing
 
 ## Automated writers
 
-A merge to `main` deploys to the VM, so every automated writer is bounded by
-the required `validate.yml` check:
+A merge to `main` deploys to the VM, so every automated writer to
+this repo is bounded by the required `validate.yml` check:
 
 - **Renovate** opens image bump PRs and automerges patch, minor and digest
   updates outside the critical-infrastructure group, except Home Assistant
@@ -169,6 +169,12 @@ the required `validate.yml` check:
   `input_boolean.kutte_hinnajuhtimine` (which puts the shift back at once) or
   reverting `heating_price.yaml`, after which the unit keeps the last written
   shift until it is set by hand.
+
+khe.ee/workshop is outside that check: `workshop-sync` fetches khe-workshop's
+branch `site` every two minutes, so whoever can push to that repo can put pages
+and scripts on khe.ee within minutes. They get no further: the container holds no
+credential, has no Docker socket and writes one folder, and nginx reads it only
+under `/workshop/`. No fork's pull request can write the branch.
 
 ## Automated readers
 

@@ -94,6 +94,7 @@ case "$site" in
     page /trips/ "/trips/assets/"
     page /trips/some/deep/link "/trips/assets/"
     page /stories/ "/stories/assets/"
+    page /workshop/ 'data-room="workshop"'
     if [ -n "${SHARE_SLUG:-}" ]; then
       page "/r/$SHARE_SLUG/" "/r/$SHARE_SLUG/assets/"
       asset "/r/$SHARE_SLUG/"
@@ -104,6 +105,7 @@ case "$site" in
     asset /
     asset /trips/
     asset /stories/
+    asset /workshop/
     fetch /r/nope/
     [ "$status" = 404 ] && echo "ok   /r/nope/ 404" || fail "/r/nope/: status $status, want 404"
     expect_header /r/nope/ X-Robots-Tag "noindex, nofollow, noarchive"

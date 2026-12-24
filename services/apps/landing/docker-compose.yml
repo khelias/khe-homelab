@@ -18,6 +18,8 @@ services:
       - /srv/data/stories/public:/srv/demo/stories:ro
       # Filled by khe-home-assistant's demo.yml (estate ADR-001); the same rule.
       - /srv/data/ha-demo/public:/srv/demo/ha:ro
+      # Filled by workshop-sync below.
+      - /srv/data/workshop/public:/srv/workshop:ro
     networks:
       - proxy
     healthcheck:
@@ -32,9 +34,9 @@ services:
           memory: 128M
           cpus: '0.25'
 
-  # Brings a public repo's files here: a new commit is checked out beside the old one and
-  # the link `current` moves to it in one step. On trial with khe-workshop's `main`, which
-  # nothing serves; its built pages will come from its branch `site`.
+  # Brings the public workshop's pages, which khe-workshop's CI builds into its branch
+  # `site`: a new commit is checked out beside the old one and the link `current` moves to
+  # it in one step (estate ADR-056 point 4).
   # docs/operational-notes.md#pages-fetched-from-a-public-repo.
   workshop-sync:
     image: registry.k8s.io/git-sync/git-sync:v4.8.1@sha256:6eabb33faf08810811756f364a8e2ec9a3a2622363352e469f7bef78cc2294f5

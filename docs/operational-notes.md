@@ -114,7 +114,7 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
   `scripts/edge-fallback-stage.sh` copies `/srv/data/sites/khe`,
   `/srv/data/trips/share`, `/srv/data/trips/demo`, `/srv/data/games/launcher`,
   `/srv/data/games/study`, `/srv/data/stories/public` without its `audio/`,
-  `/srv/data/ha-demo/public/demo`,
+  `/srv/data/ha-demo/public/demo`, `/srv/data/workshop/public/current/workshop`,
   and the pinned `adventure-web` image's build into
   `.stage/`, and each site is deployed only when its tree or the Worker
   changed (hash in `~/.cache/khe-edge-fallback/` on the runner). A deploy
@@ -202,7 +202,7 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
   page into `/srv/data/swipe/app` with `publish-static.sh`; khe-albums ADR-002)
 - `/home/khe/actions-runner-workshop` - khe-workshop-data (copies the
   private room into `/srv/data/workshop/app` with `publish-static.sh`;
-  estate ADR-043)
+  estate ADR-056)
 
 `backup.sh` saves the identity of every `actions-runner*` directory that has
 a `.runner` file.
@@ -237,8 +237,7 @@ beside the old one and then moves the link `current`, so no visitor gets half
 of each. Nothing outside can start work on this host.
 
 - `workshop-sync` in the landing stack: khe-workshop, into
-  `/srv/data/workshop/public`. On trial since 2026-12-24 with the repo's `main`,
-  which nothing serves.
+  `/srv/data/workshop/public`. Its `ci.yml` writes the branch `site`.
 - **Is it up to date?** `docker logs workshop-sync` names the commit; the
   folder that `current` points at is named after it too.
 - **When GitHub does not answer** the old pages stay and Loki's
@@ -550,8 +549,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 ## Workshop
 
 - `services/apps/workshop/` stack: Töökoda's private room at
-  `workshop.khe.ee` ([estate ADR-043](https://github.com/khelias/khe-architecture/blob/main/decisions/043-household-parts-are-public-source-built-into-khe-sites.md) point 6), nginx alpine pinned as trips.
-  The public room is landing's `khe.ee/workshop/`, built by khe-sites.
+  `workshop.khe.ee` ([estate ADR-056](https://github.com/khelias/khe-architecture/blob/main/decisions/056-the-workshop-publishes-its-own-rooms.md) point 5), nginx alpine pinned as trips.
+  The public room is landing's `khe.ee/workshop/`.
 - `workshop.khe.ee` -> `workshop:80` via CF Tunnel from outside, and via an
   AdGuard rewrite and an NPM proxy host on the LAN and over Tailscale, like
   trips. CF Access from outside with the shared "Owner only" policy.
@@ -559,8 +558,10 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   so every file is `private, no-cache`; a miss is a 404, not a page. The
   headers are set once at the server level in `nginx.conf`.
 - Deployed by khe-workshop-data's `deploy.yml`: it builds on a GitHub-hosted
-  runner from the khe-workshop commit the data repo pins, and its runner here
-  (`/home/khe/actions-runner-workshop`) publishes it with `publish-static.sh`.
+  runner from the newest khe-workshop commit whose CI passed, and its runner here
+  (`/home/khe/actions-runner-workshop`) publishes it with `publish-static.sh`. Each
+  night that runner looks for a newer commit; the last one tried is in its
+  `~/.cache/khe-workshop-room/tried`, and removing that file tries it again.
 - `nginx.conf` is a single-file bind mount: a change to it alone needs a
   deploy with `force_recreate`, as landing.
 
@@ -744,6 +745,10 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   its parent at `/srv/demo/ha` and filled by khe-home-assistant's `demo.yml`. `/ha/demo`
   answers 301 to `/ha/demo/`. Its deploy creates the directory first; the
   same root-owned trap as `/trips/` applies.
+- `/workshop/` is the public workshop, fetched by `workshop-sync`
+  ([Pages fetched from a public repo](#pages-fetched-from-a-public-repo)) and
+  mounted at `/srv/workshop`. It has a sitemap of its own, and `/workshop`
+  answers 301 to `/workshop/`.
 - khe-sites builds the landing, privacy and architecture pages once per
   language, Estonian at the path and English under `/en/` ([khe-sites
   ADR-001](https://github.com/khelias/khe-sites/blob/main/docs/decisions/001-khe-ee-pages-are-one-static-page-per-language.md)).

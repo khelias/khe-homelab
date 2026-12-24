@@ -34,7 +34,7 @@ Fast storage (NVMe, 2TB) holds the VM root + DB volumes; bulk storage (ZFS mirro
 
 | | Service | Domain | What it does |
 |---|---------|--------|-------------|
-| 🌐 | **Landing Page** | `khe.ee` | Public family landing page; shared trips under `/r/`, the trip atlas demo under `/trips/`, the published bedtime stories under `/stories/` |
+| 🌐 | **Landing Page** | `khe.ee` | Public family landing page; shared trips under `/r/`, the trip atlas demo under `/trips/`, the published bedtime stories under `/stories/`, the public workshop under `/workshop/` |
 | 🏠 | **Homepage** | `dash.khe.ee` | Service dashboard with live widgets (CF Access protected) |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg" width="22" /> | **Immich** | `photos.khe.ee` | Photo library with ML tagging (Google Photos replacement) |
 | | **swipe** | `swipe.khe.ee` (LAN + Tailscale) | khe-albums' phone triage page for Immich staging albums (khe-albums ADR-002); its runner deploys it to `/srv/data/swipe/app`, nginx passes `/api/` calls the page makes to Immich; not on the Cloudflare Tunnel |
@@ -66,9 +66,11 @@ Operational work is kept to a minimum by pushing everything into code and cron.
   is version-controlled here. Rebuilding any service is `git pull && docker compose up -d`.
 - **Renovate** — watches every pinned image tag except the estate's own and opens PRs for updates (digests + changelogs).
 - **GitHub Actions self-hosted runners** — repo-specific runners on the Docker VM deploy
-  `khe-sites` (`khe.ee` and the games launcher), `khe-study`, `khe-trips` and
-  `khe-bunny-tales` (the stories app) and `khe-albums` (the swipe triage page) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` its demo house's dashboard there and its config into Home
+  `khe-sites` (`khe.ee` and the games launcher), `khe-study`, `khe-trips`,
+  `khe-bunny-tales` (the stories app), `khe-workshop-data` (the private workshop) and `khe-albums` (the swipe triage page) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` its demo house's dashboard there and its config into Home
   Assistant's config volume.
+- **Fetched pages**: `khe-workshop` has no runner; its CI commits khe.ee/workshop's pages to a branch
+  and `workshop-sync` in the landing stack fetches them within two minutes.
 - **Estate images**: `khe-ai-adventure` is built in GitHub-hosted CI and published to
   GHCR; this repo pins the digests and the app's CI moves them in an automerged pin PR,
   so its deploy is a merge here, minutes after the push.

@@ -1,5 +1,5 @@
 # Töökoda's private room at workshop.khe.ee, behind Cloudflare Access (estate
-# ADR-043 point 6). khe-workshop-data's deploy fills /srv/data/workshop/app,
+# ADR-056 point 5). khe-workshop-data's deploy fills /srv/data/workshop/app,
 # which must exist before this starts, or Docker creates it root-owned.
 services:
   workshop:

@@ -141,6 +141,9 @@ const kheLocations = [
   [(p) => p.startsWith("/ha/demo/baked/"), { file: true, headers: "kheHaDemo", cache: bakedCache }],
   [(p) => p.startsWith("/ha/") && LANDING_ASSET.test(p), (p) => ({ file: true, cache: onSuccess("public, max-age=2592000"), headers: haHeaders(p) })],
   [(p) => p.startsWith("/ha/"), (p) => ({ file: true, dir: true, missPage: "/404.html", headers: haHeaders(p), missHeaders: "khe" })],
+  [(p) => p === "/workshop", { redirect: "/workshop/", keepQuery: true }],
+  [(p) => /^\/workshop\/(assets|data)\//.test(p), { file: true, missPage: "/404.html", cache: onSuccess("public, max-age=2592000") }],
+  [(p) => p.startsWith("/workshop/"), { file: true, dir: true, missPage: "/404.html", cache: onSuccess("private, no-cache") }],
   [(p) => LANDING_ASSET.test(p), { file: true, cache: onSuccess("public, max-age=2592000") }],
   [() => true, { file: true, dir: true, missPage: "/404.html" }],
 ];

@@ -213,6 +213,7 @@ describe("redirects", () => {
     ["khe", "/architecture", "/architecture/"],
     ["khe", "/ha", "/ha/"],
     ["khe", "/ha/demo?lang=en", "/ha/demo/?lang=en"],
+    ["khe", "/workshop?lang=en", "/workshop/?lang=en"],
     ["khe", "/privacy?a=b", "/privacy/?a=b"],
     ["khe", "/r/abc123", "/r/abc123/"],
     ["khe", "/architecture/decisions/001", "/architecture/decisions/001/"],
@@ -313,6 +314,23 @@ describe("headers", () => {
     const { response } = await request("khe", `/stories/audio/${"0".repeat(64)}.m4a`);
     assert.equal(response.status, 404);
     assert.equal(response.headers.get("Cache-Control"), "private, no-cache");
+  });
+
+  test("a workshop page is asked again on every visit, what it links is kept 30 days, and a miss is khe.ee's page", async () => {
+    for (const [path, status, cache] of [
+      ["/workshop/", 200, "private, no-cache"],
+      ["/workshop/chip/", 200, "private, no-cache"],
+      ["/workshop/assets/src/main.js?v=1", 200, "public, max-age=2592000"],
+      ["/workshop/data/chip/chip.stl.gz?v=1", 200, "public, max-age=2592000"],
+      ["/workshop/none/", 404, null],
+      ["/workshop/data/chip/none.stl.gz", 404, null],
+    ]) {
+      const { response, body } = await request("khe", path);
+      assert.equal(response.status, status, path);
+      if (cache) assert.equal(response.headers.get("Cache-Control"), cache, path);
+      else assert.match(body, /khe not found/, path);
+      assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000", path);
+    }
   });
 
   test("the study page is asked again on every visit", async () => {
