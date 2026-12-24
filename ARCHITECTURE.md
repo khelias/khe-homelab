@@ -21,7 +21,7 @@ Proxmox VE (192.168.0.10) is the hypervisor; the Docker VM (192.168.0.11) runs e
 | Stack | Services |
 |-------|----------|
 | Core | Nginx Proxy Manager, AdGuard Home and Cloudflare Tunnel (the ingress above), Homepage, Vaultwarden, Uptime Kuma, autoheal |
-| Media | Immich, swipe, immich-swipe |
+| Media | Immich, immich-gate, swipe, immich-swipe |
 | Apps | Landing Page, games hub, pages, trips, stories, workshop, TREK |
 | Observability | Loki, Prometheus, Grafana, Alloy, Alertmanager |
 | Home | Home Assistant, Mosquitto, PAI, Matter server |

@@ -16,7 +16,7 @@ Tunnel routes directly to Docker containers. LAN traffic goes via NPM (split-hor
 | khe.ee              | landing:80                  | landing:80                  | public; `/r/` = khe-trips share sites and `/trips/` = the khe-trips demo (a khe-trips decision), public by design (no Access, no dashboard change); `/stories/` = the public build of the stories app ([estate ADR-031](https://github.com/khelias/khe-architecture/blob/main/decisions/031-stories-public-app-private-stories-audio-outside-git.md)), from `/srv/data/stories/public`; edge fallback Worker on `khe.ee/*` ([Workers routes](#workers-routes)) |
 | dash.khe.ee         | homepage:3000               | homepage:3000               | CF Access (external only) |
 | vault.khe.ee        | vaultwarden:80              | vaultwarden:80              | |
-| photos.khe.ee       | immich-server:2283          | immich-server:2283          | NPM: unlimited upload, 600s timeout |
+| photos.khe.ee       | immich-server:2283          | immich-server:2283          | NPM: unlimited upload, 600s timeout; on both routes that name is the `immich-gate` nginx, which limits sign-ins ([notes](../docs/operational-notes.md#immich)) |
 | status.khe.ee       | uptime-kuma:3001            | uptime-kuma:3001            | CF Access (external only), like dash; Kuma keeps its own login |
 | games.khe.ee        | games:80                    | — (CF only)                 | no AdGuard rewrite; edge fallback Worker on `games.khe.ee/*` ([Workers routes](#workers-routes)) |
 | trips.khe.ee        | trips:80                    | trips:80                    | CF Access (external only), like dash |

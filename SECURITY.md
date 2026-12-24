@@ -424,6 +424,10 @@ refuses a write without `X-Khe-Swipe: 1` and a JSON body type, which a form
 on a sibling `*.khe.ee` host cannot send. The key's
 `albumAsset.create`/`delete` still reach every album the operator owns, and
 a lost phone means deleting the key in Immich.
+`photos.khe.ee` has Immich's own login and no second factor, which Immich
+does not offer, so each account needs a long password of its own. The
+`immich-gate` nginx in front limits the tries
+([notes](docs/operational-notes.md#immich)).
 `trek.khe.ee` is on the tunnel alone, with no Access and no home route, so
 its login page is open to the internet, through an nginx that only adds a
 stylesheet and keeps no log

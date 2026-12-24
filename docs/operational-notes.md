@@ -419,6 +419,22 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 
 ## Immich
 
+- **`immich-gate` stands in front and limits sign-ins**, since Immich has no
+  limit on wrong passwords: ten tries, then one a minute for each visitor (an
+  IPv6 one by the /64). All tries together are limited too, counted apart for
+  home and the internet, and for accounts and shared links' passwords, so a
+  flood from outside can hold up a new sign-in away from home but not one at
+  home. Past the limit the answer is 429; signed-in phones and everything else
+  pass untouched. On `proxy` the gate is the one called `immich-server`, so
+  the tunnel, NPM, Homepage and the swipe pages go through it; `immich-server`
+  itself is off `proxy`, and the gate reaches it as `immich-app`. khe-trips'
+  reader goes straight, on `immich_photos`. The visitor's address is trusted
+  from `172.18.0.0/16`, as in stories, and a LAN client can name its own there
+  too, which the count of all tries covers. A path with a backslash or a `#`
+  gets 400, since Immich reads one as a sign-in that nginx does not. Refused
+  tries are in `docker logs immich-gate`, without query strings; wrong
+  passwords in `immich-server`'s log. `gate.nginx.conf` is a single-file
+  mount, so an edit needs `--force-recreate`, as the config file below does.
 - **`immich-server` needs 6G RAM.** Since v3 the job workers (thumbnails,
   ffmpeg transcode) run inside `immich-server`, not in the ML container.
   With a 2G limit the cgroup OOM-killed ffmpeg + the node process during

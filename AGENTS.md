@@ -36,7 +36,8 @@ repo. This repo keeps HA's container and ops layer.
 services/
   core/            NPM, AdGuard, Cloudflare Tunnel, Vaultwarden,
                    Uptime Kuma, Homepage, autoheal
-  media/           Immich and the swipe triage page
+  media/           Immich, the nginx that limits its sign-ins, and the swipe
+                   triage page
   home/            Home Assistant (container only), Mosquitto, PAI (Paradox alarm),
                    Matter server
   apps/            landing, games, pages, trips, stories, workshop, trek
