@@ -43,7 +43,7 @@ services:
     user: "1000:1000"
     command:
       - --repo=https://github.com/khelias/khe-workshop
-      - --ref=main
+      - --ref=site
       - --root=/git
       - --link=current
       - --period=2m
