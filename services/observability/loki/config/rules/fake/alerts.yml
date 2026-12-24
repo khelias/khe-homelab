@@ -85,7 +85,7 @@ groups:
       - alert: PagesSyncFailing
         expr: |
           sum by (container_name) (
-            count_over_time({container_name="workshop-sync"} |= "error syncing repo" [15m])
+            count_over_time({container_name=~".+-sync"} |= "error syncing repo" [15m])
           ) > 0
         for: 1h
         labels:

@@ -1,3 +1,38 @@
+# Brings a public repo's pages: a new commit is checked out beside the old one and the link
+# `current` moves to it in one step (estate ADR-001).
+# docs/operational-notes.md#pages-fetched-from-a-public-repo.
+x-git-sync: &git-sync
+  image: registry.k8s.io/git-sync/git-sync:v4.8.1@sha256:6eabb33faf08810811756f364a8e2ec9a3a2622363352e469f7bef78cc2294f5
+  restart: unless-stopped
+  user: "1000:1000"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - pages-sync
+  deploy:
+    resources:
+      limits:
+        memory: 256M
+        cpus: '0.5'
+
+x-git-sync-settings: &git-sync-settings
+  GITSYNC_REF: site
+  GITSYNC_ROOT: /git
+  GITSYNC_LINK: current
+  GITSYNC_PERIOD: 2m
+  GITSYNC_SUBMODULES: "off"
+  # The edge copy's hourly stage may still be reading the old pages.
+  GITSYNC_STALE_WORKTREE_TIMEOUT: 30m
+  # A fetch killed halfway makes git-sync empty the folder and start again.
+  GITSYNC_SYNC_TIMEOUT: 10m
+  # It keeps trying; Loki's PagesSyncFailing reports an hour of failures.
+  GITSYNC_MAX_FAILURES: "-1"
+
 services:
   landing:
     image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
@@ -34,46 +69,28 @@ services:
           memory: 128M
           cpus: '0.25'
 
-  # Brings the public workshop's pages, which khe-workshop's CI builds into its branch
-  # `site`: a new commit is checked out beside the old one and the link `current` moves to
-  # it in one step (estate ADR-056 point 4).
-  # docs/operational-notes.md#pages-fetched-from-a-public-repo.
+  # khe.ee's own pages and the games hub's front page, which khe-sites' CI builds into its
+  # branch `site` as khe/ and games/; the games stack mounts the same folder.
+  sites-sync:
+    <<: *git-sync
+    container_name: sites-sync
+    environment:
+      <<: *git-sync-settings
+      GITSYNC_REPO: https://github.com/khelias/khe-sites
+    volumes:
+      - /srv/data/sites/published:/git
+
+  # The public workshop's pages, which khe-workshop's CI builds into its branch `site`.
   workshop-sync:
-    image: registry.k8s.io/git-sync/git-sync:v4.8.1@sha256:6eabb33faf08810811756f364a8e2ec9a3a2622363352e469f7bef78cc2294f5
+    <<: *git-sync
     container_name: workshop-sync
-    restart: unless-stopped
-    user: "1000:1000"
-    command:
-      - --repo=https://github.com/khelias/khe-workshop
-      - --ref=site
-      - --root=/git
-      - --link=current
-      - --period=2m
-      - --submodules=off
-      # The edge copy's hourly stage may still be reading the old pages.
-      - --stale-worktree-timeout=30m
-      # A fetch killed halfway makes git-sync empty the folder and start again.
-      - --sync-timeout=10m
-      # It keeps trying; Loki's PagesSyncFailing reports an hour of failures.
-      - --max-failures=-1
+    environment:
+      <<: *git-sync-settings
+      GITSYNC_REPO: https://github.com/khelias/khe-workshop
     volumes:
       - /srv/data/workshop/public:/git
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    networks:
-      - workshop-sync
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-          cpus: '0.5'
 
 networks:
   proxy:
     external: true
-  workshop-sync:
+  pages-sync:

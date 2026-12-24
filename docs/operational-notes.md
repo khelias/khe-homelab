@@ -229,16 +229,17 @@ and add it to the list above.
 
 ### Pages fetched from a public repo
 
-A public repo needs no runner here. Its CI builds the pages on a GitHub-hosted
+A public repo needs no runner here ([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)). Its CI builds the pages on a GitHub-hosted
 runner and commits them to a branch of its own, and a
 [git-sync](https://github.com/kubernetes/git-sync) container in the stack that
 serves them looks at that branch every two minutes. It checks a new commit out
 beside the old one and then moves the link `current`, so no visitor gets half
 of each. Nothing outside can start work on this host.
 
-- `workshop-sync` in the landing stack: khe-workshop, into
-  `/srv/data/workshop/public`. Its `ci.yml` writes the branch `site`.
-- **Is it up to date?** `docker logs workshop-sync` names the commit; the
+- In the landing stack, sharing one set of settings: `workshop-sync`
+  (khe-workshop, into `/srv/data/workshop/public`) and `sites-sync` (khe-sites,
+  `khe/` and `games/`, into `/srv/data/sites/published`).
+- **Is it up to date?** The container's log names the commit; the
   folder that `current` points at is named after it too.
 - **When GitHub does not answer** the old pages stay and Loki's
   `PagesSyncFailing` alerts after an hour. One exception: a fetch that is killed
@@ -249,8 +250,8 @@ of each. Nothing outside can start work on this host.
 - **Another product:** its build uploads one artifact with a folder for each
   site, and a job calls `.github/workflows/publish-site.yml` here, pinned by
   commit, with `contents: write` and `actions: read`. Renovate is off for that
-  pin, since every commit here would move it. Then copy the service with its own
-  folder and network. `deploy-stacks.sh` creates a missing `/srv/data` folder as
+  pin, since every commit here would move it. Then add a service beside the
+  others, with its own folder. `deploy-stacks.sh` creates a missing `/srv/data` folder as
   `khe`, whose UID the container runs as.
 
 **nginx mount nesting**: study is bind-mounted **outside** the launcher root
