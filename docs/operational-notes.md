@@ -998,13 +998,13 @@ the public one mounts the same directory read-only).
   node-exporter unscraped for 5 min, without which the others go quiet. They
   go to the same Alertmanager and Telegram route; the `node` job sets
   `container_name: docker-vm`, the label the Telegram template prints.
-- **No cAdvisor yet.** Docker 29 on this VM uses the containerd image store
+- **No cAdvisor.** Docker 29 on this VM uses the containerd image store
   (`docker info` shows the `overlayfs` driver), and cAdvisor's docker
   factory then needs the containerd socket, which is root on the VM, not a
   read-only proxy; v0.53, the last without that client, cannot find the
   layers and reports no containers (tried 2026-11-29). Per-container
-  numbers wait for cAdvisor PR #3910 (docker metadata without containerd)
-  or a decision to give it that socket.
+  metrics were dropped on 2026-12-26; cAdvisor PR #3910 (docker metadata
+  without containerd) would make them possible.
 - **The LTS line** is held by a `renovate.json` rule; the next LTS is a
   reviewed bump.
 
