@@ -883,7 +883,7 @@ minor and digest bumps automerge, except the critical-infrastructure group
 (one PR, never automerged), Home Assistant and TREK minor releases, every Matter
 server update (it holds the fabric's keys) and autoheal,
 which has no version tag and comes once a month for review. Majors wait
-for review. A Docker Hub release waits three days before its PR. Configured in `renovate.json` at repo root.
+for approval on the Dependency Dashboard before a PR opens. A Docker Hub release waits three days before its PR. Configured in `renovate.json` at repo root.
 
 ---
 
