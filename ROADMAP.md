@@ -32,11 +32,9 @@ Direction and priorities for the homelab — what it should become, beyond curre
 - **Backups readable only by `khe`** — `/srv/backups` and
   `/srv/data/vaultwarden` are world-readable on the VM; a `umask 077` in
   `backup.sh` and a one-time `chmod`.
-- **Per-container metrics** — cAdvisor, once it works without the containerd
-  socket ([notes](docs/operational-notes.md#prometheus)).
 - **Resource-limit tuning from metrics** — initial `deploy.resources.limits`
   now cover every long-running container. Tune the caps where Immich shows
-  real pressure, once per-container metrics exist.
+  real pressure, read from `docker stats`.
 
 ## Medium-term (when app phase starts)
 
