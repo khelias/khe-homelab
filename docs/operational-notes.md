@@ -138,8 +138,9 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
   no-cache`, because Cloudflare rewrites a plain `no-cache` on a `.js` file to
   its four-hour browser cache. A missing `sw.js` is a 404 and never the page,
   and the copy passes `sw.js` through to the origin. The manifest type comes from an exact-match location, since
-  `mime.types` has no `webmanifest` entry. The trips bundle holds the private
-  atlas, so `/assets/` there is `private`.
+  `mime.types` has no `webmanifest` entry. The trips bundle holds no
+  trips, which come from TREK through the reader, but it does hold the
+  photo picks and the driven roads, so `/assets/` there is `private`.
 
 ## Homepage
 
