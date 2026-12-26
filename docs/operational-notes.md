@@ -375,9 +375,10 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   under `/assets/`, nor made public as the `.jpg` rule would.
 - `nginx.conf` and `headers.conf` are single-file bind mounts: a change to
   them alone needs a deploy with `force_recreate`, as landing.
-- Source: `khelias/khe-trips` (private).
+- Source: `khelias/khe-retk` (public), built by `khelias/khe-trips` (private) with the
+  family's part, on a push there and each night after a new khe-retk commit.
 - `trips-reader` (distroless Node, pinned by digest) reads TREK for the atlas
-  (khe-trips ADR-019): `/api/trips` and `/api/trek/...` through nginx. It runs
+  (khe-retk ADR-019): `/api/trips` and `/api/trek/...` through nginx. It runs
   `/srv/data/trips/reader/reader.mjs` with `overlay.json` beside it, both
   written by the khe-trips deploy, and stops itself when the file changes. It
   is not on `proxy`: nginx reaches it over the stack's own network, and it
@@ -588,7 +589,7 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   own network, as `trek-app`. Its container is still called `trek`, which the
   backup and the commands below use.
 - **Its look is ours**: nginx adds `look/look-1.css`, the colours and the font
-  of khe-trips, in three places of TREK's answers: the pages, `sw.js` (the
+  of khe-retk, in three places of TREK's answers: the pages, `sw.js` (the
   browser's offline copy) and `asset-manifest.json` (the phone app's). After a
   TREK update the stylesheet may miss a spot, which then looks like plain TREK;
   a page without the `<link>` means the text nginx looks for has changed. Someone

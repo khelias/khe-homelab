@@ -22,7 +22,7 @@ services:
           memory: 128M
           cpus: '0.25'
 
-  # Reads TREK for trips.khe.ee (khe-trips ADR-019, estate ADR-054). No image of
+  # Reads TREK for trips.khe.ee (khe-retk ADR-019, estate ADR-054). No image of
   # our own (estate ADR-008 point 17): the trips deploy writes one bundled file
   # and its overlay into /reader, and the process stops when the file changes.
   trips-reader:

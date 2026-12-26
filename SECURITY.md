@@ -59,7 +59,7 @@ this repo is bounded by the required `validate.yml` check:
   place, a day or a booking, so the way back is the nightly copy and a
   read-back saved before each batch of changes. Undone by deleting the
   client in TREK.
-- **The trips reader** (`trips-reader`, khe-trips ADR-019) reads the family's
+- **The trips reader** (`trips-reader`, khe-retk ADR-019) reads the family's
   trips from TREK with a machine client that has six read scopes and nothing
   that writes, and their linked photos from Immich with a key that can only
   read and view. Both are in `services/apps/trips/.env` on docker-vm (mode
@@ -67,7 +67,7 @@ this repo is bounded by the required `validate.yml` check:
   only the trips stack's nginx reaches it, behind Access from outside and open
   on the LAN and the tailnet as the atlas is. Undone by deleting the client in
   TREK and the key in Immich.
-- **A plan share's live trip** (khe-trips ADR-019): the landing server answers
+- **A plan share's live trip** (khe-retk ADR-019): the landing server answers
   `khe.ee/r/<slug>/trip.json` and `khe.ee/r/<slug>/t/<picture>` from the reader,
   through the trips nginx, which is the one path on the public internet that reaches
   it. The reader answers only a slug the overlay marks as a plan share, matched
