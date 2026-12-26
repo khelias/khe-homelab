@@ -201,11 +201,11 @@ Stack: `services/apps/games/` (nginx + adventure-web + adventure-proxy).
 - `/home/khe/actions-runner-trips` - khe-trips
 - `/home/khe/actions-runner-homelab` - khe-homelab
 - `/home/khe/actions-runner-home-assistant` - khe-home-assistant
-- `/home/khe/actions-runner-bunny-tales` - khe-bunny-tales (copies the
-  stories app's builds into `/srv/data/stories/`; estate ADR-031)
+- `/home/khe/actions-runner-bunny-tales` - khe-bunny-tales (adds the
+  stories to the app and puts both builds into `/srv/data/stories/`; estate ADR-031)
 - `/home/khe/actions-runner-albums` - khe-albums (copies the swipe triage
   page into `/srv/data/swipe/app` with `publish-static.sh`; khe-albums ADR-002)
-- `/home/khe/actions-runner-workshop` - khe-workshop-data (copies the
+- `/home/khe/actions-runner-workshop` - khe-workshop-data (builds the
   private room into `/srv/data/workshop/app` with `publish-static.sh`;
   estate ADR-056)
 
@@ -421,11 +421,16 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   by hash. A miss there, `/saved/` (answered only by the service worker) and
   `/cdn-cgi/` are 404, never the page. The headers are in `headers.conf`,
   included in each location, with a CSP that has no inline script.
-- Deployed by khe-bunny-tales' `deploy.yml`: it builds on a GitHub-hosted
-  runner and its runner here (`/home/khe/actions-runner-bunny-tales`)
-  replaces the contents of `/srv/data/stories/app` and
+- Deployed by khe-bunny-tales' `deploy.yml` on its runner here
+  (`/home/khe/actions-runner-bunny-tales`), on a push and each night: it fetches
+  the app that khe-stories' CI built without stories (its branch `site`), adds
+  the family's with Debian's Python, its PyYAML (`python3-yaml`) and Node, no npm package
+  ([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)),
+  and replaces the contents of `/srv/data/stories/app` and
   `/srv/data/stories/public`, which landing serves at `khe.ee/stories/`.
-  It fails when an audio sha in the catalog is not in the store.
+  It fails when an audio sha in the catalog is not in the store. When the
+  newest app does not take the stories, it uses the last one that went live, kept in
+  `~/.cache/khe-bunny-tales/kit`, and the run ends red.
 - `nginx.conf` and `headers.conf` are single-file bind mounts: a change to
   them alone needs a deploy with `force_recreate`, as landing.
 - `stories-api` (khe-stories `server/`, its docs/decisions/002) answers
@@ -570,11 +575,12 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 - `/srv/data/workshop/app` is the build, read-only. Its names carry no hash,
   so every file is `private, no-cache`; a miss is a 404, not a page. The
   headers are set once at the server level in `nginx.conf`.
-- Deployed by khe-workshop-data's `deploy.yml`: it builds on a GitHub-hosted
-  runner from the newest khe-workshop commit whose CI passed, and its runner here
-  (`/home/khe/actions-runner-workshop`) publishes it with `publish-static.sh`. Each
-  night that runner looks for a newer commit; the last one tried is in its
-  `~/.cache/khe-workshop-room/tried`, and removing that file tries it again.
+- Deployed by khe-workshop-data's `deploy.yml` on its runner here
+  (`/home/khe/actions-runner-workshop`): it builds with Debian's Python alone, from the
+  newest khe-workshop commit whose CI passed and the kit that CI committed to the branch
+  `site`, and publishes with `publish-static.sh`. Each
+  night that runner deploys what is not live yet; what is live, both repos' commits,
+  is in its `~/.cache/khe-workshop-room/live`.
 - `nginx.conf` is a single-file bind mount: a change to it alone needs a
   deploy with `force_recreate`, as landing.
 

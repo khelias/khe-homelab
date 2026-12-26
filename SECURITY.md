@@ -178,6 +178,12 @@ repo can put pages and scripts on the site within minutes. They get no further:
 the containers hold no credential, have no Docker socket and write one folder
 each, which nginx reads. No fork's pull request can write the branch.
 
+Two private rooms go further: the deploys of khe-bunny-tales and khe-workshop-data run a script of
+the public khe-stories and khe-workshop on their runners here, which have the docker group, from the
+newest `main` commit whose checks passed. So whoever can push to those repos' `main` or `site` can run code on this host within a
+day, as with khe-retk and khe-trips. No fork's pull request can, and no npm package runs in these two
+([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)).
+
 ## Automated readers
 
 - **The Uptime Kuma check** in `homelab-status.sh` reads Kuma's `/metrics` on
