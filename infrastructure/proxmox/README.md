@@ -122,7 +122,17 @@ so addresses are never committed.
 
 ## Building it from scratch
 
-The order the setup scripts run in, from a fresh Proxmox install to running stacks:
+The order the setup scripts run in, from a fresh Proxmox install to running stacks.
+
+To rehearse the recovery without touching the live server, make a VM named
+`rebuild-vm` with `create-vm.sh` (its ID, address and key at run time; 8 GB, so
+stop agent-vm first), run
+`setup-docker-host.sh` in it, reboot, clone this repo to `/home/khe/homelab`,
+then `sudo ./scripts/rehearse-rebuild.sh fetch` and, once it passes,
+`... start`. `fetch` restores the newest offsite snapshot; `start` waits until
+the VM's network card is disconnected, because the restored stacks hold the live
+credentials. The VM then holds every secret, so destroy it and its disk when
+the log is copied off. Tests: `scripts/rehearse-rebuild-test.sh`.
 
 ```bash
 # On Proxmox host
