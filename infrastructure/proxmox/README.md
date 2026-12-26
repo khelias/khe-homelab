@@ -126,8 +126,8 @@ The order the setup scripts run in, from a fresh Proxmox install to running stac
 
 To rehearse the recovery without touching the live server, make a VM named
 `rebuild-vm` with `create-vm.sh` (its ID, address and key at run time; 8 GB, so
-stop agent-vm first), run
-`setup-docker-host.sh` in it, reboot, clone this repo to `/home/khe/homelab`,
+stop agent-vm first), clone this repo to `/home/khe/homelab` in it, run
+`setup-docker-host.sh`, reboot,
 then `sudo ./scripts/rehearse-rebuild.sh fetch` and, once it passes,
 `... start`. `fetch` restores the newest offsite snapshot; `start` waits until
 the VM's network card is disconnected, because the restored stacks hold the live

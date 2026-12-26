@@ -77,7 +77,7 @@ esac'
 # restic: the snapshot opens or not; what restore is asked for is recorded.
 stub restic '
 echo "restic $*" >> "$T/calls"
-[ ! -e "$T/restic-fails" ] || exit 1
+[ ! -e "$T/restic-fails" ] || { echo "Fatal: $(cat "$T/restic-fails")" >&2; exit 1; }
 case "$1" in
   snapshots) echo "[{\"time\":\"2026-01-02\",\"short_id\":\"abc\"}]" ;;
   ls) echo /srv/backups/2026-01-02 ;;
@@ -219,7 +219,7 @@ cases() {
   ! grep -qF "SAFE: CONNECT" "$log" || fail "unstoppable: said it is safe"
 
   setup "bad-keys"
-  : > "$T/restic-fails"
+  echo "wrong password or no key found" > "$T/restic-fails"
   mkdir -p "$T/root/run"
   echo 'export RESTIC_PASSWORD=not-a-real-one' > "$T/root/run/rehearse-rebuild.env"
   run __fetch
@@ -228,6 +228,14 @@ cases() {
   [ ! -e "$T/root/root/rehearsal/fetched" ] || fail "bad keys: marked as fetched"
   ! grep -qF not-a-real-one "$log" "$T/out" || fail "bad keys: a secret was printed"
   assert_docker_off "bad keys"
+
+  setup "no-network-for-backup"
+  echo "dial tcp: lookup failed" > "$T/restic-fails"
+  mkdir -p "$T/root/run"
+  : > "$T/root/run/rehearse-rebuild.env"
+  run __fetch
+  logged "no network for backup" "check the network"
+  [ -e "$T/root/run/rehearse-rebuild.env" ] || fail "no network for backup: the keys were thrown away"
 
   setup "restore-list"
   mkdir -p "$T/root/run" "$T/root/var/lib/docker/containers/left"

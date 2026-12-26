@@ -230,7 +230,7 @@ make_dirs() {
 }
 
 install_restic() {
-  command -v restic >/dev/null || apt-get install -y restic
+  command -v restic >/dev/null || apt-get -o DPkg::Lock::Timeout=300 install -y restic
 }
 
 # Writes the newest snapshot's ID and its newest dated directory. --no-lock
@@ -471,10 +471,16 @@ run_fetch() {
   step "swap" add_swap
   step "folders" make_dirs
   step "restic" install_restic
+  [ "$LAST" -eq 0 ] || die "restic did not install; run fetch again"
   step "newest snapshot" find_snapshot
   if [ "$LAST" -ne 0 ]; then
-    rm -f "$keys_file"
-    die "the backup did not open; run fetch again and retype the keys"
+    # Keys are thrown away only when they are what was refused.
+    if grep -qiE 'wrong password|access ?denied|InvalidAccessKeyId|SignatureDoesNotMatch|unable to open config' \
+      "$detail_dir/newest_snapshot.log"; then
+      rm -f "$keys_file"
+      die "the backup did not open; run fetch again and retype the keys"
+    fi
+    die "the backup did not open; check the network and run fetch again"
   fi
   SNAPSHOT="$(cat "$state_dir/snapshot.id")"
   BACKUP_DATE="$(cat "$state_dir/backup.date")"
@@ -545,6 +551,7 @@ offline_by_design() {
 # What git and the backup are known not to bring back: named, not failed.
 known_gap() {
   case "$1" in
+    nginx-proxy-manager) echo "it installs its certificate plugin from the internet when it starts" ;;
     trips-reader) echo "its program comes from the khe-trips deploy, not from git or the backup" ;;
     matter-server) echo "it listens on a fixed address of a network Docker numbers anew" ;;
     *) return 1 ;;
@@ -567,7 +574,9 @@ wait_healthy() {
     pending=0
     while read -r stack name state health restarts; do
       if offline_by_design "$name" || known_gap "$name" >/dev/null; then continue; fi
-      if [ "$state" != running ] || [ "$health" = starting ]; then pending=1; fi
+      if [ "$state" != running ] || { [ "$health" != healthy ] && [ "$health" != none ]; }; then
+        pending=1
+      fi
     done < <(all_states)
     [ "$pending" -eq 1 ] || return 0
     sleep 10
@@ -598,6 +607,8 @@ check_stacks() {
       docker logs --tail 100 "$name" > "$detail_dir/container-$name.log" 2>&1 || true
     fi
   done <<< "$states"
+  # Healthy without them, so no state shows it.
+  say "known gap: observability/alertmanager: its secrets are in no backup, so it can send no alert"
   for stack in "${DEPLOY_ORDER[@]}"; do
     if ! grep -q "^$stack " <<< "$states"; then
       say "FAIL: $stack has no container"
