@@ -561,7 +561,7 @@ app's `ci.yml` and `AGENTS.md` hold the details):
 
 ## Workshop
 
-- `services/apps/workshop/` stack: Töökoda's private room at
+- `services/apps/workshop/` stack: Riiul's private room at
   `workshop.khe.ee` ([estate ADR-056](https://github.com/khelias/khe-architecture/blob/main/decisions/056-the-workshop-publishes-its-own-rooms.md) point 5), nginx alpine pinned as trips.
   The public room is landing's `khe.ee/workshop/`.
 - `workshop.khe.ee` -> `workshop:80` via CF Tunnel from outside, and via an

@@ -45,7 +45,7 @@ Fast storage (NVMe, 2TB) holds the VM root + DB volumes; bulk storage (ZFS mirro
 | 🗺️ | **trips** | `trips.khe.ee` | Private family trip atlas, CF Access protected, own GitHub runner; a read-only reader of TREK answers `/api/` |
 | 🧳 | **TREK** | `trek.khe.ee` | Trip planner with its own login and second factor, holds the family's trips, in trips' look, which an nginx in front adds ([why](docs/service-choices.md#trip-planner---trek)); pictures and database in local volumes |
 | 🌙 | **stories** | `stories.khe.ee` | Unejänku, the family's bedtime stories app, CF Access protected; khe-bunny-tales' runner deploys it, audio in `/srv/data/stories/audio`; `stories-api` under `/api/` takes the children's story requests |
-| 🛠️ | **workshop** | `workshop.khe.ee` | Töökoda's private room: every print project with its state and the printer's record, CF Access protected; khe-workshop-data's runner deploys it |
+| 🛠️ | **workshop** | `workshop.khe.ee` | Riiul's private room: every print project with its state and the printer's record, CF Access protected; khe-workshop-data's runner deploys it |
 | 📝 | **pages** | `pages.khe.ee` | Quick-publish HTML pages; edited at `draft.khe.ee` (CF Access protected) |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/home-assistant.svg" width="22" /> | Home Assistant | `home.khe.ee` (LAN + Tailscale) | House automation: HVAC, grid metering and cameras over local protocols. Deliberately not on the tunnel; the house detail is in the private khe-meta repo |
 | | Mosquitto | internal only | MQTT broker for Home Assistant and PAI; on `home-internal` only, publishes no host port |
