@@ -23,6 +23,9 @@ mention in the digest that the text tried.
    repo uses by reading the compose file and config under `services/`; say
    which setting or feature is affected, or that none is. Breaking changes,
    migrations and security fixes come first.
+   Docker majors open no PR until approved: they are listed in
+   `pending-approval.md`, cut from Renovate's Dependency Dashboard. Report
+   each the same way, without a PR number. An empty file means none waits.
 2. **Scheduled jobs.** The last run of `restore-verify.yml` and of
    `ops-status.yml`: `gh run list --workflow <file> --limit 1`, then
    `gh run view <id> --log` for what it reported. The log ends with the
@@ -48,7 +51,8 @@ section). Sections, in this order, each left out when there is nothing in it:
 - `## Needs a decision`: at most three lines, the things the operator should
   act on this week, each with its PR or run link.
 - `## Held updates`: one bullet per PR: `#<n>` and what it bumps, then what
-  matters for this repo in a sentence or two.
+  matters for this repo in a sentence or two. An update waiting for approval
+  has no `#<n>`; say it waits for a tick on the Dependency Dashboard.
 - `## Scheduled jobs` and `## Failed CI on main`, as above.
 - `## Proposed change`: at most one, only when the evidence above shows a
   concrete fix (a config line a release renamed, a failing step with an

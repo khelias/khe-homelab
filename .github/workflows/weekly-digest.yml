@@ -50,6 +50,22 @@ jobs:
           delim="PROMPT_$(openssl rand -hex 16)"
           { echo "text<<$delim"; cat .github/agent/weekly-digest.md; echo "$delim"; } >> "$GITHUB_OUTPUT"
 
+      # A Docker major opens no PR until it is ticked on Renovate's Dependency
+      # Dashboard, so that list is cut out here. The model gets no issue command:
+      # anyone can open an issue in a public repo, and only Renovate's is read.
+      - name: What waits for approval
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A failed call prints its error as the body, so its status decides.
+          body=$(gh api "repos/$GITHUB_REPOSITORY/issues?creator=renovate%5Bbot%5D&state=open&per_page=100" \
+            --jq '.[] | select(.title == "Dependency Dashboard") | .body') || body=
+          if [ -z "$body" ]; then
+            echo 'The Dependency Dashboard could not be read.'
+          else
+            tr -d '\r' <<<"$body" | awk '/^## /{p = ($0 == "## Pending Approval")} p'
+          fi > pending-approval.md
+
       # The sandbox needs bubblewrap and socat, and Ubuntu's AppArmor rule on
       # user namespaces stops bwrap; the rule is lifted for the whole machine,
       # which is thrown away after the job. Ubuntu's bwrap profile still stops

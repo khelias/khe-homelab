@@ -128,7 +128,8 @@ this repo is bounded by the required `validate.yml` check:
   It runs on a GitHub-hosted runner, never the homelab runner, and pushes no
   code. Claude runs in a job whose `GITHUB_TOKEN` can only read and whose
   tools are a fixed list of `gh` reads, file reads, WebFetch and writing
-  `digest.md`; a second job with `issues: write` and no model scans the file
+  `digest.md`; a step with no model copies the updates waiting for approval
+  from Renovate's own Dependency Dashboard into a file; a second job with `issues: write` and no model scans the file
   for secrets and personal data, defuses mentions and cross-repo references,
   and posts it (`scripts/agent-digest-post.sh`). The Claude subscription token
   sits in the `agent` environment, which only `main` can use, and is
