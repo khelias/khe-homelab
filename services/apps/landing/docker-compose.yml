@@ -91,7 +91,7 @@ services:
     volumes:
       - /srv/data/workshop/public:/git
 
-  # Nupukas, which khe-study's CI builds into its branch `site` as study/; the games stack
+  # Lallipall, which khe-study's CI builds into its branch `site` as study/; the games stack
   # mounts the same folder.
   study-sync:
     <<: *git-sync
