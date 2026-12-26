@@ -28,6 +28,17 @@ Tunnel routes directly to Docker containers. LAN traffic goes via NPM (split-hor
 
 Not exposed via tunnel (LAN only): AdGuard (:8080), NPM admin (:81), Proxmox (:8006)
 
+## Zone: lallipall.ee
+
+Free plan, since 2026-12-26; registered at Veebimajutus (Elkdata), whose
+nameservers were replaced with Cloudflare's. Nothing is served there: one
+Redirect Rule (Rules → Redirect Rules) sends every request, `www` too, to
+`https://games.khe.ee/study` with its path and query kept. It is a 302, since
+the app may move there later. The app stays at `games.khe.ee/study` until then,
+because a learner's progress is kept per address. The `A` and `www` records
+have to stay proxied, or the rule does not run; the rest are the registrar's
+defaults, imported and unused.
+
 ## Workers routes
 
 Workers & Pages → the Worker → Settings → Domains & Routes. The edge
