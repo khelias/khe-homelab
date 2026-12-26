@@ -320,7 +320,7 @@ reader, and keeps no copy of its own by hand
 ([estate ADR-054](https://github.com/khelias/khe-architecture/blob/main/decisions/054-trek-holds-the-familys-trips-and-trips-reads-them.md)).
 The trial that was to end on 2027-01-31 ended early with this, on 2026-12-16.
 
-Since 2026-12-14 TREK wears khe-trips' colours and font. A small nginx in front
+Since 2026-12-14 TREK wears the colours and font of trips.khe.ee (khe-retk). A small nginx in front
 of it adds our stylesheet to its pages
 ([how](operational-notes.md#trek)). TREK has no place for a stylesheet of one's
 own, and an image of ours would need a rebuild for each TREK release, on a
