@@ -12,7 +12,11 @@
 # at run time and never committed. VM_CORES, VM_MEMORY and VM_DISK_SIZE
 # override docker-vm's sizes (8 cores, 16 GB, 256G); size by memory carefully,
 # because docker-vm's RAM is pinned on the host by VFIO. Ballooning is off, so
-# a guest keeps all of VM_MEMORY when the host is busy.
+# a guest keeps all of VM_MEMORY when the host is busy. VM_ONBOOT (default 1)
+# and VM_VGA (default serial0) set start-at-boot and the display. A VM named
+# rebuild-vm (the rebuild rehearsal, rehearse-rebuild.sh) gets 4 cores, 8 GB,
+# 80G, no start-at-boot, so that it never starts by itself, and a virtio
+# display for the /dev/dri that Immich asks for.
 set -euo pipefail
 
 VM_ID="${VM_ID:-100}"
@@ -20,9 +24,6 @@ VM_USER="khe"
 VM_GATEWAY="192.168.0.1"
 VM_DNS="192.168.0.1"
 VM_STORAGE="local-lvm"
-VM_CORES="${VM_CORES:-8}"
-VM_MEMORY="${VM_MEMORY:-16384}"
-VM_DISK_SIZE="${VM_DISK_SIZE:-256G}"
 
 case "$VM_ID" in
   ''|*[!0-9]*) echo "FAIL: VM_ID must be a number, got '$VM_ID'" >&2; exit 1 ;;
@@ -35,6 +36,20 @@ else
   : "${VM_NAME:?VM_ID=$VM_ID is not docker-vm; set VM_NAME}" \
     "${VM_IP:?VM_ID=$VM_ID is not docker-vm; set VM_IP}" \
     "${VM_SSH_PUBKEY:?VM_ID=$VM_ID is not docker-vm; set VM_SSH_PUBKEY}"
+fi
+
+if [ "$VM_NAME" = rebuild-vm ]; then
+  VM_CORES="${VM_CORES:-4}"
+  VM_MEMORY="${VM_MEMORY:-8192}"
+  VM_DISK_SIZE="${VM_DISK_SIZE:-80G}"
+  VM_ONBOOT="${VM_ONBOOT:-0}"
+  VM_VGA="${VM_VGA:-virtio}"
+else
+  VM_CORES="${VM_CORES:-8}"
+  VM_MEMORY="${VM_MEMORY:-16384}"
+  VM_DISK_SIZE="${VM_DISK_SIZE:-256G}"
+  VM_ONBOOT="${VM_ONBOOT:-1}"
+  VM_VGA="${VM_VGA:-serial0}"
 fi
 
 case "$VM_IP" in
@@ -98,7 +113,7 @@ qm create "$VM_ID" \
   --net0 virtio,bridge=vmbr0 \
   --scsihw virtio-scsi-single \
   --agent enabled=1 \
-  --onboot 1 \
+  --onboot "$VM_ONBOOT" \
   --startup order=1
 
 # 3. Import cloud image as main disk
@@ -116,7 +131,7 @@ qm set "$VM_ID" --scsi1 "$VM_STORAGE:cloudinit"
 qm set "$VM_ID" --boot order=scsi0
 
 # 7. Add serial console for cloud-init output
-qm set "$VM_ID" --serial0 socket --vga serial0
+qm set "$VM_ID" --serial0 socket --vga "$VM_VGA"
 
 # 8. Configure cloud-init
 echo "Configuring cloud-init..."
@@ -144,6 +159,9 @@ if [ "$VM_ID" = 100 ]; then
   echo "  3. Run setup-docker-host.sh inside the VM"
   echo "  4. Run mount-nfs-in-vm.sh inside the VM"
   echo "  5. Run harden-docker-vm.sh inside the VM"
+elif [ "$VM_NAME" = rebuild-vm ]; then
+  echo "  2. Run setup-docker-host.sh inside the VM and reboot"
+  echo "  3. Run rehearse-rebuild.sh fetch, then start"
 else
   echo "  2. Run the VM's own setup script inside it (agent-vm: setup-agent-vm.sh)"
 fi
