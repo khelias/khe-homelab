@@ -242,8 +242,9 @@ of each. Nothing outside can start work on this host.
 
 - In the landing stack, sharing one set of settings: `workshop-sync`
   (khe-workshop, into `/srv/data/workshop/public`), `sites-sync` (khe-sites,
-  `khe/` and `games/`, into `/srv/data/sites/published`) and `study-sync`
-  (khe-study, into `/srv/data/games/published`).
+  `khe/` and `games/`, into `/srv/data/sites/published`), `study-sync`
+  (khe-study, into `/srv/data/games/published`) and `trips-sync` (khe-retk,
+  into `/srv/data/trips/published`).
 - **Is it up to date?** The container's log names the commit; the
   folder that `current` points at is named after it too.
 - **When GitHub does not answer** the old pages stay and Loki's

@@ -102,6 +102,16 @@ services:
     volumes:
       - /srv/data/games/published:/git
 
+  # The trip atlas's demo, which khe-retk's CI builds into its branch `site` as trips/.
+  trips-sync:
+    <<: *git-sync
+    container_name: trips-sync
+    environment:
+      <<: *git-sync-settings
+      GITSYNC_REPO: https://github.com/khelias/khe-retk
+    volumes:
+      - /srv/data/trips/published:/git
+
 networks:
   proxy:
     external: true
