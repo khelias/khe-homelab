@@ -106,8 +106,8 @@ also runs `scripts/publish-static-test.sh` and `scripts/agent-ops-test.sh`.
    and writes nothing, so its route stays (point 4).
    The one exception for the private khe-trips atlas is its public demo at
    `khe.ee/trips/`, which holds only invented trips and nothing of the
-   family's (a decision in khe-trips' own records).
-   Landing serves it as khe-trips built it, like `/r/`: no edge cache and
+   family's (khe-retk ADR-018).
+   Landing serves it as khe-retk built it, like `/r/`: no edge cache and
    never indexed.
 6. **AdGuard's live `AdGuardHome.yaml` is gitignored.** Apply changes as
    delta patches against `AdGuardHome.template.yaml`; replacing it wholesale

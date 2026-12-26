@@ -40,7 +40,7 @@ if $fixtures; then
 fi
 sites_root="${EF_SITES_ROOT:-/srv/data/sites/published/current/khe}"
 share_root="${EF_SHARE_ROOT:-/srv/data/trips/share}"
-demo_root="${EF_DEMO_ROOT:-/srv/data/trips/demo}"
+demo_root="${EF_DEMO_ROOT:-/srv/data/trips/published/current/trips}"
 # The public stories build only (estate ADR-031): the family build in
 # /srv/data/stories/app and the audio store never reach the copy.
 stories_root="${EF_STORIES_ROOT:-/srv/data/stories/public}"

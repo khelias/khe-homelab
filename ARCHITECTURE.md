@@ -69,7 +69,7 @@ Operational work is kept to a minimum by pushing everything into code and cron.
   `khe-trips`,
   `khe-bunny-tales` (the stories app), `khe-workshop-data` (the private workshop) and `khe-albums` (the swipe triage page) into `/srv/data/...` directories served by nginx, and `khe-home-assistant` its demo house's dashboard there and its config into Home
   Assistant's config volume.
-- **Fetched pages**: `khe-sites` (`khe.ee` and the games launcher), `khe-study` (games.khe.ee/study) and `khe-workshop` (khe.ee/workshop)
+- **Fetched pages**: `khe-sites` (`khe.ee` and the games launcher), `khe-study` (games.khe.ee/study), `khe-workshop` (khe.ee/workshop) and `khe-retk` (khe.ee/trips)
   commit their built pages to a branch, and git-sync containers in the landing stack fetch them
   within two minutes.
 - **Estate images**: `khe-ai-adventure` is built in GitHub-hosted CI and published to

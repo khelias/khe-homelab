@@ -39,7 +39,7 @@ test("a tree behind git-sync's link is staged", () => {
   assert.ok(existsSync(join(work, "out-plain", "khe", "index.html")));
 });
 
-for (const key of ["SITES", "LAUNCHER", "WORKSHOP"]) {
+for (const key of ["SITES", "LAUNCHER", "WORKSHOP", "DEMO"]) {
   test(`${key}: a branch whose folder is itself a link does not reach the copy`, () => {
     const secret = join(work, `secret-${key}`);
     mkdirSync(secret);

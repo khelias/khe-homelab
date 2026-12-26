@@ -112,7 +112,8 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
   a game is started: the rooms are in the proxy, which is down.
 - **Sync.** `edge-fallback.yml` runs hourly on the homelab runner:
   `scripts/edge-fallback-stage.sh` copies `khe/` and `games/` in
-  `/srv/data/sites/published/current`, `/srv/data/trips/share`, `/srv/data/trips/demo`,
+  `/srv/data/sites/published/current`, `/srv/data/trips/share`,
+  `/srv/data/trips/published/current/trips`,
   `/srv/data/games/published/current/study`, `/srv/data/stories/public` without its `audio/`,
   `/srv/data/ha-demo/public/demo`, `/srv/data/workshop/public/current/workshop`,
   and the pinned `adventure-web` image's build into
@@ -755,7 +756,7 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   window, `/ha/demo/`, comes from `/srv/data/ha-demo/public/demo`, mounted with
   its parent at `/srv/demo/ha` and filled by khe-home-assistant's `demo.yml`. `/ha/demo`
   answers 301 to `/ha/demo/`. Its deploy creates the directory first; the
-  same root-owned trap as `/trips/` applies.
+  same root-owned trap as `/r/` applies.
 - `/workshop/` is the public workshop, fetched by `workshop-sync`
   ([Pages fetched from a public repo](#pages-fetched-from-a-public-repo)) and
   mounted at `/srv/workshop`. It has a sitemap of its own, and `/workshop`
@@ -777,15 +778,14 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   un-shared trip is gone at once. `/srv/data/trips/share` must exist, owned by
   the runner user, before landing starts, or Docker creates it root-owned and
   the khe-trips deploy can no longer write it.
-- `/trips/` serves the public khe-trips demo (a khe-trips decision)
-  from `/srv/data/trips/demo`, mounted at `/srv/demo/trips`. It is a
+- `/trips/` serves the trip atlas's public demo, fetched by `trips-sync`
+  ([Pages fetched from a public repo](#pages-fetched-from-a-public-repo)) and
+  mounted at `/srv/trips`. It is a
   single-page app: a trip URL falls back to `/trips/index.html`, a missing
   file under `/trips/assets/` is a 404, and `/trips` answers 301 to `/trips/`
   with the query string kept. Headers and caching as on `/r/` (private, never
   at the edge, `X-Robots-Tag` noindex) plus HSTS, and no `robots.txt`
-  disallow, so a crawler can read the noindex. The khe-trips deploy creates
-  `/srv/data/trips/demo` first, so it must deploy before landing gets the
-  mount; the same root-owned trap applies.
+  disallow, so a crawler can read the noindex.
 - `/stories/` serves Unejänku's public build ([estate ADR-031](https://github.com/khelias/khe-architecture/blob/main/decisions/031-stories-public-app-private-stories-audio-outside-git.md)) from
   `/srv/data/stories/public`, mounted at `/srv/demo/stories`, which shadows
   khe-sites' old `stories/`. It routes by hash, so a missing file is a 404,
