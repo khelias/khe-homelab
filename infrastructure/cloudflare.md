@@ -211,6 +211,23 @@ only use the path (no hostname). Optional; the nginx `limit_req` in
 |------|-----------|-----------|--------|---------|
 | Adventure API flood | `starts_with(http.request.uri.path, "/adventure/api/")` | 50 requests / 10 s | Block 10 s | Stops a flood at the edge before it reaches the tunnel. A family plays from one address: six phones and a TV made up to 35 requests in 10 s, and at the 10 that held until 2026-12-23 three phones were already refused while sitting down. Only games.khe.ee serves that path |
 
+## In a flood
+
+A public address drowned in requests (the site slow or down, the dashboard's
+request count far above normal):
+
+1. Open the `khe.ee` zone's overview and turn on **Under Attack Mode** in the
+   Quick Actions sidebar
+   ([Cloudflare's page](https://developers.cloudflare.com/fundamentals/reference/under-attack-mode/)).
+   Every visitor then sees a short browser check first. Clients that run no
+   JavaScript are expected to fail it: uptime probes may go red, and the switch
+   covers every host of the zone, so the Immich, Vaultwarden and TREK phone
+   apps and any webhook into khe.ee are expected to stop too. If only one host
+   is attacked, a configuration rule that sets the security level for it alone
+   is the narrower way.
+2. When the count is back to normal, turn the same switch off. It is a last
+   resort, not a setting to leave on.
+
 ## SSL/TLS
 
 SSL/TLS → Edge Certificates.

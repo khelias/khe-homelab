@@ -663,6 +663,12 @@ no poller, no store and no second copy of visitors' addresses (decided
 2026-12-06; the numbers are counted at the edge, so nothing runs on a
 visitor's device).
 
+How many play Over the Edge is counted from the same log, without cookies or
+a counter of its own (decided 2026-12-26): the page fetches a tiny file under
+`/workshop/step/` when the first plank moves and when the first tower stands,
+and `scripts/players.py` appends a week's counts to a CSV in the private
+`khe-meta` repo. Only counts are kept, since the log itself goes after 30 days.
+
 **Known cost:** five containers (Loki, Grafana, Alloy and its socket proxy,
 Alertmanager) for two alert rules, above the bar in constraint 1. What
 carries it is that Grafana is in regular use and is the agent's read
