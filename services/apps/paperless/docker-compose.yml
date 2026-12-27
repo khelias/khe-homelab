@@ -27,6 +27,11 @@ services:
       - PAPERLESS_COOKIE_SECURE=true
       - PAPERLESS_OCR_LANGUAGE=est+eng
       - PAPERLESS_THREADS_PER_WORKER=2
+      # Names a person can read on the disk without Paperless. After a change run
+      # `document_renamer`, or the papers already there keep their old names. The
+      # title is cut, since a file name holds 255 bytes.
+      - PAPERLESS_FILENAME_FORMAT={{ created_year }}/{{ correspondent }}/{{ title[:80] }}
+      - PAPERLESS_FILENAME_FORMAT_REMOVE_NONE=true
       # Papers come in through the page and the API: no watched folder, no mail.
       # Never set PAPERLESS_EMAIL_HOST: whoever may view a document, the agent
       # included, could then mail it to any address.

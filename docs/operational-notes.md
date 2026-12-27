@@ -688,6 +688,9 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   changed in the page can give the agent, or anyone, more than this file says.
   A label the agent makes is its own until the next run, which shows it to
   the family too.
+- **Files on disk** are `year/correspondent/title` (`PAPERLESS_FILENAME_FORMAT`),
+  so the media volume reads without Paperless. After changing the format:
+  `docker exec -u paperless paperless document_renamer`.
 - **Estonian OCR** is `tessdata/est.traineddata`, `tessdata_fast` 4.1.0 (Apache
   2.0), SHA-256 `515d4a773682b286369511e83fe412bcff16a92a886f99c761c1d760a7e30456`.
 - **Uptime Kuma** asks for `http://paperless:8000/accounts/login/`, as the
