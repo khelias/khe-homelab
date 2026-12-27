@@ -405,6 +405,8 @@ push to `main` deploys them. If one breaks a service:
    [Before you restore from backup](#before-you-restore-from-backup) first).
    TREK is reverted first and keeps a copy of its own from before a
    migration: [TREK](operational-notes.md#trek), "Rolling back an update".
+   Paperless is restored from its export by the image that wrote it:
+   [Paperless](operational-notes.md#paperless), "Restore".
 2. Revert the pin or tag commit on `main` (`git revert <commit>`) and push.
    The deploy brings the previous image back, on the restored data where
    step 1 applied.

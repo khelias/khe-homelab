@@ -36,8 +36,8 @@ A merge to `main` deploys to the VM, so every automated writer to
 this repo is bounded by the required `validate.yml` check:
 
 - **Renovate** opens image bump PRs and automerges patch, minor and digest
-  updates outside the critical-infrastructure group, except Home Assistant
-  and TREK minor releases, which wait for review. It is disabled for the
+  updates outside the critical-infrastructure group, except Home Assistant,
+  TREK and Paperless minor releases, which wait for review. It is disabled for the
   estate's own images (`ghcr.io/khelias/*`).
 - **Per-repo pin Apps** (`khe-adventure-pins` for `khe-ai-adventure`,
   `khe-stories-pins` for `khe-stories`) open the
@@ -59,6 +59,21 @@ this repo is bounded by the required `validate.yml` check:
   place, a day or a booking, so the way back is the nightly copy and a
   read-back saved before each batch of changes. Undone by deleting the
   client in TREK.
+- **The workspace agent in Paperless** reads and files the family's documents,
+  bank statements and tax papers included, over its API and a third-party MCP
+  server, in sessions the operator starts
+  ([estate ADR-004](https://github.com/khelias/khe-architecture/blob/main/decisions/004-app-backend-and-identity.md) point 8).
+  Its user `claude` may view, add and change documents and their labels; it has
+  no delete right, and none at all on workflows, users, share links or
+  settings, which could delete or send documents for it
+  (`services/apps/paperless/accounts.py`). Mailing a document needs only the
+  view right, so Paperless has no mail server set and must not get one. What it reads goes to Anthropic. A
+  document's text can try to steer it, and a session has other tools that
+  reach the internet; the rights above bound what happens in Paperless, not
+  that. The token is on the operator's laptop in `~/.config/khe/paperless`
+  (mode 600). Paperless records who changed what; a replaced file stays as an
+  earlier version, and the way back is the nightly export and a read-back
+  saved before each batch. Undone by switching the user off in Paperless.
 - **The trips reader** (`trips-reader`, khe-retk ADR-019) reads the family's
   trips from TREK with a machine client that has six read scopes and nothing
   that writes, and their linked photos from Immich with a key that can only
@@ -208,8 +223,8 @@ day, as with khe-retk and khe-trips. No fork's pull request can, and no npm pack
   The Visitors dashboard shows totals, but the datasource can still return
   `clientIP` to anyone who may query it, the agent's Viewer account included.
 - **node-exporter** mounts the VM's `/` read-only without the mounts under
-  it, so the `/srv` NFS shares are not in it: the daily backups and the
-  Vaultwarden database there are world-readable today. It runs as `nobody`,
+  it, so the `/srv` NFS shares are not in it: the Vaultwarden
+  database there is world-readable today (each day's backup is `khe`'s alone). It runs as `nobody`,
   so it cannot enter `/home/khe` (mode 700, the checkout and its `.env`
   files) or use the Docker socket. It serves only metrics. It and Prometheus sit only on the
   `observability` network with no published port; Prometheus has no auth
@@ -426,8 +441,9 @@ alone, and only unicast mDNS from the LAN's IPv6 prefixes is let in for it
 login, and `status` without Access (Kuma keeps its own login), from the
 LAN and the tailnet, through AdGuard rewrites and NPM
 ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md)).
-`home.khe.ee` and `swipe.khe.ee` are LAN and Tailscale only (not on Cloudflare
-Tunnel). `swipe` (khe-albums ADR-002) and `immich-swipe` sit on `proxy` only
+`home.khe.ee`, `swipe.khe.ee` and `docs.khe.ee` are LAN and Tailscale only (not on Cloudflare
+Tunnel). `docs` is Paperless behind its own login; its files are in local
+volumes. It logs file names, which reach Loki. `swipe` (khe-albums ADR-002) and `immich-swipe` sit on `proxy` only
 (isolated from `immich-internal`), publish no host port and hold no
 server-side secrets. On `swipe` the browser keeps a scoped Immich key
 (`khe-swipe`, no `asset.delete`, `asset.update` or `album.delete`) in a
@@ -454,9 +470,8 @@ trip and journal covers and profile pictures (`/uploads/places`, `covers`,
 `journey`, `avatars`) without a login, under random names that cannot be
 guessed and with the location taken out, so whoever has a picture's link sees
 it; trips, documents and the journal's other photos need the login. TREK's
-encryption key is in the daily backup, as Vaultwarden's data is, on the share
-node-exporter's entry above calls world-readable; the key that signs sessions
-is left out of it.
+encryption key is in the daily backup, as Vaultwarden's data is, readable to
+`khe` alone; the key that signs sessions is left out of it.
 Behind both routes, `stories.khe.ee/api/` asks for a paired phone of its own:
 a parent pairs it once with the family phrase, four random words, which is
 tried at most five times an hour per client address and twenty in all (a LAN

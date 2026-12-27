@@ -48,7 +48,7 @@ comparable, the one that scores better on these wins.
 | Media server          | Jellyfin, removed 2026-10 | —      | 2026-10-01    |
 | Audiobook server      | Audiobookshelf, removed 2026-10 | — | 2026-10-01   |
 | Cloud / file sync     | Nextcloud, removed 2026-10 | —     | 2026-10-01    |
-| Document OCR          | Paperless-ngx, removed 2026-10 | — | 2026-10-01    |
+| Document base         | Paperless-ngx         | Medium     | 2026-12-27    |
 | LLM serving           | Ollama, removed 2026-10 | —        | 2026-10-01    |
 | Workflow automation   | n8n, removed 2026-10  | —          | 2026-10-01    |
 | Ad-hoc page publishing| dufs (+ nginx)        | Medium     | 2026-10-01    |
@@ -450,15 +450,37 @@ cannot hold on its own.
 
 ---
 
-## Document OCR — Paperless-ngx (removed 2026-10)
+## Document base - Paperless-ngx
 
-Chosen 2026-05 for its feature density per RAM and Estonian OCR. Removed on
-2026-10-01: household documents live in Google Drive, and the archive was
-not used. It held 3.4G of memory limits and a public hostname, and its
-healthcheck stayed green while the app was broken.
+Removed on 2026-10-01, when documents lived in Google Drive and nobody opened
+it, and back on 2026-12-27 for a need it did not have then: one place for the
+family's papers and our own reports, which the workspace agent searches and
+fills. It is smaller this time: SQLite in place of Postgres, no public
+hostname, no watched folder, no mail.
 
-**When we'd revisit:** a paper-document flow that Drive search does not
-handle, such as OCR over scanned Estonian mail.
+### Alternatives considered
+
+| Tool | Notable strengths | Why not for us |
+|------|-------------------|----------------|
+| **[Paperless-ngx](https://docs.paperless-ngx.com/)** | Estonian OCR, file versions, a trash, rights per user with delete apart from change, MCP servers others keep up | (chosen) |
+| Google Drive as before | Nothing to run, a connector exists | The papers are not on our server |
+| [Docmost](https://docmost.com/docs) | A wiki with an official MCP server | The MCP server and the search in PDFs need a paid licence |
+| [Papra](https://docs.papra.app) | One container, scoped API keys | No MCP server found, no replacing of a file |
+| [Outline](https://docs.getoutline.com) | A good wiki | Wants an identity provider; a BSL licence; not a place for scans |
+
+### Known costs
+
+- Word files go in as PDF: Paperless reads them only with two more containers
+  (Tika and Gotenberg). A signed `.asice` container is refused, so it goes in
+  attached to its PDF.
+- The MCP server is a small third-party project that follows Paperless minor by
+  minor, so the two are updated together.
+- The agent's phone chat and agent-vm do not reach it.
+
+### When we'd revisit
+
+- Papers go on being saved to Google Drive, so that there are two places again.
+- The MCP server is abandoned; the API stays, and a client of our own is small.
 
 ---
 
@@ -886,7 +908,7 @@ GitHub-native dependency-update bot. Dependabot is the realistic alternative
 but Renovate's grouping + scheduling + Docker-tag strategies are richer.
 It runs every weekend; each image's bump comes in its own PR, and patch,
 minor and digest bumps automerge, except the critical-infrastructure group
-(one PR, never automerged), Home Assistant and TREK minor releases, every Matter
+(one PR, never automerged), Home Assistant, TREK and Paperless minor releases, every Matter
 server update (it holds the fabric's keys) and autoheal,
 which has no version tag and comes once a month for review. Majors wait
 for approval on the Dependency Dashboard before a PR opens. A Docker Hub release waits three days before its PR. Configured in `renovate.json` at repo root.

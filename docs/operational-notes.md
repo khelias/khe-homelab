@@ -50,8 +50,8 @@ file in every session is wasteful; the entries are independent.
 
 - **Wildcard `*.khe.ee` Let's Encrypt cert** via Cloudflare DNS-01 (auto-renew).
 - **Proxy hosts**: one per AdGuard rewrite: `khe.ee`, `dash`, `vault`,
-  `photos`, `status`, `home`, `swipe`, `trips`, `stories`.
-- **The upload-heavy host** (photos) has unlimited body size + 600s
+  `photos`, `status`, `home`, `swipe`, `trips`, `stories`, `workshop`, `docs`.
+- **The upload-heavy hosts** (photos, docs) have unlimited body size + 600s
   timeouts. Applies to LAN clients only; the CF
   tunnel does not route through NPM (see Cloudflare Tunnel section).
 - **All hosts**: WebSocket, HTTP/2, HSTS, SSL forced, block exploits.
@@ -662,6 +662,57 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   docker compose up -d
   ```
 
+## Paperless
+
+- `services/apps/paperless/` stack: Paperless-ngx at `docs.khe.ee`
+  ([why](service-choices.md#document-base---paperless-ngx)), with a Valkey for
+  its queue. LAN and Tailscale only: AdGuard rewrite, NPM host to
+  `http://paperless:8000` with no upload limit, never a tunnel route.
+- **First start.** `.env` comes before the deploy, or the deploy stops at the
+  missing values. The admin it makes gets a random password, which the operator
+  then replaces with their own:
+
+  ```bash
+  mkdir -p services/apps/paperless
+  (umask 077 && printf 'PAPERLESS_SECRET_KEY=%s\nPAPERLESS_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 48)" "$(openssl rand -hex 24)" > services/apps/paperless/.env)
+  ```
+
+  After the deploy:
+
+  ```bash
+  docker exec -it -u paperless paperless python3 manage.py changepassword admin
+  ```
+
+- **Accounts** are in `services/apps/paperless/accounts.py`: the group `pere`,
+  the agent's user `claude`, and the workflow that opens each new document to
+  both. Run it again after changing it; it prints the agent's token:
+
+  ```bash
+  docker exec -i -u paperless paperless python3 manage.py shell -v 0 < services/apps/paperless/accounts.py
+  ```
+
+  Every document is the admin's, so only the admin deletes one. A workflow made or
+  changed in the page can give the agent, or anyone, more than this file says.
+  A label the agent makes is its own until the next run, which shows it to
+  the family too.
+- **Estonian OCR** is `tessdata/est.traineddata`, `tessdata_fast` 4.1.0 (Apache
+  2.0), SHA-256 `515d4a773682b286369511e83fe412bcff16a92a886f99c761c1d760a7e30456`.
+- **Uptime Kuma** asks for `http://paperless:8000/accounts/login/`, as the
+  healthcheck does. Paperless answers 400 to a host name it does not know.
+- **Its log names files**, which reach Loki with the rest.
+- **Backup:** `backup.sh` runs Paperless's own exporter and writes
+  `paperless-export.tar` (accounts with their password hashes included), then
+  checks it with `verify-paperless-backup.sh`.
+- **Restore**, in `services/apps/paperless`, as `khe`, with the Paperless version
+  that wrote the export and empty volumes:
+
+  ```bash
+  docker compose down && docker volume rm paperless_data paperless_media paperless_export &&
+  docker compose up -d --wait &&
+  docker exec -i paperless tar xf - -C /usr/src/paperless/export < <backup dir>/paperless-export.tar &&
+  docker exec paperless document_importer ../export
+  ```
+
 ## swipe (khe-albums' triage page)
 
 - `swipe` in `services/media/immich/docker-compose.yml`: the pinned nginx
@@ -991,7 +1042,7 @@ the public one mounts the same directory read-only).
   does not support NFS), not backed up: losing it loses history only.
 - **node-exporter** reads the host's `/` read-only through
   `--path.rootfs`, bound without the mounts under it, so the `/srv` NFS
-  shares (world-readable backups, the Vaultwarden database) stay out of its
+  shares (the backups, the world-readable Vaultwarden database) stay out of its
   reach and out of the disk alert; `homelab-status.sh` checks they are
   mounted, and their fill shows in its `df`. Host network and PID namespace
   are off, so its network figures are its own container's, and its mount
@@ -1271,7 +1322,9 @@ backup before merging an update of the image.
   belong there. Last, `verify-trek-backup.sh` opens the same day's TREK copy
   in the image TREK runs: integrity `ok`, a user and a trip, and the
   key in the data tar opens every stored second factor. The uploads tar is
-  only looked for in the snapshot.
+  only looked for in the snapshot. `verify-paperless-backup.sh` then reads the
+  Paperless export: the manifest parses, has a user, and every document's file
+  matches its hash.
   Heartbeat pings Kuma at the end.
 - **Why immich-postgres:** it is the one Postgres data service left. Only
   the newest dated copy is restored, because every copy carries the
@@ -1337,6 +1390,7 @@ table reaches the VM with the next deploy, and a docs-only push starts none:
 | OS updates: Docker VM | push |
 | OS updates: Proxmox host | push |
 | Pages | http |
+| Paperless | http |
 | Prometheus | http |
 | Proxmox | http |
 | Status access gate | http |

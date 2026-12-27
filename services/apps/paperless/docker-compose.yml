@@ -1,0 +1,100 @@
+# Paperless-ngx, the family's one document base at docs.khe.ee
+# (docs/service-choices.md). LAN and Tailscale only, never on the tunnel: tax
+# and identity papers are inside (docs/operational-notes.md#paperless).
+services:
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    container_name: paperless
+    restart: unless-stopped
+    depends_on:
+      paperless-valkey:
+        condition: service_healthy
+    environment:
+      - TZ=Europe/Tallinn
+      - PAPERLESS_TIME_ZONE=Europe/Tallinn
+      - PAPERLESS_SECRET_KEY=${PAPERLESS_SECRET_KEY:?set it in .env}
+      # With no user Paperless lets the first visitor sign up as superuser, so
+      # the first start makes the admin itself. The password is random and stops
+      # working once the operator sets their own.
+      - PAPERLESS_ADMIN_USER=admin
+      - PAPERLESS_ADMIN_PASSWORD=${PAPERLESS_ADMIN_PASSWORD:?set it in .env}
+      - PAPERLESS_REDIS=redis://paperless-valkey:6379
+      # No DB engine: the default is SQLite, in the data volume.
+      - PAPERLESS_URL=https://docs.khe.ee
+      # The name Uptime Kuma asks for.
+      - PAPERLESS_ALLOWED_HOSTS=paperless
+      - PAPERLESS_PROXY_SSL_HEADER=["HTTP_X_FORWARDED_PROTO", "https"]
+      - PAPERLESS_COOKIE_SECURE=true
+      - PAPERLESS_OCR_LANGUAGE=est+eng
+      - PAPERLESS_THREADS_PER_WORKER=2
+      # Papers come in through the page and the API: no watched folder, no mail.
+      # Never set PAPERLESS_EMAIL_HOST: whoever may view a document, the agent
+      # included, could then mail it to any address.
+      - PAPERLESS_CONSUMER_DISABLE=true
+      - PAPERLESS_EMAIL_TASK_CRON=disable
+      - PAPERLESS_WEBHOOKS_ALLOW_INTERNAL_REQUESTS=false
+    volumes:
+      # Local volumes, not /srv/data: SQLite must not sit on the NFS mount, and
+      # files on that share are readable to every user of the VM.
+      - data:/usr/src/paperless/data
+      - media:/usr/src/paperless/media
+      # What backup.sh exports each night; only changed files are written again.
+      - export:/usr/src/paperless/export
+      # The image has no Estonian. Installed by PAPERLESS_OCR_LANGUAGES it would
+      # need the internet each time the container is made, the rebuild rehearsal
+      # included.
+      - ./tessdata/est.traineddata:/usr/share/tesseract-ocr/5/tessdata/est.traineddata:ro
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+      - internal
+    healthcheck:
+      # The sign-in page reads the database; "/" only redirects.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "--max-time", "8", "http://localhost:8000/accounts/login/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # Migrates its database on start.
+      start_period: 180s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.00'
+
+  # Task queue and cache only, so nothing is kept.
+  paperless-valkey:
+    image: docker.io/valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+    container_name: paperless-valkey
+    restart: unless-stopped
+    command: valkey-server --save ""
+    read_only: true
+    tmpfs:
+      - /data:noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.50'
+
+volumes:
+  data:
+  media:
+  export:
+
+networks:
+  proxy:
+    external: true
+  internal:
+    internal: true

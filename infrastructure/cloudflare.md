@@ -26,7 +26,7 @@ Tunnel routes directly to Docker containers. LAN traffic goes via NPM (split-hor
 | draft.khe.ee        | draft:8080                  | — (CF Access)               | dufs editor; CF Access OTP on all networks; **sole auth layer** (dufs runs without `--auth`, see service-choices.md); only on `draft-tunnel`; no AdGuard rewrite |
 | pages.khe.ee        | pages:80                    | — (CF only)                 | public; serves published pages read-only; no AdGuard rewrite |
 
-Not exposed via tunnel (LAN only): AdGuard (:8080), NPM admin (:81), Proxmox (:8006)
+Not exposed via tunnel (LAN only): AdGuard (:8080), NPM admin (:81), Proxmox (:8006), `docs.khe.ee` (NPM → `paperless:8000`, LAN and Tailscale)
 
 ## Zone: lallipall.ee
 

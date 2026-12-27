@@ -40,6 +40,12 @@
         description: Reiside plaanimine
         server: my-docker
         container: trek
+    - Paperless:
+        icon: paperless-ngx
+        href: https://docs.khe.ee
+        description: Pere dokumendid
+        server: my-docker
+        container: paperless
 
 - Veeb:
     - khe.ee:

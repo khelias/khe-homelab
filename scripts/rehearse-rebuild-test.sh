@@ -101,8 +101,10 @@ setup() {
   : > "$T/enabled"
   : > "$T/root/etc/fstab"
   cp "$here/deploy-order.sh" "$here/deploy-stacks.sh" "$here/lib.sh" "$T/repo/scripts/"
-  printf '#!/bin/bash\n' > "$T/repo/scripts/verify-trek-backup.sh"
-  chmod +x "$T/repo/scripts/verify-trek-backup.sh"
+  for script in verify-trek-backup.sh verify-paperless-backup.sh; do
+    printf '#!/bin/bash\n' > "$T/repo/scripts/$script"
+    chmod +x "$T/repo/scripts/$script"
+  done
   cp -R "$here/../services/." "$T/repo/services/"
   script="$T/repo/scripts/rehearse-rebuild.sh"
   sed -e "s|^prefix=\$|prefix=$T/root|" -e "s|^console=.*|console=$T/console|" \

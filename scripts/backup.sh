@@ -52,6 +52,12 @@ if ! mkdir -p "$BACKUP_DIR"; then
   echo "FATAL: cannot create $BACKUP_DIR" >&2
   exit 2
 fi
+# Passwords, keys and tax papers are inside, and /srv/backups is a share every
+# user of the VM can read.
+if ! chmod 700 "$BACKUP_DIR"; then
+  echo "FATAL: cannot close $BACKUP_DIR to other users" >&2
+  exit 2
+fi
 if [ ! -w "$BACKUP_DIR" ]; then
   echo "FATAL: $BACKUP_DIR not writable" >&2
   exit 2
@@ -222,8 +228,8 @@ fi
 #     opens read-only. The DB comes before the uploads, so a picture added in
 #     between is an extra file, not a missing one. Left out of the tar: the live
 #     DB, TREK's own copies of it and its ZIPs of the same data, the log, and
-#     the key that signs sessions, since these files are readable to every user
-#     on the share; TREK makes a new one and everyone signs in again.
+#     the key that signs sessions, which a restore does not need: TREK
+#     makes a new one and everyone signs in again.
 TREK_CONTAINER="trek"
 if container_running "$TREK_CONTAINER"; then
   echo "-> sqlite: trek db"
@@ -361,6 +367,27 @@ for RUNNER_DIR in "$HOME"/actions-runner*/; do
     fi
   fi
 done
+
+# --- Paperless. Its own exporter writes the database and every document into
+#     the export volume, only what changed since last night, in the form its
+#     importer reads. Not compressed, for the same reason as TREK's pictures.
+#     Last and with a time limit: the exporter waits without end for a stuck
+#     worker, which must not cost the other services their backup.
+PAPERLESS_CONTAINER="paperless"
+if container_running "$PAPERLESS_CONTAINER"; then
+  echo "-> export: paperless"
+  err_file="$BACKUP_DIR/paperless-export.err"
+  if docker exec "$PAPERLESS_CONTAINER" timeout -k 30 30m document_exporter ../export \
+       --delete --use-folder-prefix --no-progress-bar >"$err_file" 2>&1; then
+    rm -f "$err_file"
+    backup_volume "paperless_export" "paperless-export.tar"
+    "$(dirname "$0")/verify-paperless-backup.sh" "$BACKUP_DIR" || fail "paperless backup did not verify"
+  else
+    fail "paperless export failed: $PAPERLESS_CONTAINER (see $(basename "$err_file"))"
+  fi
+else
+  fail "container not running: $PAPERLESS_CONTAINER"
+fi
 
 # --- Summary ---
 DURATION=$(( $(date +%s) - START_TS ))

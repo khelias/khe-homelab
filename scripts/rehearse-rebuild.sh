@@ -267,6 +267,7 @@ BACKUP_FILES=(
   trek-db.sqlite3.gz
   trek-data.tar.gz
   trek-uploads.tar
+  paperless-export.tar
   homeassistant-recorder.db
   homeassistant-config.tar.gz
 )
@@ -346,6 +347,7 @@ restore_volumes() {
   fill_volume adguard adguard_work adguard-work.tar.gz
   fill_volume trek data trek-data.tar.gz
   fill_volume trek uploads trek-uploads.tar
+  fill_volume paperless export paperless-export.tar
   fill_volume homeassistant ha_config homeassistant-config.tar.gz
   gunzip -c "$from/trek-db.sqlite3.gz" | docker run -i --rm --network none -v trek_data:/data \
     alpine:3 sh -c 'cat > /data/travel.db && chown 1000:1000 /data/travel.db'
@@ -683,6 +685,7 @@ start_cleanup() {
 
 run_start() {
   local stack
+  BACKUP_DATE="$(cat "$state_dir/backup.date")"
   trap start_cleanup EXIT
   trap 'exit 1' HUP INT TERM
   wait_offline || die "the network is still there, nothing was started"
@@ -701,7 +704,11 @@ run_start() {
   step "immich database" check_immich_db
   step "vaultwarden database" check_vaultwarden_db
   step "trek database" "$ROOT_DIR/scripts/verify-trek-backup.sh" \
-    "$stage_dir/srv/backups/$(cat "$state_dir/backup.date")"
+    "$stage_dir/srv/backups/$BACKUP_DATE"
+  step "paperless export" "$ROOT_DIR/scripts/verify-paperless-backup.sh" \
+    "$stage_dir/srv/backups/$BACKUP_DATE"
+  # Its database is made by the first start, so the import comes after it.
+  step "paperless documents" docker exec paperless document_importer ../export --no-progress-bar
   step "home assistant config" check_ha_config
   return "$FAILED"
 }

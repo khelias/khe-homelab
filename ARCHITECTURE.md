@@ -22,7 +22,7 @@ Proxmox VE (192.168.0.10) is the hypervisor; the Docker VM (192.168.0.11) runs e
 |-------|----------|
 | Core | Nginx Proxy Manager, AdGuard Home and Cloudflare Tunnel (the ingress above), Homepage, Vaultwarden, Uptime Kuma, autoheal |
 | Media | Immich, immich-gate, swipe, immich-swipe |
-| Apps | Landing Page, games hub, pages, trips, stories, workshop, TREK |
+| Apps | Landing Page, games hub, pages, trips, stories, workshop, TREK, Paperless |
 | Observability | Loki, Prometheus, Grafana, Alloy, Alertmanager |
 | Home | Home Assistant, Mosquitto, PAI, Matter server |
 
@@ -44,6 +44,7 @@ Fast storage (NVMe, 2TB) holds the VM root + DB volumes; bulk storage (ZFS mirro
 | 🎮 | **games hub** | `games.khe.ee` | Launcher, khe-study (`/study/`) and khe-ai-adventure (`/adventure/`), auto-deployed from GitHub |
 | 🗺️ | **trips** | `trips.khe.ee` | Private family trip atlas, CF Access protected, own GitHub runner; a read-only reader of TREK answers `/api/` |
 | 🧳 | **TREK** | `trek.khe.ee` | Trip planner with its own login and second factor, holds the family's trips, in trips' look, which an nginx in front adds ([why](docs/service-choices.md#trip-planner---trek)); pictures and database in local volumes |
+| 🗄️ | **Paperless** | `docs.khe.ee` (LAN + Tailscale) | The family's one document base: scans, contracts, bills, statements and our own reports, searchable by what is in them; the workspace agent files there and cannot delete ([why](docs/service-choices.md#document-base---paperless-ngx)) |
 | 🌙 | **stories** | `stories.khe.ee` | Unejänku, the family's bedtime stories app, CF Access protected; khe-bunny-tales' runner deploys it, audio in `/srv/data/stories/audio`; `stories-api` under `/api/` takes the children's story requests |
 | 🛠️ | **workshop** | `workshop.khe.ee` | Riiul's private room: every print project with its state and the printer's record, CF Access protected; khe-workshop-data's runner deploys it |
 | 📝 | **pages** | `pages.khe.ee` | Quick-publish HTML pages; edited at `draft.khe.ee` (CF Access protected) |
@@ -85,7 +86,7 @@ Operational work is kept to a minimum by pushing everything into code and cron.
   ([notes](docs/operational-notes.md#dead-mans-switch)).
 - **Certificate renewal** — NPM auto-renews the wildcard cert via Cloudflare DNS API. No manual steps.
 - **Backups** — `scripts/backup.sh` dumps every Postgres DB, copies the Home
-  Assistant, Vaultwarden and TREK databases and tars the service configs on a schedule; `scripts/offsite-backup.sh` then
+  Assistant, Vaultwarden and TREK databases, exports Paperless and tars the service configs on a schedule; `scripts/offsite-backup.sh` then
   pushes the set to Cloudflare R2 with `restic` (client-side AES-256), which is what
   makes this 3-2-1. See [infrastructure/offsite-backup.md](infrastructure/offsite-backup.md).
 

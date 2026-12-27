@@ -29,9 +29,8 @@ Direction and priorities for the homelab — what it should become, beyond curre
   - **Upload backup assumption** — `backup.sh` skips Immich uploads because
     they are mirrored to iCloud + Google Photos. That stops being true the
     moment a family account without such a mirror starts backing up.
-- **Backups readable only by `khe`** — `/srv/backups` and
-  `/srv/data/vaultwarden` are world-readable on the VM; a `umask 077` in
-  `backup.sh` and a one-time `chmod`.
+- **Vaultwarden's files readable only by `khe`** — `/srv/data/vaultwarden` is
+  world-readable on the VM; a one-time `chmod`.
 - **Resource-limit tuning from metrics** — initial `deploy.resources.limits`
   now cover every long-running container. Tune the caps where Immich shows
   real pressure, read from `docker stats`.
@@ -42,7 +41,7 @@ Direction and priorities for the homelab — what it should become, beyond curre
   Proxmox host to a fully working homelab. The setup steps are scripted already
   but have no orchestrator handling the reboot points.
 - **Disaster recovery runbook from a rebuild rehearsal** — the tested restore is
-  done (`restore-verify.yml` restores a Postgres dump and the Vaultwarden and TREK DBs
+  done (`restore-verify.yml` restores a Postgres dump and the Vaultwarden and TREK DBs, and checks the Paperless export
   from R2 every week). What
   is left is rebuilding the host once for real and writing the runbook from it;
   tracked in the estate roadmap in `khe-meta` (1.3).

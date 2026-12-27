@@ -7,9 +7,10 @@
 # checks that the schema is queryable. Then restores the newest backup's
 # Vaultwarden DB copy and data tar and checks the DB in a throwaway alpine
 # container: integrity ok, at least one user and one item, and rsa_key.pem
-# in the tar. Then verify-trek-backup.sh checks the same day's TREK copy. It
+# in the tar. Then verify-trek-backup.sh and verify-paperless-backup.sh check the
+# same day's TREK copy and Paperless export. It
 # prints pass or fail only, never counts, since this repo's Actions logs are
-# public; why TREK's copy failed is in the nightly backup.log. The heartbeat pings Uptime Kuma at the
+# public; why one of those two failed is in the nightly backup.log. The heartbeat pings Uptime Kuma at the
 # end so a missed verification fires the existing Telegram alert.
 #
 # Why immich-postgres: it is the one Postgres data service left in the
@@ -41,7 +42,7 @@ on_exit() {
   docker rm -f pg-restore-verify >/dev/null 2>&1 || true
   rm -rf "$WORKDIR"
   if [ "$code" -eq 0 ]; then
-    heartbeat up "tables=$TABLES vw=ok trek=ok"
+    heartbeat up "tables=$TABLES vw=ok trek=ok paperless=ok"
   else
     heartbeat down "exit=$code stage=$STAGE"
   fi
@@ -72,11 +73,13 @@ SNAPSHOT_PATH="$(grep -E "^/srv/backups/[0-9]{4}-[0-9]{2}-[0-9]{2}/${DUMP_NAME}\
 [ -n "$SNAPSHOT_PATH" ] || { echo "no $DUMP_NAME in latest snapshot"; exit 3; }
 # The newest dated backup dir in the snapshot must hold all of these: an older
 # dir's copy would pass on stale data. TREK's pictures are only looked for:
-# hundreds of MB, which the nightly restic check reads back anyway.
+# hundreds of MB, which the nightly restic check reads back anyway. Paperless
+# is restored whole: for some of its papers this is the only copy off the VM.
 NEWEST_DIR="$(grep -oE '^/srv/backups/[0-9]{4}-[0-9]{2}-[0-9]{2}' "$SNAPSHOT_LS" | sort -u | tail -1 || true)"
 RESTORE_FILES=(
   vaultwarden-db.sqlite3.gz vaultwarden-data.tar.gz
   trek-db.sqlite3.gz trek-data.tar.gz
+  paperless-export.tar
 )
 for file in "${RESTORE_FILES[@]}" trek-uploads.tar; do
   if ! grep -qxF "$NEWEST_DIR/$file" "$SNAPSHOT_LS"; then
@@ -172,6 +175,13 @@ if ! "$(dirname "$0")/verify-trek-backup.sh" "$NEWEST_WORK" >/dev/null; then
   exit 4
 fi
 echo "TREK: DB copy and key verified"
+
+STAGE="paperless-check"
+if ! "$(dirname "$0")/verify-paperless-backup.sh" "$NEWEST_WORK" >/dev/null; then
+  echo "FAIL: Paperless export did not verify"
+  exit 4
+fi
+echo "Paperless: export verified"
 
 STAGE="done"
 echo "Restore verification OK."
