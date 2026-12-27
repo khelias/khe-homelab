@@ -41,6 +41,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./config:/app/config
+      - ./images:/app/public/images:ro
     environment:
       # homepage:3000 is the Uptime Kuma monitor's URL; any other Host gets a 400.
       - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_DOMAIN},homepage:3000
@@ -48,8 +49,6 @@ services:
       # AdGuard Home
       - HOMEPAGE_VAR_ADGUARD_USERNAME=${ADGUARD_USERNAME}
       - HOMEPAGE_VAR_ADGUARD_PASSWORD=${ADGUARD_PASSWORD}
-      # Immich
-      - HOMEPAGE_VAR_IMMICH_API_KEY=${IMMICH_API_KEY}
       # Proxmox
       - HOMEPAGE_VAR_PROXMOX_TOKEN_ID=${PROXMOX_TOKEN_ID}
       - HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET=${PROXMOX_TOKEN_SECRET}

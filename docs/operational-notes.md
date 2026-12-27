@@ -148,6 +148,12 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
 - Live widgets where the service has an API. Config in `services/core/homepage/config/`
   (git-tracked bind mount).
 - API keys in VM `.env` only, never committed.
+- **The look is the KHE family's** (khe-sites `DESIGN.md`), all in
+  `config/custom.css` on Homepage's own class names, so look at the page after a
+  Homepage update. `images/` holds the typeface and the apps' logos, copies from khe-ui,
+  and four drawn here (`draft`, `pages`, `swipe`, `visitors`); Homepage lists it
+  only at start, so a new file needs a restart.
+- A card shows a dot only when its container is not healthy.
 - The Uptime Kuma widget reads the Kuma status page with slug `homelab`;
   without it the widget errors. Kuma status pages cannot be private, so
   `status.khe.ee/status/homelab` opens without a login on the home route
@@ -157,8 +163,6 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
   - Proxmox: a privilege-separated token of the read-only `monitor@pve` user
     ([Proxmox API tokens](../infrastructure/proxmox/README.md#api-tokens)),
     never a `root@pam` token
-  - Immich: create the key by hand in the Immich UI (there is no helper
-    script)
 
 ## Games hub (launcher + study + adventure)
 

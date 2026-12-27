@@ -235,8 +235,8 @@ day, as with khe-retk and khe-trips. No fork's pull request can, and no npm pack
 - **Homepage** (dash.khe.ee, internet-facing behind Access) reads Docker
   through `homepage-socket-proxy`, not the socket: no writes or exec, but
   `CONTAINERS: 1` still lets it inspect every container, environment included.
-  Its only host mount is `./config` (read-write, Homepage writes sample files
-  there); the `/srv` share, with backups, runner credentials and service
+  Its only host mounts are `./config` (read-write, Homepage writes sample files
+  there) and `./images` (read-only, public logos and the typeface); the `/srv` share, with backups, runner credentials and service
   data, is not mounted.
 
 ## The workspace agent (agent-vm)

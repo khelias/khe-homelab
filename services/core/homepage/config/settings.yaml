@@ -1,15 +1,17 @@
 title: KHE Homelab
+# custom.css draws light and dark by the device; a fixed theme here only hides the toggle.
 theme: dark
 color: zinc
-headerStyle: underlined
-useEqualHeights: true
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
 layout:
-  Igapäev:
+  Pere:
     style: row
     columns: 4
   Veeb:
     style: row
     columns: 4
-  Infra:
+  Süsteem:
     style: row
-    columns: 3
+    columns: 4

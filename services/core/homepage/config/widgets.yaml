@@ -1,8 +1,15 @@
+- logo:
+    icon: /images/mark.svg
+    href: https://khe.ee
+
 - datetime:
-    text_size: l
+    locale: et
     format:
-      dateStyle: long
-      timeStyle: short
+      weekday: long
+      day: numeric
+      month: long
+      hour: 2-digit
+      minute: 2-digit
       hour12: false
 
 - openmeteo:
@@ -12,10 +19,3 @@
     timezone: Europe/Tallinn
     units: metric
     cache: 15
-
-- resources:
-    label: Docker VM root
-    cpu: true
-    memory: true
-    disk: /
-    expanded: true

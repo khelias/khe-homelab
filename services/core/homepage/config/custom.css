@@ -1,14 +1,235 @@
-/* Subtle gradient background */
-#page_container {
-  background: linear-gradient(160deg, #09090b 0%, #18181b 40%, #1c1c24 70%, #09090b 100%);
-  min-height: 100vh;
+/* The KHE family's look (khe-sites DESIGN.md): its colours, typeface and logos. */
+@font-face {
+  font-family: 'Familjen Grotesk';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/images/familjen-grotesk-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Familjen Grotesk';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/images/familjen-grotesk-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Card hover lift */
-.service {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+/* Light and dark */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f6f6f2, #0c0e0f);
+  --surface: light-dark(#ffffff, #15181a);
+  --sunken: light-dark(#eaeae4, #1d2124);
+  --ink: light-dark(#111315, #f1f2ee);
+  --muted: light-dark(#666b6e, #8b928f);
+  --rule: light-dark(#e2e2db, #252a2d);
+  --room: light-dark(#1f685c, #7ccbb9);
+  --fault: light-dark(#d12839, #f65d65);
 }
-.service:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.04);
+html,
+body,
+#page_wrapper,
+#inner_wrapper {
+  background: var(--paper) !important;
+  font-family: 'Familjen Grotesk', system-ui, sans-serif !important;
+}
+#inner_wrapper > .container {
+  max-width: 1112px;
+}
+#information-widgets *,
+#footer * {
+  color: var(--ink);
+}
+
+/* Header: the KHE.ee mark, the day, the weather */
+#information-widgets {
+  margin: 0 44px;
+  padding: 18px 0 0;
+}
+.information-widget-logo {
+  flex-flow: row nowrap;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.information-widget-logo > div {
+  margin-right: 8px;
+}
+.information-widget-logo img {
+  width: 36px !important;
+  height: 36px !important;
+}
+.information-widget-logo::before {
+  content: 'KHE';
+  order: 1;
+}
+.information-widget-logo::after {
+  content: '.ee';
+  order: 1;
+  color: var(--room);
+}
+.information-widget-datetime span {
+  font-size: 17px;
+  font-weight: 500;
+}
+.information-widget-datetime span::first-letter {
+  text-transform: uppercase;
+}
+
+/* Cards */
+.services-group {
+  margin-top: 18px;
+  padding: 0 12px;
+}
+.service-group-name {
+  font-size: 17px;
+  color: var(--muted);
+}
+.services-list {
+  gap: 10px;
+  margin-top: 10px;
+}
+.service-card {
+  height: 100%;
+  margin: 0;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.service-card:active {
+  background: var(--sunken);
+}
+@media (hover: hover) and (pointer: fine) {
+  .service-card:hover {
+    background: var(--sunken);
+  }
+}
+.service-card a:focus-visible {
+  outline: 2px solid var(--room);
+  border-radius: 8px;
+}
+.service-icon {
+  width: 56px;
+}
+.service-icon > * {
+  width: 40px !important;
+  height: 40px !important;
+}
+.service-icon img[src$='.svg']:not([src*='dashboard-icons']) {
+  border-radius: 22%;
+}
+.service-name {
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.service-description {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (prefers-color-scheme: light) {
+  .service-icon img[src$='-light.svg'] {
+    filter: invert(1);
+  }
+}
+
+/* A dot only when something is wrong */
+.docker-status-healthy,
+.docker-status-running {
+  display: none;
+}
+.docker-status > div {
+  background: var(--fault);
+}
+.docker-status-starting > div,
+.docker-status-unknown > div {
+  background: var(--muted);
+}
+
+/* A failed widget's bar is dark red in both themes */
+.service-card summary * {
+  color: #f3f3ee;
+}
+
+/* Live numbers */
+.service-container {
+  margin-top: 4px;
+  padding: 8px 8px 4px;
+  border-top: 1px solid var(--rule);
+}
+.service-block {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.service-block-value {
+  font: 500 14px ui-monospace, Consolas, monospace;
+  color: var(--ink);
+}
+.service-block-label {
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: none;
+  color: var(--muted);
+}
+.service-block[data-highlight-level='danger'] > * {
+  color: var(--fault);
+}
+
+/* Phone: two cards a row, live numbers across both; the phone shows the time itself */
+@media (max-width: 767px) {
+  #information-widgets {
+    margin: 0 16px;
+  }
+  #widgets-wrap {
+    flex-wrap: nowrap;
+  }
+  #information-widgets-right {
+    justify-content: flex-end;
+  }
+  .information-widget-datetime {
+    display: none;
+  }
+  .services-group {
+    padding: 0;
+  }
+  .services-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .service:has(.service-container, details) {
+    grid-column: 1 / -1;
+  }
+  .service-card {
+    padding: 4px;
+  }
+  .service-icon {
+    width: 44px;
+  }
+  .service-icon > * {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .service-name {
+    padding-right: 0;
+    font-size: 16px;
+  }
+  .service:not(:has(.service-container, details)) {
+    .service-title {
+      height: 100%;
+      min-height: 48px;
+    }
+    .service-description {
+      display: none;
+    }
+  }
 }

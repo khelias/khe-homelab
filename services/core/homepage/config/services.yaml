@@ -1,106 +1,82 @@
-- Igapäev:
+- Pere:
     - Immich:
-        icon: immich
+        icon: immich.svg
         href: https://photos.khe.ee
         description: Fotod ja videod
         server: my-docker
         container: immich-server
-        widget:
-          type: immich
-          url: http://immich-server:2283
-          key: "{{HOMEPAGE_VAR_IMMICH_API_KEY}}"
-          version: 2
     - Immich Swipe:
-        icon: mdi-gesture-swipe
+        icon: /images/swipe.svg
         href: https://swipe.khe.ee
         description: Fotode kiirvalik
         server: my-docker
-        container: immich-swipe
-    - Vaultwarden:
-        icon: vaultwarden
-        href: https://vault.khe.ee
-        description: Paroolihaldur
-        server: my-docker
-        container: vaultwarden
+        container: swipe
     - Home Assistant:
-        icon: home-assistant
+        icon: /images/house.svg
         href: https://home.khe.ee
         description: Kodu automaatika
         server: my-docker
         container: homeassistant
+    - Paperless:
+        icon: "mdi-leaf-#3fa35b"
+        href: https://docs.khe.ee
+        description: Pere dokumendid
+        server: my-docker
+        container: paperless
+    - Vaultwarden:
+        icon: vaultwarden-light.svg
+        href: https://vault.khe.ee
+        description: Paroolihaldur
+        server: my-docker
+        container: vaultwarden
     - Trips:
-        icon: mdi-map-marker-path
+        icon: /images/trips.svg
         href: https://trips.khe.ee
         description: Perereiside atlas
         server: my-docker
         container: trips
     - TREK:
-        icon: mdi-bag-suitcase
+        icon: https://cdn.jsdelivr.net/gh/mauriceboe/TREK@v5.3.0/client/public/icons/icon.svg
         href: https://trek.khe.ee
         description: Reiside plaanimine
         server: my-docker
         container: trek
-    - Paperless:
-        icon: paperless-ngx
-        href: https://docs.khe.ee
-        description: Pere dokumendid
+    - Unejänku:
+        icon: /images/stories.svg
+        href: https://stories.khe.ee
+        description: Unejutud
         server: my-docker
-        container: paperless
+        container: stories
 
 - Veeb:
     - khe.ee:
-        icon: mdi-web
+        icon: /images/mark.svg
         href: https://khe.ee
         description: Avaleht
         server: my-docker
         container: landing
     - Games:
-        icon: mdi-gamepad-variant
+        icon: /images/games.svg
         href: https://games.khe.ee
         description: Mängud
         server: my-docker
         container: games
+    - Riiul:
+        icon: /images/workshop.svg
+        href: https://workshop.khe.ee
+        description: Prinditööd
+        server: my-docker
+        container: workshop
     - Pages:
-        icon: mdi-file-document-outline
+        icon: /images/pages.svg
         href: https://pages.khe.ee
         description: Avaldatud lehed
         server: my-docker
         container: pages
-    - Draft:
-        icon: dufs
-        href: https://draft.khe.ee
-        description: Lehtede mustandid
-        server: my-docker
-        container: draft
 
-- Infra:
-    - Proxmox:
-        icon: proxmox
-        href: https://192.168.0.10:8006
-        description: Hypervisor
-        server: my-docker
-        container: homepage
-        widget:
-          type: proxmox
-          url: https://192.168.0.10:8006
-          username: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}"
-          password: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
-          node: pve
-          allowInsecure: true
-          fields: ["vms", "lxc", "resources.cpu", "resources.mem"]
-    - AdGuard:
-        icon: adguard-home
-        href: http://192.168.0.11:8080
-        description: DNS ja reklaamiblokk
-        server: my-docker
-        container: adguard
-        widget:
-          type: adguard
-          url: http://adguard:80
-          username: "{{HOMEPAGE_VAR_ADGUARD_USERNAME}}"
-          password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
+- Süsteem:
     - Uptime Kuma:
-        icon: uptime-kuma
+        icon: uptime-kuma.svg
         href: https://status.khe.ee
         description: Monitooring
         server: my-docker
@@ -110,19 +86,57 @@
           url: http://uptime-kuma:3001
           # The widget reads a status page; create one with this slug in Kuma.
           slug: homelab
+          fields: ["up", "down"]
+          highlight:
+            down:
+              numeric:
+                - level: danger
+                  when: gt
+                  value: 0
+    # No container of its own to watch: the numbers are its sign of life.
+    - Proxmox:
+        icon: proxmox.svg
+        href: https://192.168.0.10:8006
+        description: Hypervisor
+        widget:
+          type: proxmox
+          url: https://192.168.0.10:8006
+          username: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}"
+          password: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
+          node: pve
+          allowInsecure: true
+          fields: ["resources.cpu", "resources.mem"]
+    - AdGuard:
+        icon: adguard-home.svg
+        href: http://192.168.0.11:8080
+        description: DNS ja reklaamiblokk
+        server: my-docker
+        container: adguard
+        widget:
+          type: adguard
+          url: http://adguard:80
+          username: "{{HOMEPAGE_VAR_ADGUARD_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
+          fields: ["blocked"]
     - Grafana:
-        icon: grafana
+        icon: grafana.svg
         href: http://192.168.0.11:3030
         description: Logid ja hoiatused
         server: my-docker
         container: grafana
     - Külastajad:
-        icon: grafana
+        icon: /images/visitors.svg
         href: http://192.168.0.11:3030/d/khe-visitors
-        description: Külastused ja tõkestatud päringud Cloudflare'ist
+        description: Veebi külastused
     - NPM:
-        icon: nginx-proxy-manager
+        icon: nginx-proxy-manager.svg
         href: http://192.168.0.11:81
         description: Reverse proxy
         server: my-docker
         container: nginx-proxy-manager
+    - Draft:
+        icon: /images/draft.svg
+        href: https://draft.khe.ee
+        description: Lehtede mustandid
+        server: my-docker
+        container: draft
