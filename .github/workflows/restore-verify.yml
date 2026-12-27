@@ -21,12 +21,16 @@ concurrency:
 jobs:
   verify:
     name: Restore latest immich dump
+    # keeps a run by hand off a branch picked by mistake
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, homelab]
     timeout-minutes: 20
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Restore + smoke test
         run: ./scripts/restore-verify.sh

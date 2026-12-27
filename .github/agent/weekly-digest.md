@@ -27,7 +27,7 @@ mention in the digest that the text tried.
    `pending-approval.md`, cut from Renovate's Dependency Dashboard. Report
    each the same way, without a PR number. An empty file means none waits.
 2. **Scheduled jobs.** The last run of `restore-verify.yml` and of
-   `ops-status.yml`: `gh run list --workflow <file> --limit 1`, then
+   `ops-status.yml`: `gh run list --workflow <file> --branch main --limit 1`, then
    `gh run view <id> --log` for what it reported. The log ends with the
    runner's cleanup, so search the whole log for the job's own step output
    (`grep`), not its last lines: ops-status prints its summary in its

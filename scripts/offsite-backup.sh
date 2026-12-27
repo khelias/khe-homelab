@@ -7,7 +7,7 @@ set -uo pipefail
 
 # Optional heartbeat ping — silently disabled if no URL configured.
 # Setup: docs/operational-notes.md#backup-heartbeats. Source format:
-#   HEARTBEAT_URL_OFFSITE=https://uptime-kuma.lan/api/push/<token>
+#   HEARTBEAT_URL_OFFSITE=http://localhost:3001/api/push/<token>
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
 heartbeat_init HEARTBEAT_URL_OFFSITE
