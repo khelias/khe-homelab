@@ -11,6 +11,7 @@ on:
       - 'scripts/homelab-status.sh'
       - 'scripts/retire-stack.sh'
       - 'scripts/jobs/**'
+      - 'docs/operational-notes.md'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
     inputs:

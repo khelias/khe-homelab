@@ -163,8 +163,9 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
   `scripts/deploy.sh`, `scripts/deploy-stacks.sh`, `scripts/lib.sh` (which
   deploy-stacks.sh and the cron backups source), `scripts/homelab-status.sh`,
   `scripts/retire-stack.sh` (the status timer runs those two from the VM
-  checkout), `scripts/jobs/**` (the dispatcher's jobs) or the workflow
-  changes: the runner pulls `/home/khe/homelab`
+  checkout), `scripts/jobs/**` (the dispatcher's jobs),
+  `docs/operational-notes.md` (the status check reads its Uptime Kuma table)
+  or the workflow changes: the runner pulls `/home/khe/homelab`
   with `git pull --ff-only` and deploys the stacks changed since
   `.deploy/last-successful-sha`, running a stack's `pre-deploy.sh` before
   (Paperless's first `.env`) and `post-deploy.sh` after its `up -d`

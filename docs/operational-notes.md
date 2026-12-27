@@ -1367,9 +1367,8 @@ for 40 min (`KumaCheckNotRunning`). It reads a Kuma API key (Settings, API
 Keys) from `/home/khe/.config/kuma/metrics-key`, mode 600. A paused monitor
 counts as missing. A push monitor is back in `/metrics` after it or Kuma
 restarts only with its next push or missed beat, so an absent one is only
-noted until 8 days after it was last there, or first missed. An edit to the
-table reaches the VM with the next deploy, and a docs-only push starts none:
-`gh workflow run deploy.yml`.
+noted until 8 days after it was last there, or first missed. A push that
+changes this file deploys it to the VM.
 
 | Monitor | Type |
 |---|---|
