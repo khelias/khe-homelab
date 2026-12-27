@@ -1,7 +1,7 @@
 name: Edge Fallback
 
-# Hourly copy of what the homelab serves on khe.ee and games.khe.ee to the
-# two Cloudflare Workers that answer when the homelab does not (estate
+# Hourly copy of what the homelab serves on khe.ee, games.khe.ee and
+# lallipall.ee to the three Cloudflare Workers that answer when the homelab does not (estate
 # ADR-016). A site is deployed only when its staged tree or the Worker
 # changed since the last deploy. Never on a PR: the job holds a
 # deploy token on the self-hosted runner.
