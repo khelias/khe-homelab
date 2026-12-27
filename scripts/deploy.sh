@@ -34,6 +34,9 @@ case "$ACTION" in
       dir="$SERVICES_DIR/$service"
       if [ -f "$dir/docker-compose.yml" ]; then
         echo "Starting $service..."
+        if [ -x "$dir/pre-deploy.sh" ]; then
+          "$dir/pre-deploy.sh"
+        fi
         docker compose -f "$dir/docker-compose.yml" up -d
         if [ -x "$dir/post-deploy.sh" ]; then
           "$dir/post-deploy.sh"

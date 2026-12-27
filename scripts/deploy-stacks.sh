@@ -68,6 +68,9 @@ deploy_stack() {
   fi
 
   echo "::group::Deploy $service"
+  if [ -x "$dir/pre-deploy.sh" ]; then
+    "$dir/pre-deploy.sh"
+  fi
   docker compose -f "$compose" config -q
   docker compose -f "$compose" build --pull
   create_data_dirs "$compose"

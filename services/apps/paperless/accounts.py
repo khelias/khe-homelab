@@ -47,7 +47,7 @@ with transaction.atomic():
     family.permissions.set(
         rights(("view", "add", "change"), ("document",))
         | rights(("view", "add", "change", "delete"), LABELS)
-        | rights(("view", "change"), ("uisettings",))
+        | rights(("view", "add", "change"), ("uisettings",))
     )
 
     agent, created = User.objects.get_or_create(username="claude")

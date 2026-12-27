@@ -668,16 +668,9 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   ([why](service-choices.md#document-base---paperless-ngx)), with a Valkey for
   its queue. LAN and Tailscale only: AdGuard rewrite, NPM host to
   `http://paperless:8000` with no upload limit, never a tunnel route.
-- **First start.** `.env` comes before the deploy, or the deploy stops at the
-  missing values. The admin it makes gets a random password, which the operator
-  then replaces with their own:
-
-  ```bash
-  mkdir -p services/apps/paperless
-  (umask 077 && printf 'PAPERLESS_SECRET_KEY=%s\nPAPERLESS_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 48)" "$(openssl rand -hex 24)" > services/apps/paperless/.env)
-  ```
-
-  After the deploy:
+- **First start.** The stack's `pre-deploy.sh` makes `.env` with two random
+  values. The admin starts with one of them as its password, which the operator
+  replaces at once with their own:
 
   ```bash
   docker exec -it -u paperless paperless python3 manage.py changepassword admin
