@@ -187,7 +187,7 @@ this repo is bounded by the required `validate.yml` check:
   shift until it is set by hand.
 
 The pages that git-sync containers fetch are outside that check: khe.ee and the
-games hub's front page from khe-sites, games.khe.ee/study from khe-study,
+games hub's front page from khe-sites, lallipall.ee and games.khe.ee/study from khe-study,
 khe.ee/workshop from khe-workshop. Each looks at its repo's branch `site` every two minutes, so whoever can push to that
 repo can put pages and scripts on the site within minutes. They get no further:
 the containers hold no credential, have no Docker socket and write one folder
@@ -423,7 +423,7 @@ Independent layers, each a way in with its own control:
 
 The router forwards no ports; the internet reaches the homelab only through
 Cloudflare Tunnel. The edge fallback Workers sit in front of the tunnel on
-`khe.ee/*` and `games.khe.ee/*` and add no path into the homelab: they
+`khe.ee/*`, `games.khe.ee/*` and `lallipall.ee/*` and add no path into the homelab: they
 forward the request as it came and, on failure, answer from their own copy. Docker-published ports bypass UFW, because Docker's
 iptables rules come before UFW's, so every published port (Grafana's 3030
 included) is reachable from the LAN and over the Tailscale subnet route,

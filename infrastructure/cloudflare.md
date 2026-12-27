@@ -283,8 +283,8 @@ Read on 2026-12-06; left as they are.
 - Browser Cache TTL 4 h (turns `no-cache` on `.js` into 4 h), cache level
   Standard (`aggressive` in the API), edge cache TTL 2 h; no cache, configuration or page
   rules.
-- Web Analytics: two sites (`khe.ee`, `games.khe.ee`), automatic injection
-  off on both; the beacon loads only through the consent banner.
+- Web Analytics: three sites (`khe.ee`, `games.khe.ee`, `lallipall.ee`),
+  automatic injection off on each; the beacon loads only through the consent banner.
 - Notifications: the default billing budget alert and a tunnel health alert
   (all tunnels, account e-mail, set 2026-12-06). The Free plan offers no
   Universal SSL alert.

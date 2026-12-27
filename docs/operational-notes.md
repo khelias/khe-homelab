@@ -100,21 +100,21 @@ file in every session is wasteful; the entries are independent.
 
 ## Edge fallback
 
-Two Cloudflare Workers hold a copy of the static `khe.ee` and `games.khe.ee`
-sites and answer only when the homelab does not ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md); routes and
+Three Cloudflare Workers hold a copy of the static `khe.ee`, `games.khe.ee`
+and `lallipall.ee` sites and answer only when the homelab does not ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md); routes and
 token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
 
 - **Is it serving?** A response from the copy carries `X-KHE-Fallback: 1`:
   `curl -sI https://khe.ee/ | grep -i x-khe-fallback`, from outside the home
   network (inside it `khe.ee` goes to NPM). `https://khe.ee/healthz`,
-  `https://games.khe.ee/healthz` and `/adventure/api/*` never come from the copy, so they fail during an outage.
+  `https://games.khe.ee/healthz`, `https://lallipall.ee/healthz` and `/adventure/api/*` never come from the copy, so they fail during an outage.
   In fallback the adventure game opens and says that there is no connection when
   a game is started: the rooms are in the proxy, which is down.
 - **Sync.** `edge-fallback.yml` runs hourly on the homelab runner:
   `scripts/edge-fallback-stage.sh` copies `khe/` and `games/` in
   `/srv/data/sites/published/current`, `/srv/data/trips/share`,
   `/srv/data/trips/published/current/trips`,
-  `/srv/data/games/published/current/study`, `/srv/data/stories/public` without its `audio/`,
+  `/srv/data/games/published/current/study` and `/srv/data/games/published/current/lallipall`, `/srv/data/stories/public` without its `audio/`,
   `/srv/data/ha-demo/public/demo`, `/srv/data/workshop/public/current/workshop`,
   and the pinned `adventure-web` image's build into
   `.stage/`, and each site is deployed only when its tree or the Worker
@@ -124,15 +124,15 @@ token in [cloudflare.md](../infrastructure/cloudflare.md#workers-routes)).
 - **Force a sync:** `gh workflow run edge-fallback.yml -R khelias/khe-homelab`.
   To redeploy an unchanged tree, delete the site's hash file on the runner
   first.
-- **Turn it off:** delete the two routes in the dashboard (Workers & Pages →
+- **Turn it off:** delete the three routes in the dashboard (Workers & Pages →
   the Worker → Domains & Routes); the sites behave as before at once. Disable
   `edge-fallback.yml` so the sync stops too.
 - **Changing nginx:** a header, redirect or SPA-fallback change in the
-  landing or games `nginx.conf` or their header include files goes into
+  landing or games `nginx.conf` (lallipall.ee is a server block of the latter) or their header include files goes into
   `infrastructure/edge-fallback/src/rules.mjs` in the same commit;
   `node --test infrastructure/edge-fallback/test/` (also the workspace
   commit gate) fails on header drift. A new public tree under `khe.ee` or
-  `games.khe.ee` reaches the copy only through the staging script's
+  `games.khe.ee` or `lallipall.ee` reaches the copy only through the staging script's
   allowlist.
 - **Installed apps** ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)):
   each app's manifest and HTML are served `no-cache` and its `sw.js` `private,
@@ -1379,6 +1379,7 @@ table reaches the VM with the next deploy, and a docs-only push starts none:
 | Home Assistant | http |
 | Homepage | http |
 | Immich | http |
+| Lallipall | http |
 | Landing | http |
 | Loki | http |
 | Makett access gate | http |
