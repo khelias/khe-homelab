@@ -34,7 +34,7 @@ Six layers, each catching what the others miss; how each works is in
 4. Uptime Kuma pushes a Telegram alert when a service goes down.
 5. UptimeRobot and healthchecks.io alert from outside when the homelab or
    its alerting goes quiet.
-6. A Cloudflare Worker serves a static copy of khe.ee and games.khe.ee while
+6. A Cloudflare Worker serves a static copy of khe.ee, games.khe.ee and lallipall.ee while
    the homelab is down.
 
 ## Run it
