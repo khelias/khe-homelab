@@ -114,10 +114,9 @@ case "$site" in
     ;;
   games)
     page / "<html"
-    page /study/ "/study/assets/"
-    page /study/some/deep/link "/study/assets/"
+    page /study/ "lallipall.ee"
+    page /study/some/deep/link "lallipall.ee"
     page /adventure/ "/adventure/assets/"
-    asset /study/
     asset /adventure/
     expect_header / Strict-Transport-Security "max-age=31536000; includeSubDomains"
     ;;

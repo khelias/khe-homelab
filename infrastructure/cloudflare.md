@@ -1,6 +1,6 @@
 # Cloudflare Configuration
 
-Last checked against the dashboard: 2026-12-06.
+Last checked against the dashboard: 2026-12-06 (lallipall.ee: 2026-12-27).
 
 Configuration lives in the Cloudflare dashboard (dash.cloudflare.com).
 Not managed as code — document changes here manually.
@@ -19,6 +19,7 @@ Tunnel routes directly to Docker containers. LAN traffic goes via NPM (split-hor
 | photos.khe.ee       | immich-server:2283          | immich-server:2283          | NPM: unlimited upload, 600s timeout; on both routes that name is the `immich-gate` nginx, which limits sign-ins ([notes](../docs/operational-notes.md#immich)) |
 | status.khe.ee       | uptime-kuma:3001            | uptime-kuma:3001            | CF Access (external only), like dash; Kuma keeps its own login |
 | games.khe.ee        | games:80                    | — (CF only)                 | no AdGuard rewrite; edge fallback Worker on `games.khe.ee/*` ([Workers routes](#workers-routes)) |
+| lallipall.ee        | games:80                    | — (CF only)                 | public; Lallipall, the games nginx's second server; no AdGuard rewrite; edge fallback Worker on `lallipall.ee/*` |
 | trips.khe.ee        | trips:80                    | trips:80                    | CF Access (external only), like dash |
 | stories.khe.ee      | stories:80                  | stories:80                  | CF Access (external only), its own application; never in the edge copy |
 | workshop.khe.ee     | workshop:80                 | workshop:80                 | CF Access (external only), like dash; Riiul's private room ([estate ADR-056](https://github.com/khelias/khe-architecture/blob/main/decisions/056-the-workshop-publishes-its-own-rooms.md)); never in the edge copy |
@@ -31,18 +32,21 @@ Not exposed via tunnel (LAN only): AdGuard (:8080), NPM admin (:81), Proxmox (:8
 ## Zone: lallipall.ee
 
 Free plan, since 2026-12-26; registered at Veebimajutus (Elkdata), whose
-nameservers were replaced with Cloudflare's. Nothing is served there: one
-Redirect Rule (Rules → Redirect Rules) sends every request, `www` too, to
-`https://games.khe.ee/study` with its path and query kept. It is a 302, since
-the app may move there later. The app stays at `games.khe.ee/study` until then,
-because a learner's progress is kept per address. The `A` and `www` records
-have to stay proxied, or the rule does not run; the rest are the registrar's
-defaults, imported and unused.
+nameservers were replaced with Cloudflare's. Since 2026-12-27 the name serves
+Lallipall through the tunnel (the table above), and games.khe.ee/study/ sends
+visitors there. Always Use HTTPS is on and the minimum TLS is 1.2. Its Web
+Analytics site uses the JS snippet, so nothing is injected before consent. One
+Redirect Rule sends `www.lallipall.ee` to `https://lallipall.ee` with path and
+query kept (301); the `www` record has to stay proxied, or the rule does not
+run. The other records are the registrar's defaults, imported and unused.
+
+lallipall.ee and khe.ee each have a `google-site-verification` TXT record at
+the zone's root, which keeps their Search Console properties verified.
 
 ## Workers routes
 
 Workers & Pages → the Worker → Settings → Domains & Routes. The edge
-fallback ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md)): two Workers with a static copy of the sites, deployed
+fallback ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md)): three Workers with a static copy of the sites, deployed
 by `.github/workflows/edge-fallback.yml` from
 [`edge-fallback/`](edge-fallback/). Wrangler deploys the script and assets
 only; the routes are set here, because routes Wrangler deploys overwrite
@@ -52,17 +56,19 @@ the failure mode.
 |-------|--------|--------------|
 | `khe.ee/*` | `khe-fallback-khe-ee` | Fail open (as set; the route list in the dashboard and API does not show it, so the 2026-12-06 read did not confirm it) |
 | `games.khe.ee/*` | `khe-fallback-games` | Fail open (same) |
+| `lallipall.ee/*` | `khe-fallback-lallipall-ee` | Fail open (chosen 2026-12-27) |
 
 - Every request goes to the tunnel first and gets its answer unchanged; the
   copy answers only on a 5xx, a timeout (5 s) or no connection, with
   `X-KHE-Fallback: 1`.
 - Never from the copy: `khe.ee/healthz`, `games.khe.ee/healthz`,
+  `lallipall.ee/healthz`,
   `games.khe.ee/adventure/api/*` and
   any request that is not GET or HEAD. With the homelab down they fail, so
   UptimeRobot (on `https://khe.ee/healthz`) still sees the outage.
 - Fail open: once the free quota (100,000 requests a day) is spent, requests
   go straight to the origin, as if no Worker existed.
-- `workers.dev` and Preview URLs are off for both Workers, so the copy is
+- `workers.dev` and Preview URLs are off for all three Workers, so the copy is
   reachable only through these routes.
 - Why a route and not Pages: a Pages custom domain replaces the hostname's
   DNS record, which points at the tunnel, so Pages and the tunnel cannot
