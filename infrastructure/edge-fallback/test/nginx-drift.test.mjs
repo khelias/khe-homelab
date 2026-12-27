@@ -29,7 +29,8 @@ function blockHeaders(conf, opening) {
   const start = text.indexOf(opening);
   assert.notEqual(start, -1, `${opening} not in ${conf}/nginx.conf`);
   const rest = text.slice(start + opening.length);
-  const block = rest.slice(0, rest.search(/\n\s*location /));
+  // Or to the end of its server, where the file holds another one.
+  const block = rest.slice(0, rest.search(/\n\s*location |\n\}/));
   const cspMap = text.slice(text.indexOf("map $uri $csp_khe {"));
   const csp = cspMap.match(/default "([^"]*)";/)?.[1];
   return Object.fromEntries(
@@ -44,6 +45,7 @@ const BLOCKS = [
   ["landing", "location ^~ /stories/ {", "stories"],
   ["landing", "location = /stories/manifest.webmanifest {", "stories"],
   ["games", "server {", "games"],
+  ["games", "server_name lallipall.ee;", "lallipall"],
 ];
 
 // Every other location with its own headers sends its set's security
@@ -63,6 +65,11 @@ const NESTED = [
   ["games", "location = /study/manifest.webmanifest {", "games"],
   ["games", "location /study/assets/ {", "games"],
   ["games", "location /adventure/api/ {", "games"],
+  ["games", "location / {\n        try_files $uri $uri/ /index.html", "lallipall"],
+  ["games", "location = /sw.js {", "lallipall"],
+  ["games", "location = /manifest.webmanifest {", "lallipall"],
+  ["games", "location /assets/ {", "lallipall"],
+  ["games", "location = /assets/analytics-consent.js {", "lallipall"],
 ];
 const security = (headers) => Object.fromEntries(Object.entries(headers).filter(([name]) => name !== "Cache-Control"));
 

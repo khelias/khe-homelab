@@ -40,7 +40,7 @@ export const origins = {
     }),
 };
 
-const HOSTS = { khe: "https://khe.ee", games: "https://games.khe.ee" };
+const HOSTS = { khe: "https://khe.ee", games: "https://games.khe.ee", lallipall: "https://lallipall.ee" };
 
 // Requests `path` on `site` with the origin stubbed; records what reached it.
 export async function request(site, path, { origin = origins.status(530), method = "GET", timeoutMs = 50 } = {}) {

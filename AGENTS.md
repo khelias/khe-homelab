@@ -127,11 +127,11 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
    model change into `SECURITY.md`.
 8. **The edge fallback mirrors the landing and games nginx**
    ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md)).
-   Two Cloudflare Workers (`infrastructure/edge-fallback/`) serve a copy of
-   the static sites when the homelab answers 5xx or not at all. A header,
+   Three Cloudflare Workers (`infrastructure/edge-fallback/`), one a site, serve
+   a copy of the static sites when the homelab answers 5xx or not at all. A header,
    redirect or SPA-fallback change in `services/apps/landing/nginx.conf` or
    `services/apps/games/nginx.conf`, or in the header sets they include
-   (`landing/*-headers.conf`, `games/headers.conf`), is mirrored in
+   (`landing/*-headers.conf`, `games/*headers.conf`), is mirrored in
    `infrastructure/edge-fallback/src/rules.mjs` in the same commit; the
    Worker tests catch header drift. The allowlist in
    `scripts/edge-fallback-stage.sh` is the only way a tree reaches the copy:
@@ -143,7 +143,8 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
    its `/assets/analytics-consent.js`
    ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)),
    so a route change keeps that path on the launcher, in the games nginx,
-   in `rules.mjs` and in the staged copy.
+   in `rules.mjs` and in the staged copy. lallipall.ee, the games nginx's second
+   server, serves the same banner file from that build.
 
 ## Access and operations
 

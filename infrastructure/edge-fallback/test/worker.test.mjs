@@ -45,6 +45,7 @@ describe("never falls back", () => {
   for (const [site, path] of [
     ["games", "/study/sw.js"],
     ["games", "/adventure/sw.js"],
+    ["lallipall", "/sw.js"],
     ["khe", "/stories/sw.js"],
   ]) {
     test(`${path} gets the origin's 530, so an outage cannot change a worker`, async () => {
@@ -386,5 +387,24 @@ describe("headers", () => {
   test("the landing carries its CSP", async () => {
     const { response } = await request("khe", "/");
     assert.match(response.headers.get("Content-Security-Policy"), /^default-src 'self'/);
+  });
+});
+
+describe("lallipall.ee", () => {
+  for (const path of ["/", "/games/balance-scale"]) {
+    test(`${path} is the app, asked again on every visit`, async () => {
+      const { response, body } = await request("lallipall", path);
+      assert.equal(response.status, 200);
+      assert.match(body, /<title>Lallipall</);
+      assert.equal(response.headers.get("Cache-Control"), "no-cache");
+      assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000");
+    });
+  }
+
+  test("the consent banner is served beside the app, not kept for a year", async () => {
+    const { response, body } = await request("lallipall", "/assets/analytics-consent.js");
+    assert.equal(response.status, 200);
+    assert.match(body, /consent/);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-cache");
   });
 });

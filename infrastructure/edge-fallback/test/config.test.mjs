@@ -11,7 +11,7 @@ function parseJsonc(text) {
 }
 
 const config = parseJsonc(readFileSync(join(import.meta.dirname, "../wrangler.jsonc"), "utf8"));
-const PRODUCTION = { khe: "khe-fallback-khe-ee", games: "khe-fallback-games" };
+const PRODUCTION = { khe: "khe-fallback-khe-ee", games: "khe-fallback-games", lallipall: "khe-fallback-lallipall-ee" };
 
 test("the top level has no routes and no side doors", () => {
   assert.equal(config.routes, undefined);

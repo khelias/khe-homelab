@@ -41,7 +41,7 @@ Fast storage (NVMe, 2TB) holds the VM root + DB volumes; bulk storage (ZFS mirro
 | | **immich-swipe** | none once NPM points `swipe.khe.ee` at `swipe` | The earlier triage frontend, kept until the first period is written from the new page, then retired |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/vaultwarden.svg" width="22" /> | **Vaultwarden** | `vault.khe.ee` | Password manager with Passkey support |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/uptime-kuma.svg" width="22" /> | **Uptime Kuma** | `status.khe.ee` | Service monitoring and alerts (CF Access protected) |
-| 🎮 | **games hub** | `games.khe.ee` | Launcher, khe-study (`/study/`) and khe-ai-adventure (`/adventure/`), auto-deployed from GitHub |
+| 🎮 | **games hub** | `games.khe.ee` | Launcher, khe-study (`/study/`, and lallipall.ee from its own server block) and khe-ai-adventure (`/adventure/`), auto-deployed from GitHub |
 | 🗺️ | **trips** | `trips.khe.ee` | Private family trip atlas, CF Access protected, own GitHub runner; a read-only reader of TREK answers `/api/` |
 | 🧳 | **TREK** | `trek.khe.ee` | Trip planner with its own login and second factor, holds the family's trips, in trips' look, which an nginx in front adds ([why](docs/service-choices.md#trip-planner---trek)); pictures and database in local volumes |
 | 🗄️ | **Paperless** | `docs.khe.ee` (LAN + Tailscale) | The family's one document base: scans, contracts, bills, statements and our own reports, searchable by what is in them; the workspace agent files there and cannot delete ([why](docs/service-choices.md#document-base---paperless-ngx)) |
@@ -122,7 +122,7 @@ Six layers, each catching what the others miss:
    ([dead-man's switch](docs/operational-notes.md#dead-mans-switch)). These
    notify when the VM, Proxmox, the home internet or layer 4 itself is down.
 6. **Whole homelab down, static copy at the edge.** A Cloudflare Worker in
-   front of `khe.ee` and `games.khe.ee` serves an hourly copy of the static
+   front of `khe.ee`, `games.khe.ee` and `lallipall.ee` serves an hourly copy of the static
    sites when the homelab answers 5xx or not at all
    ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md)). Visitors outside the home network still get the
    pages; the APIs and `/healthz` fail as they should, so layer 5 still

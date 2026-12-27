@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Stages the trees the Cloudflare edge fallback serves (estate ADR-016):
-# <out-dir>/khe/ for khe.ee and <out-dir>/games/ for games.khe.ee, copied
-# from what the homelab serves. The sources below are the whole allowlist:
+# <out-dir>/khe/ for khe.ee, <out-dir>/games/ for games.khe.ee and
+# <out-dir>/lallipall/ for lallipall.ee, copied from what the homelab serves. The sources below are the whole allowlist:
 # a tree that is not named here never reaches the copy, and the private
 # khe-trips atlas (/srv/data/trips/app) is not one of them.
 #
 #   edge-fallback-stage.sh [--fixtures] <out-dir>
 #
 # EF_SITES_ROOT, EF_SHARE_ROOT, EF_DEMO_ROOT, EF_STORIES_ROOT, EF_HA_DEMO_ROOT, EF_WORKSHOP_ROOT,
-# EF_LAUNCHER_ROOT, EF_STUDY_ROOT and EF_ADVENTURE_ROOT replace one source each; EF_ADVENTURE_ROOT also skips
+# EF_LAUNCHER_ROOT, EF_STUDY_ROOT, EF_LALLIPALL_ROOT and EF_ADVENTURE_ROOT replace one source each; EF_ADVENTURE_ROOT also skips
 # copying the adventure build out of its image. --fixtures stages the test
 # tree in infrastructure/edge-fallback/test/fixtures/ instead.
 # Prints "<site> <tree hash>" per site. Runs on the homelab runner and, for
@@ -36,7 +36,7 @@ out="$1"
 if $fixtures; then
   fx="$repo/infrastructure/edge-fallback/test/fixtures"
   EF_SITES_ROOT="$fx/sites" EF_SHARE_ROOT="$fx/share" EF_DEMO_ROOT="$fx/demo" EF_STORIES_ROOT="$fx/stories" EF_HA_DEMO_ROOT="$fx/ha-demo" EF_WORKSHOP_ROOT="$fx/workshop"
-  EF_LAUNCHER_ROOT="$fx/launcher" EF_STUDY_ROOT="$fx/study" EF_ADVENTURE_ROOT="$fx/adventure"
+  EF_LAUNCHER_ROOT="$fx/launcher" EF_STUDY_ROOT="$fx/study" EF_LALLIPALL_ROOT="$fx/lallipall" EF_ADVENTURE_ROOT="$fx/adventure"
 fi
 sites_root="${EF_SITES_ROOT:-/srv/data/sites/published/current/khe}"
 share_root="${EF_SHARE_ROOT:-/srv/data/trips/share}"
@@ -49,6 +49,7 @@ workshop_root="${EF_WORKSHOP_ROOT:-/srv/data/workshop/public/current/workshop}"
 ha_demo_root="${EF_HA_DEMO_ROOT:-/srv/data/ha-demo/public/demo}"
 launcher_root="${EF_LAUNCHER_ROOT:-/srv/data/sites/published/current/games}"
 study_root="${EF_STUDY_ROOT:-/srv/data/games/published/current/study}"
+lallipall_root="${EF_LALLIPALL_ROOT:-/srv/data/games/published/current/lallipall}"
 adventure_root="${EF_ADVENTURE_ROOT:-}"
 
 # Only a directory this script made is emptied, so a wrong <out-dir> fails
@@ -109,6 +110,10 @@ rm -rf "$out/khe/stories/audio"
 no_overlap "$launcher_root" study adventure
 copy_tree "$launcher_root" "$out/games"
 copy_tree "$study_root" "$out/games/study"
+copy_tree "$lallipall_root" "$out/lallipall"
+# The consent banner is khe-sites', served beside the app (estate ADR-019).
+mkdir -p "$out/lallipall/assets"
+cp "$out/games/assets/analytics-consent.js" "$out/lallipall/assets/"
 
 if [ -n "$adventure_root" ]; then
   copy_tree "$adventure_root" "$out/games/adventure"
@@ -152,7 +157,7 @@ else
   sha=(shasum -a 256)
 fi
 
-for site in khe games; do
+for site in khe games lallipall; do
   files="$(find "$out/$site" -type f | wc -l | tr -d ' ')"
   [ "$files" -le "$max_files" ] || die "$site has $files files, over the $max_files a Worker version holds"
   big="$(find "$out/$site" -type f -size +"${max_file_mib}M" | head -1)"

@@ -63,6 +63,7 @@ export const HEADER_SETS = {
     "Content-Security-Policy": CSP_GAMES,
   },
 };
+HEADER_SETS.lallipall = { ...HEADER_SETS.games, "Strict-Transport-Security": "max-age=31536000" };
 HEADER_SETS.kheHa = { ...HEADER_SETS.khe, "Content-Security-Policy": CSP_KHE_HA };
 HEADER_SETS.kheHaDemo = { ...HEADER_SETS.khe, "Content-Security-Policy": CSP_KHE_HA_DEMO };
 const haHeaders = (p) => (p.startsWith("/ha/demo/") ? "kheHaDemo" : "kheHa");
@@ -102,6 +103,7 @@ const isServiceWorker = (path) => path.endsWith("/sw.js");
 export const PASS_THROUGH = {
   khe: (path) => path === "/healthz" || isServiceWorker(path),
   games: (path) => path === "/healthz" || path.startsWith("/adventure/api/") || isServiceWorker(path),
+  lallipall: (path) => path === "/healthz" || isServiceWorker(path),
 };
 
 const MANIFEST_TYPE = "application/manifest+json";
@@ -161,7 +163,14 @@ const gamesLocations = [
   [() => true, { file: true, dir: true, missPage: "/404.html" }],
 ];
 
-const LOCATIONS = { khe: kheLocations, games: gamesLocations };
+const lallipallLocations = [
+  [(p) => p === "/assets/analytics-consent.js", { file: true, cache: onSuccess("private, no-cache") }],
+  [(p) => p === "/manifest.webmanifest", { file: true, cache: "no-cache", type: MANIFEST_TYPE }],
+  [(p) => p.startsWith("/assets/"), { file: true, cache: onSuccess("public, max-age=31536000, immutable", "public, immutable") }],
+  [() => true, { file: true, dir: true, fallback: "/index.html", cache: "no-cache" }],
+];
+
+const LOCATIONS = { khe: kheLocations, games: gamesLocations, lallipall: lallipallLocations };
 
 // landing's $lang_page map (khe-sites ADR-001): "<path>:<lang>" to the page in
 // that language, for a ?lang that differs from the page's.

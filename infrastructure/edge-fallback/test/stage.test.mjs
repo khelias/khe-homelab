@@ -27,7 +27,7 @@ function stage(out, roots) {
   const env = { ...process.env };
   const trees = {
     SITES: "sites", SHARE: "share", DEMO: "demo", STORIES: "stories", HA_DEMO: "ha-demo",
-    WORKSHOP: "workshop", LAUNCHER: "launcher", STUDY: "study", ADVENTURE: "adventure",
+    WORKSHOP: "workshop", LAUNCHER: "launcher", STUDY: "study", LALLIPALL: "lallipall", ADVENTURE: "adventure",
   };
   for (const [key, tree] of Object.entries(trees)) env[`EF_${key}_ROOT`] = roots[key] ?? join(fixtures, tree);
   return execFileSync("bash", [script, join(work, out)], { env, encoding: "utf8", stdio: "pipe" });
@@ -39,7 +39,7 @@ test("a tree behind git-sync's link is staged", () => {
   assert.ok(existsSync(join(work, "out-plain", "khe", "index.html")));
 });
 
-for (const key of ["SITES", "LAUNCHER", "WORKSHOP", "DEMO"]) {
+for (const key of ["SITES", "LAUNCHER", "WORKSHOP", "DEMO", "LALLIPALL"]) {
   test(`${key}: a branch whose folder is itself a link does not reach the copy`, () => {
     const secret = join(work, `secret-${key}`);
     mkdirSync(secret);

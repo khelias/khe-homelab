@@ -39,6 +39,19 @@
         "not_found_handling": "none"
       }
     },
+    "lallipall": {
+      "name": "khe-fallback-lallipall-ee",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": { "SITE": "lallipall" },
+      "assets": {
+        "directory": ".stage/lallipall/",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none",
+        "not_found_handling": "none"
+      }
+    },
     // Local runs only: the origin is a closed port, so every request takes
     // the fallback path.
     "dev-khe": {
@@ -61,6 +74,19 @@
       "vars": { "SITE": "games", "ORIGIN_URL": "http://127.0.0.1:9" },
       "assets": {
         "directory": ".stage/games/",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none",
+        "not_found_handling": "none"
+      }
+    },
+    "dev-lallipall": {
+      "name": "khe-fallback-dev-lallipall",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": { "SITE": "lallipall", "ORIGIN_URL": "http://127.0.0.1:9" },
+      "assets": {
+        "directory": ".stage/lallipall/",
         "binding": "ASSETS",
         "run_worker_first": true,
         "html_handling": "none",

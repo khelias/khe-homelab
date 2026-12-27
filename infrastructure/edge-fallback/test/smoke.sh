@@ -3,7 +3,7 @@
 # (estate ADR-016): pages, one hashed asset per app, a hard 404 and the
 # noindex and HSTS headers.
 #
-#   smoke.sh [--require-fallback] <base-url> <khe|games>
+#   smoke.sh [--require-fallback] <base-url> <khe|games|lallipall>
 #
 # --require-fallback also requires X-KHE-Fallback: 1 on every page, which
 # proves the copy answered; without it the origin may answer. SHARE_SLUG
@@ -16,7 +16,7 @@ if [ "${1:-}" = "--require-fallback" ]; then
   require_fallback=true
   shift
 fi
-[ $# -eq 2 ] || { echo "usage: smoke.sh [--require-fallback] <base-url> <khe|games>" >&2; exit 2; }
+[ $# -eq 2 ] || { echo "usage: smoke.sh [--require-fallback] <base-url> <khe|games|lallipall>" >&2; exit 2; }
 base="${1%/}"
 site="$2"
 
@@ -120,6 +120,13 @@ case "$site" in
     asset /study/
     asset /adventure/
     expect_header / Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    ;;
+  lallipall)
+    page / "/assets/"
+    page /games/balance-scale "/assets/"
+    asset /
+    page /assets/analytics-consent.js "consent"
+    expect_header / Strict-Transport-Security "max-age=31536000"
     ;;
   *)
     echo "unknown site $site" >&2
