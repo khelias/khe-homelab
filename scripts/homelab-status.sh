@@ -303,10 +303,22 @@ else
 fi
 
 # Unmounted, these are plain directories on the VM disk and containers would
-# write into them unnoticed.
+# write into them unnoticed. The Loki rule matches the "WARN  Disk full:" line
+# (node-exporter does not mount /srv: SECURITY.md, "Automated readers").
 for mnt in /srv/data /srv/backups; do
   if mountpoint -q "$mnt" 2>/dev/null; then
     ok "${mnt} mounted"
+    mnt_pct="$(df -P "$mnt" 2>/dev/null | awk 'NR == 2 { gsub("%", "", $5); print $5 }')"
+    case "$mnt_pct" in
+      ''|*[!0-9]*) warn "${mnt}: disk usage unreadable" ;;
+      *)
+        if [ "$mnt_pct" -ge "$DISK_WARN_PERCENT" ]; then
+          warn "Disk full: ${mnt} ${mnt_pct}% full (threshold ${DISK_WARN_PERCENT}%)"
+        else
+          ok "${mnt} ${mnt_pct}% full"
+        fi
+        ;;
+    esac
   else
     fail "${mnt} is not mounted (NFS from the Proxmox host)"
   fi

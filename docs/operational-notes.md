@@ -1043,8 +1043,9 @@ the public one mounts the same directory read-only).
 - **node-exporter** reads the host's `/` read-only through
   `--path.rootfs`, bound without the mounts under it, so the `/srv` NFS
   shares (the backups, the world-readable Vaultwarden database) stay out of its
-  reach and out of the disk alert; `homelab-status.sh` checks they are
-  mounted, and their fill shows in its `df`. Host network and PID namespace
+  reach and out of Prometheus's disk alert; `homelab-status.sh` checks they are
+  mounted and below 85 %, and Loki's `StorageDiskFull` pages on two runs in a
+  row at or above that limit. Host network and PID namespace
   are off, so its network figures are its own container's, and its mount
   table also lists the files Docker binds in, which
   `--collector.filesystem.mount-points-exclude` drops.
@@ -1312,7 +1313,8 @@ backup before merging an update of the image.
 
 - `.github/workflows/restore-verify.yml` runs `scripts/restore-verify.sh`
   Sundays 04:00 UTC on the self-hosted homelab runner. Pulls the latest
-  restic snapshot from R2, restores the newest dated `immich-postgres.dump`
+  restic snapshot from R2, checks that its newest dated backup directory is
+  at most 36 hours old, restores the newest dated `immich-postgres.dump`
   into a throwaway Postgres container, and asserts ≥20 public tables before
   tearing down. Then it restores the newest dated backup's Vaultwarden DB
   copy and data tar and checks, in a throwaway `alpine:3` with `sqlite`
@@ -1333,8 +1335,7 @@ backup before merging an update of the image.
   `immich-postgres` container (`docker inspect`), because the dump needs
   the vchord extension. The job fails unless it is a
   `ghcr.io/immich-app/postgres` image.
-- **Not covered:** snapshot age and the other volume tarballs (audit
-  finding 10 in khe-meta).
+- **Not covered:** the other volume tarballs (audit finding 10 in khe-meta).
 - **Manual trigger:** Actions tab → Restore Verify → Run workflow.
   Useful right after touching backup.sh, the Immich Postgres image, or an
   Immich major version upgrade.

@@ -18,14 +18,15 @@
 # runs the image that wrote it. The table threshold is intentionally low:
 # we're proving the chain, not auditing data.
 #
-# Not covered: snapshot age (a stale snapshot still passes) and the other
-# volume tarballs. See audit finding 10 in khe-meta.
+# Fails when the newest dated backup dir in the snapshot is older than 36 h.
+# Not covered: the other volume tarballs. See audit finding 10 in khe-meta.
 set -euo pipefail
 
 DUMP_NAME="immich-postgres.dump"
 DB_NAME="immich"
 SOURCE_CONTAINER="immich-postgres"
 MIN_TABLES=20
+MAX_AGE_HOURS=36
 
 ENV_FILE="$HOME/homelab/.env.offsite"
 [ -f "$ENV_FILE" ] || { echo "missing $ENV_FILE"; exit 2; }
@@ -76,6 +77,20 @@ SNAPSHOT_PATH="$(grep -E "^/srv/backups/[0-9]{4}-[0-9]{2}-[0-9]{2}/${DUMP_NAME}\
 # hundreds of MB, which the nightly restic check reads back anyway. Paperless
 # is restored whole: for some of its papers this is the only copy off the VM.
 NEWEST_DIR="$(grep -oE '^/srv/backups/[0-9]{4}-[0-9]{2}-[0-9]{2}' "$SNAPSHOT_LS" | sort -u | tail -1 || true)"
+STAGE="snapshot-age"
+[ -n "$NEWEST_DIR" ] || { echo "FAIL: no dated backup dir in latest snapshot"; exit 3; }
+BACKUP_DATE="${NEWEST_DIR##*/}"
+BACKUP_EPOCH="$(date -d "$BACKUP_DATE" +%s 2>/dev/null)" \
+  || { echo "FAIL: unreadable backup date $BACKUP_DATE"; exit 3; }
+NOW_EPOCH="$(date +%s)"
+AGE_SECONDS=$(( NOW_EPOCH - BACKUP_EPOCH ))
+AGE_HOURS=$(( AGE_SECONDS / 3600 ))
+if [ "$AGE_SECONDS" -gt $(( MAX_AGE_HOURS * 3600 )) ]; then
+  echo "FAIL: newest backup $BACKUP_DATE is ${AGE_HOURS}h old (limit ${MAX_AGE_HOURS}h)"
+  exit 3
+fi
+echo "Backup date: $BACKUP_DATE (${AGE_HOURS}h old, limit ${MAX_AGE_HOURS}h)"
+STAGE="restic-restore"
 RESTORE_FILES=(
   vaultwarden-db.sqlite3.gz vaultwarden-data.tar.gz
   trek-db.sqlite3.gz trek-data.tar.gz
