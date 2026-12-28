@@ -866,7 +866,10 @@ could run a command or whose options it cannot read. Sessions start in auto
 mode, which the operator chose so that only real decisions reach the phone.
 Pushes stay unprompted, but only as `git push ...`: a `git -C <dir> push`
 allow would let any global option ride along (`--exec-path`, `-c`). GitHub's
-branch rules, the gate and the missing `workflow` scope bound them. Loki
+branch rules and the gate stop mistakes on `main`. The token has the `workflow`
+scope since 2026-12-28, over a narrower grant for chosen repos: without it every
+change of a deploy waited for the laptop. What that opens and what is left to
+hold it: [SECURITY.md](../SECURITY.md#the-workspace-agent-agent-vm). Loki
 through mcp-grafana stays the first way to read the VM. The settings
 template owns the permission rules, so a rerun of `setup-agent-vm.sh` drops
 a rule the template no longer has, and an "always allow" given in a session

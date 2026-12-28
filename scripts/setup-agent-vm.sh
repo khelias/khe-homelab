@@ -8,7 +8,7 @@
 # before the workspace is cloned.
 #
 # Two parts. The system part needs no sign-in. The workspace part needs
-# `gh auth login`, so a run before it stops with a note and a rerun after it
+# `gh auth login -s workflow`, so a run before it stops with a note and a rerun after it
 # finishes the job.
 #
 #   GIT_USER_NAME / GIT_USER_EMAIL   the commit identity (the GitHub noreply
@@ -30,7 +30,9 @@ UV_SHA256=26978cb79bfc8ce241cbe9d991003bd83a261c4e585d54c8a02901ee4783f806
 # download itself, and a new patch may need a newer UV_VERSION.
 PYTHON_VERSION=3.14.11
 # Matches the repos' @playwright/test range; only its install-deps is used here.
-PLAYWRIGHT_DEPS_VERSION=1.59.1
+PLAYWRIGHT_DEPS_VERSION=1.66.1
+# The Mac's and the desktop's minor version, so a picture comes out the same.
+BLENDER_VERSION=5.3.1
 # For khe-home-assistant's ha-ws.py and ha-dashboard.py; ruff comes from its ci.yml.
 WEBSOCKETS_VERSION=17.4
 LAN_CIDR="${LAN_CIDR:-192.168.0.0/24}"
@@ -103,7 +105,7 @@ sudo apt-get update
 sudo apt-get install -y git jq gawk curl ca-certificates gnupg xz-utils unzip \
   python3 python3-venv python3-pip python3-dev build-essential libffi-dev libssl-dev \
   gh tmux ufw unattended-upgrades bubblewrap socat \
-  libopengl0 libgl1 libegl1 libwebkit2gtk-4.1-0 chromium
+  libopengl0 libgl1 libegl1 libwebkit2gtk-4.1-0 chromium ffmpeg
 
 step "Node $NODE_VERSION"
 if [ "$(node --version 2>/dev/null || true)" != "v$NODE_VERSION" ]; then
@@ -157,8 +159,23 @@ tools="$HOME/.local/share/khe/py-tools"
 "$tools/bin/pip" install --quiet -r "$INFRA/py-tools.txt" ||
   echo "WARN: the data and picture tools were not installed"
 
+# bpy is the Blender Foundation's own package and needs Debian's Python, 3.13.
+step "Blender $BLENDER_VERSION, on the processor"
+blender="$HOME/.local/share/khe/blender"
+[ -x "$blender/bin/pip" ] || /usr/bin/python3 -m venv "$blender"
+if "$blender/bin/pip" install --quiet "bpy==$BLENDER_VERSION"; then
+  sudo install -D -m 644 "$INFRA/blender.py" /usr/local/lib/khe/blender.py
+  printf '#!/bin/sh\nexec %s/bin/python /usr/local/lib/khe/blender.py "$@"\n' "$blender" |
+    sudo tee /usr/local/bin/blender >/dev/null
+  sudo chmod 755 /usr/local/bin/blender
+  /usr/local/bin/blender --version || echo "WARN: Blender does not start here"
+else
+  echo "WARN: Blender was not installed"
+fi
+
 step "Playwright system libraries"
-sudo env "PATH=/usr/local/bin:/usr/bin:/bin" npx --yes "playwright@$PLAYWRIGHT_DEPS_VERSION" install-deps chromium
+# From /: npx runs a node_modules and reads an .npmrc of its folder, and a session can write this one.
+(cd / && sudo env "PATH=/usr/local/bin:/usr/bin:/bin" npx --yes "playwright@$PLAYWRIGHT_DEPS_VERSION" install-deps chromium webkit)
 
 step "sshd: keys only"
 sudo tee /etc/ssh/sshd_config.d/10-agent-vm.conf >/dev/null <<'EOF'
@@ -225,7 +242,8 @@ claude --version
 # it is dropped here too, and an "always allow" given in a session does not
 # survive a rerun.
 step "Claude settings from the template"
-mkdir -p "$HOME/.claude"
+# The sandbox drops an allowWrite path that does not exist.
+mkdir -p "$HOME/.claude" "$HOME/.cache/ms-playwright" "$HOME/.cache/khe-npm"
 [ -f "$HOME/.claude/settings.json" ] && cp "$HOME/.claude/settings.json" "$TMP/current.json" || echo '{}' > "$TMP/current.json"
 jq -s '.[1] as $t | (.[0] * $t) | .permissions = $t.permissions | .sandbox = $t.sandbox' \
   "$TMP/current.json" "$INFRA/claude-settings.json" > "$TMP/settings.json"
@@ -288,7 +306,7 @@ systemctl --user enable --now auth-check.timer
 
 step "Workspace"
 if ! gh auth status >/dev/null 2>&1; then
-  echo "gh is not logged in. Run 'gh auth login' (the operator opens the link),"
+  echo "gh is not logged in. Run 'gh auth login -s workflow' (the operator opens the link),"
   echo "then rerun this script to clone the workspace and install each repo."
   exit 0
 fi
@@ -296,18 +314,8 @@ gh auth setup-git
 [ -d "$WORKSPACE/.git" ] || git clone https://github.com/khelias/khe-workspace.git "$WORKSPACE"
 (cd "$WORKSPACE" && bash scripts/workspace.sh clone)
 
-# npm ci wipes node_modules, so a rerun skips a repo whose install is current.
-for lock in "$WORKSPACE"/repos/*/package-lock.json; do
-  [ -f "$lock" ] || continue
-  repo="$(dirname "$lock")"
-  [ "$repo/node_modules/.package-lock.json" -nt "$lock" ] && continue
-  echo "-- $(basename "$repo"): npm ci"
-  (
-    cd "$repo"
-    npm ci
-    ! grep -q '"@playwright/test"' package.json || npx playwright install chromium
-  )
-done
+(cd "$WORKSPACE" && bash scripts/workspace.sh deps) ||
+  echo "WARN: not every repo's packages were installed; pull $WORKSPACE and rerun its scripts/workspace.sh deps"
 
 # These need a newer Python than Debian's, so their .venv is on uv's; one on
 # another interpreter is rebuilt. A failed install warns and the setup goes on;

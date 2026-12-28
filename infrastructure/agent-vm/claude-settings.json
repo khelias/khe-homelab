@@ -44,6 +44,10 @@
         "~/.ssh",
         "~/.config/khe",
         "~/.claude/.credentials.json"
+      ],
+      "allowWrite": [
+        "~/.cache/ms-playwright",
+        "~/.cache/khe-npm"
       ]
     },
     "network": {
@@ -58,6 +62,7 @@
         "*.anthropic.com",
         "deb.debian.org",
         "security.debian.org",
+        "cdn.playwright.dev",
         "foorum.hinnavaatlus.ee",
         "www.hinnavaatlus.ee"
       ]
@@ -66,7 +71,8 @@
   "disableClaudeAiConnectors": false,
   "env": {
     "DISABLE_AUTOUPDATER": "1",
-    "CLAUDE_CODE_ARTIFACT": "1"
+    "CLAUDE_CODE_ARTIFACT": "1",
+    "npm_config_cache": "/home/khe/.cache/khe-npm"
   },
   "agentPushNotifEnabled": true
 }

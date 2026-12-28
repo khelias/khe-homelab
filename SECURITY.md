@@ -271,7 +271,8 @@ that means for the blast radius:
   [estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md).
   Accepted, 2026-12-05: a push to `main` still deploys as `khe`, whose
   runner has the docker group, so the agent's own user closes the root
-  shell, not the deploy route, which stays in git and the Actions log. And
+  shell, not the deploy route, which stays in git and the Actions log, nor,
+  since 2026-12-28, a workflow on a branch (the `workflow` scope below). And
   `setup-agent-user.sh`, which installs the dispatcher, runs with sudo from
   a checkout a session can push to, accepted like `setup-agent-vm.sh`: it
   shows the dispatcher's diff and installs it only on the operator's yes.
@@ -323,8 +324,8 @@ that means for the blast radius:
 - Its sessions start in auto mode, so edits and most commands run on the
   classifier's judgement, not a tap, and run in Claude Code's Bash sandbox in
   strict mode: no unsandboxed retry, and Bash's outbound traffic only to the
-  template's hosts (GitHub, npm, PyPI, Anthropic, Debian, and the
-  Hinnavaatlus forum and site for khe-deals), with no
+  template's hosts (GitHub, npm, PyPI, Anthropic, Debian, Playwright's
+  downloads, and the Hinnavaatlus forum and site for khe-deals), with no
   per-command extra host. Connector calls do not pass through the sandbox
   (below). Sandboxed commands cannot read `~/.ssh`,
   `~/.config/khe` (the HA and Grafana tokens) or Claude's credentials, and the
@@ -353,8 +354,17 @@ that means for the blast radius:
 - The claude.ai account (2FA on) drives an always-on agent with that reach
   through Remote Control, so Require trusted devices is on: a phone or
   browser enrols with a passkey before it can steer a session.
-- The gh token has no `workflow` scope, so GitHub itself refuses a push that
-  changes `.github/workflows/`.
+- The gh token has the `workflow` scope, chosen by the operator on 2026-12-28
+  so that no repo's work waits for the laptop. A pushed workflow runs from any
+  branch, on the repo's homelab runner too, whose user has the docker group,
+  and reads the repo's secrets. An environment limited to `main` does not hold
+  against this token, which administers the repos. What is left are rules, not
+  boundaries: the commit gate, which passes only reads through `gh api`, the
+  security review of every workflow change, and a person for one that widens
+  permissions, secrets or runner access (workspace `AGENTS.md`). The Actions
+  log shows a run until somebody with this token deletes it. Undone by
+  revoking GitHub CLI in GitHub's Settings, Applications, which ends the token
+  itself, and signing `gh` in again without the scope.
 - A Claude Code cloud session would skip the commit gate; the Claude GitHub
   App, which gives those sessions write access, was uninstalled on 2026-11-14
   (with Google Labs Jules) and is not to come back without a decision.
@@ -377,8 +387,8 @@ that means for the blast radius:
   HA scripts, which the agent can edit, run with full access after the
   operator's tap, and `docker-vm-agent` with no tap, reaching only the
   verbs; and the commit gate runs a repo's `check:` and git
-  with full access and no tap, so a check script, a dependency or a git
-  config that a sandboxed command changed runs outside the sandbox at the
+  with full access and no tap, so a check script, a dependency, a
+  test browser, a file of npm's cache or a git config that a sandboxed command changed runs outside the sandbox at the
   next commit; the session-start hook does the same with the workspace
   scripts and git at every session start, with no commit. `npm ci` and the
   setup's `pip install` can run dependency code as the user that holds the

@@ -42,9 +42,10 @@ host use and the VM locked up under `npm ci`.
    `--netfilter-mode=nodivert` so ufw decides what the tailnet reaches
    ([tailscale.md](tailscale.md)). This first run also installs `uv` and the
    Python it pins, and builds the data and picture tools in
-   `~/.local/share/khe/py-tools` from [`py-tools.txt`](agent-vm/py-tools.txt).
+   `~/.local/share/khe/py-tools` from [`py-tools.txt`](agent-vm/py-tools.txt),
+   and Blender as the `blender` command (Day to day).
    `python3` stays Debian's: `uv` puts nothing on `PATH`.
-3. **Sign in.** `gh auth login` and `claude auth login` (the operator opens
+3. **Sign in.** `gh auth login -s workflow` ([why](../SECURITY.md#the-workspace-agent-agent-vm)) and `claude auth login` (the operator opens
    the links; 2FA on the claude.ai account). Rerun `setup-agent-vm.sh`: it now
    clones the workspace and every repo, runs `npm ci`, installs Playwright
    browsers, builds the `.venv` of ha-estfeed and khe-albums (on step 2's
@@ -113,11 +114,21 @@ host use and the VM locked up under `npm ci`.
   bash is 5 with gawk, and there is no browser pane or Claude in Chrome, so
   Playwright stands in (Sandbox, below). Data and picture work uses
   `~/.local/share/khe/py-tools/bin/python` (pandas, numpy, Pillow,
-  matplotlib, trimesh). ha-estfeed and khe-albums need a newer Python than
+  matplotlib, trimesh). `blender -b --python <script> -- <args>` runs a repo's
+  Blender script (`BLENDER=blender art/render.sh ...` in khe-study), on the processor: a
+  Lallipall raft took 67 s on 2 cores (2026-12-28) and looks as the Mac's, so
+  stills fit here and films do not. It is the `bpy` package behind a small
+  runner ([`blender.py`](agent-vm/blender.py)), so no window and no `.blend`
+  file as an argument. `ffmpeg` is Debian's. ha-estfeed and khe-albums need a newer Python than
   Debian's and no `python3.14` is on `PATH`: a worktree's venv is built with
   `"$(uv --no-cache python find 3.14)" -m venv .venv`, since the sandbox
   cannot write uv's cache, then installed as the repo says (ha-estfeed with
   `--config-settings editable_mode=compat`).
+- **Packages and test browsers.** A session start names each repo whose Node
+  packages are older than its lock file; `scripts/workspace.sh deps [repo]...`
+  installs them and the browsers its tests use, inside the sandbox. npm's cache
+  is `~/.cache/khe-npm` there, set by the template, so that root's `npx` in the
+  setup never reads what a session wrote.
 - **Artifacts.** The template sets `CLAUDE_CODE_ARTIFACT=1`: a session
   that `claude remote-control` spawns for the phone app otherwise has no
   Artifact tool, so no Claude Design canvas or artifact page
@@ -136,7 +147,7 @@ host use and the VM locked up under `npm ci`.
 - **Sandbox.** Bash runs in Claude Code's sandbox in strict mode
   (bubblewrap and socat from the setup script): no unsandboxed retry,
   outbound only to the template's `allowedDomains` (GitHub, npm, PyPI,
-  Anthropic, Debian, and the two Hinnavaatlus hosts for khe-deals'
+  Anthropic, Debian, Playwright's downloads, and the two Hinnavaatlus hosts for khe-deals'
   collector), and `~/.ssh`, `~/.config/khe` (the HA and Grafana tokens) and
   Claude's credentials unreadable to sandboxed commands and the Read tool.
   The gh token stays readable, because `gh` and git need it. Commands outside it
