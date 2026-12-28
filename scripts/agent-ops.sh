@@ -39,7 +39,8 @@ docker-vm-agent <verb> [args], arguments as key=value:
   print-put <key> <sha256> stdin becomes <key> if its bytes hash to sha256
   print-get <key> <sha256> the file at <key>, if it hashes to sha256
   print-delete <key> <sha256>  deletes <key>, if it hashes to sha256
-                           a key is <project>/<slices|source>/<file>
+                           a key is <project>/<folder>/<file>, the folder one of
+                           slices, source, model, plates, proof
   job-list                 the jobs in scripts/jobs/ at the checkout's HEAD, and their containers
   job-run <job> [KEY=value ...]   start scripts/jobs/<job>.py in container agent-job-<job>
   job-stop <job>           remove container agent-job-<job>
@@ -67,8 +68,8 @@ export PATH
 data_root=$prefix/srv/data
 backups_root=$prefix/srv/backups
 store=$data_root/stories/audio
-# Sliced print files and downloaded models (estate ADR-055): never served,
-# never offsite.
+# The workshop's large files (estate ADR-055): never served, and copied
+# offsite each night by offsite-backup.sh.
 prints=$data_root/prints
 homelab=$prefix/home/khe/homelab
 status_log=$prefix/var/lib/khe-status/status.log
@@ -88,7 +89,7 @@ re_since='^[1-9][0-9]{0,3}[smhd]$'
 re_count='^[1-9][0-9]{0,3}$'
 re_sha='^[0-9a-f]{64}$'
 re_audio='^[0-9a-f]{64}\.m4a$'
-re_print='^[a-z0-9][a-z0-9._-]{0,63}/(slices|source)/[a-z0-9][a-z0-9._-]{0,95}$'
+re_print='^[a-z0-9][a-z0-9._-]{0,63}/(slices|source|model|plates|proof)/[a-z0-9][a-z0-9._-]{0,95}$'
 re_dir='^/srv/(data|backups)(/[A-Za-z0-9_.-]+)*$'
 re_job='^[a-z0-9][a-z0-9-]{0,47}$'
 re_area='^[a-z0-9][a-z0-9-]{0,63}$'

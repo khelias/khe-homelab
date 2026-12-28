@@ -373,7 +373,7 @@ rejected "print-delete $key $(sha_of "$tmp/other-slice")"
 [ -f "$prints/$key" ] || fail "print-delete with a wrong hash deleted"
 rejected "print-delete egg/slices/none.gcode $slice"
 
-for bad in ../egg/slices/a egg/slices/../a egg/slices/.a egg/slices/-a egg/other/a egg/slices \
+for bad in ../egg/slices/a egg/slices/../a egg/slices/.a egg/slices/-a egg/other/a egg/models/a egg/slices \
   /egg/slices/a egg//a Egg/slices/a egg/slices/a/b .egg/slices/a -egg/slices/a \
   egg/slices/a..b/.. "$(printf 'e%.0s' {1..65})/slices/a"; do
   refused "print-put $bad $slice"
@@ -386,6 +386,15 @@ refused "print-get $key $slice extra"
 refused "print-delete $key"
 refused "print-delete"
 refused "print-list extra"
+
+# Every folder a key may name.
+for folder in source model plates proof; do
+  k=egg/$folder/a.3mf
+  ssh_cmd "print-put $k $slice" < "$tmp/slice" || fail "print-put refused $k: $(cat "$tmp/err")"
+  accepted print-list
+  grep -qxF "$k" "$tmp/out" || fail "print-list left out $k"
+  rm -r "$prints/egg/$folder"
+done
 
 # A symlink anywhere on a key's path leads nowhere.
 mkdir -p "$tmp/outside/slices" "$prints/egg/source"

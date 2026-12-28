@@ -85,10 +85,18 @@ fi
 #                  healthchecks.io (docs/operational-notes.md, "First deploy").
 # - /srv/data/stories/audio  the bedtime stories' audio store (estate ADR-031),
 #                  kept outside git, so this is its only copy off the VM.
+# - $PRINTS        the workshop's print store (estate ADR-055), the same. A file
+#                  leaves git only after a run that ended well and counted it.
+# A put's temp file in either store goes away while restic reads it, which would
+# fail the run.
+PRINTS=/srv/data/prints
+# Listed before the backup, so every file counted below is in the snapshot.
+PRINT_KEYS="$("$(dirname "$0")/agent-ops.sh" --store print-list)" || PRINT_KEYS=
 echo "-> restic backup"
 if ! restic backup \
        --compression auto \
        --tag cron-daily \
+       --exclude "/srv/data/**/.put.*" \
        --exclude "${HOME}/homelab/.git" \
        --exclude "${HOME}/homelab/services/core/adguard/config" \
        --exclude "${HOME}/homelab/services/home/mosquitto/config" \
@@ -96,7 +104,8 @@ if ! restic backup \
        --exclude "${HOME}/homelab/services/observability/alertmanager/config/secrets" \
        "$TODAY_DIR" \
        "${HOME}/homelab" \
-       /srv/data/stories/audio; then
+       /srv/data/stories/audio \
+       "$PRINTS"; then
   echo "FAIL: restic backup" >&2
   exit 1
 fi
@@ -104,11 +113,18 @@ fi
 # No forget or prune here: the R2 bucket lock refuses deletes outside locks/.
 # Pruning is the attended quarterly step in infrastructure/offsite-backup.md.
 
+CHECK_EXIT=0
+if [ -n "$PRINT_KEYS" ]; then
+  echo "print store: $(wc -l <<< "$PRINT_KEYS") files in the snapshot"
+else
+  echo "FAIL: the print store could not be listed" >&2
+  CHECK_EXIT=1
+fi
+
 # Reads one of 28 groups of packs a night, picked by days since the epoch, so
 # every pack is read back every four weeks (R2 does not bill egress).
 SUBSET=$(( $(date +%s) / 86400 % 28 + 1 ))
 echo "-> restic check --read-data-subset=${SUBSET}/28"
-CHECK_EXIT=0
 if ! restic check --read-data-subset="${SUBSET}/28"; then
   echo "FAIL: restic check reported issues — inspect before next run" >&2
   CHECK_EXIT=1

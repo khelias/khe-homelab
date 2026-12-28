@@ -2,10 +2,16 @@
 
 Third-tier backup. Local `scripts/backup.sh` at 02:00 produces
 `/srv/backups/<date>/`; `scripts/offsite-backup.sh` at 03:00 ships that
-day's directory only, plus VM-local `.env` files and the bedtime stories'
-audio store `/srv/data/stories/audio` (outside git, so this is its only copy
-off the VM; [estate ADR-031](https://github.com/khelias/khe-architecture/blob/main/decisions/031-stories-public-app-private-stories-audio-outside-git.md)) to an R2 bucket via restic. Client-side AES-256 +
-dedup. The bucket is locked, so the VM can add but not delete
+day's directory only, plus VM-local `.env` files and two stores, to an R2 bucket
+via restic. Client-side AES-256 + dedup. The stores are outside git, so this is
+their only copy off the VM:
+
+- the bedtime stories' audio, `/srv/data/stories/audio` ([estate ADR-031](https://github.com/khelias/khe-architecture/blob/main/decisions/031-stories-public-app-private-stories-audio-outside-git.md));
+- the workshop's print store, `/srv/data/prints` ([estate ADR-055](https://github.com/khelias/khe-architecture/blob/main/decisions/055-large-files-stay-out-of-git.md)).
+  Each run logs how many files it holds, since a file leaves git only after a
+  run that ended well and counted it.
+
+The bucket is locked, so the VM can add but not delete
 (see [Bucket lock](#bucket-lock)). Why three tiers: [architecture](../ARCHITECTURE.md#automation), Backups.
 
 ## Cloudflare R2 (dashboard, one-time)
@@ -130,6 +136,10 @@ restic restore <snapshot-id> --target /var/tmp/r    # full restore
 restic restore <snapshot-id> --target /var/tmp/r \
        --include "/srv/backups/2026-04-18/immich-postgres.dump"
 ```
+
+The two stores come back the same way, with `--include /srv/data/stories/audio`
+or `--include /srv/data/prints`. The rebuild rehearsal restores only the audio,
+since no container uses the print store.
 
 Vaultwarden's restore from these files is in
 [operational notes](../docs/operational-notes.md#vaultwarden).

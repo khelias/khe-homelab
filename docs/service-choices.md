@@ -851,9 +851,10 @@ review, and the key stayed root. The deploy route stays as it was: a push to
 
 **The print store (2026-12-22):** `/srv/data/prints`
 ([estate ADR-055](https://github.com/khelias/khe-architecture/blob/main/decisions/055-large-files-stay-out-of-git.md))
-holds the sliced files and downloaded models that stay out of git: never
-served, not in any backup, since each can be sliced or downloaded again. Its
-verbs take a key, `<project>/<slices|source>/<file>`, and the file's SHA-256:
+holds the workshop's large files that stay out of git: never served, and in the
+nightly offsite backup (2026-12-28), so it can hold a file that cannot be made
+again. Its verbs take a key, `<project>/<folder>/<file>`, the folder one of
+`slices`, `source`, `model`, `plates` and `proof`, and the file's SHA-256:
 `print-put` never replaces a file and never names the hash of the bytes it
 refused, `print-get` sends only a file that hashes to it, and `print-delete`,
 the first verb that deletes, removes only that file. `file=` on the client
