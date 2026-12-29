@@ -1,4 +1,4 @@
-# The factory: one ready card a night, from the queue to a live change, with nobody in the
+# The factory: one ready card a run, from the queue to a live change, with nobody in the
 # session (estate ADR-059, infrastructure/agent-vm.md "The factory"). What holds it is this
 # unit and its own user, not Claude's sandbox: the commit gate runs a repo's check outside
 # that sandbox.
@@ -23,6 +23,8 @@ Environment=CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=3600000
 EnvironmentFile=/etc/khe/factory.env
 StandardInput=file:/usr/local/lib/khe/factory.md
 # The root's rules, hooks and tools belong to root: the factory runs them and cannot change them.
+# Is there another card in this night? Not met, the start is skipped and is no failure.
+ExecCondition=/usr/local/lib/khe/factory-start more
 ExecStartPre=+/usr/local/lib/khe/factory-start rules
 ExecStartPre=/usr/local/lib/khe/factory-start repos
 # Through a shell: StandardOutput=truncate: would also empty the file for ExecStopPost.

@@ -1,8 +1,11 @@
 [Unit]
-Description=The factory, every night
+Description=The factory, card after card through the night
 
 [Timer]
-OnCalendar=*-*-* 23:40:00 Europe/Tallinn
+# One card a run, each in a session of its own. A time that passes while one runs starts the next
+# when it ends; `factory-start more` in the unit says when the night is over.
+OnCalendar=*-*-* 23:40,50:00 Europe/Tallinn
+OnCalendar=*-*-* 00..04:00/10:00 Europe/Tallinn
 # A night the VM was down is skipped, not made up for in the day.
 Persistent=false
 

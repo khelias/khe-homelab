@@ -342,6 +342,8 @@ sudo chown root:root /etc/khe/factory.env
 sudo chmod 600 /etc/khe/factory.env
 sudo install -m 644 "$INFRA/khe-factory.service" "$INFRA/khe-factory.timer" /etc/systemd/system/
 sudo systemctl daemon-reload
+# A timer that is on takes its new times only when restarted; one that is off stays off.
+sudo systemctl try-restart khe-factory.timer
 
 # --- Workspace ---------------------------------------------------------------
 

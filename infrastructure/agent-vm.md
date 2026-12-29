@@ -88,16 +88,17 @@ host use and the VM locked up under `npm ci`.
 
 ## The factory
 
-Every night at 23:40 `khe-factory.timer` starts a session with nobody in it. It takes one
-card marked `agent saab ise`, builds it, has it reviewed, publishes it and closes the card
+From 23:40 to 5 in the morning `khe-factory.timer` starts sessions with nobody in them, one
+after another. Each takes one card marked `agent saab ise`, builds it, has it reviewed,
+publishes it and closes the card
 ([estate ADR-059](https://github.com/khelias/khe-architecture/blob/main/decisions/059-the-factory-finishes-ready-cards-on-agent-vm.md)).
 What it may take and how it ends is its prompt, [`factory.md`](agent-vm/factory.md); what
 holds it is the unit, [`khe-factory.service`](agent-vm/khe-factory.service), explained in
 [SECURITY.md](../SECURITY.md#automated-writers). It runs as a user of its own, `factory`, in
 its own clones under `/home/factory/khe`, which
 [`agent-vm-factory-start.sh`](../scripts/agent-vm-factory-start.sh) brings to `origin/main`
-before each night; the repos it works in are listed there. The setup script installs all of
-it, the timer switched off, and a change here takes effect when the script is rerun, its copy
+before each session; the repos it works in are listed there. The setup script installs all of
+it, the timer switched off the first time and later left as it is, and a change here takes effect when the script is rerun, its copy
 of Claude Code included.
 
 - **Its two keys,** both its own, for a year, and both revoked to end it for good.
@@ -108,7 +109,7 @@ of Claude Code included.
   `read -rsp 'GitHub: ' G && read -rsp ' Claude: ' C && printf 'GH_TOKEN=%s\nCLAUDE_CODE_OAUTH_TOKEN=%s\n' "$G" "$C" | sudo tee /etc/khe/factory.env >/dev/null; unset G C`.
 - **On and off.** `sudo systemctl enable --now khe-factory.timer`, `disable --now` to end it.
   From the phone, any session here: "peata tehas" makes `~/khe/.factory/off`, which skips the
-  coming nights and stops a running one before its next push; "käivita tehas" removes it.
+  coming sessions and stops a running one before its next push; "käivita tehas" removes it.
 - **One run by hand:** `sudo systemctl start --no-block khe-factory`; `journalctl -u khe-factory` follows it.
 - **Its test browsers** are downloaded before the session starts, by `agent-vm-factory-start.sh`,
   Chromium and WebKit at each Playwright version the repos lock, so a version bump needs nothing
@@ -116,8 +117,12 @@ of Claude Code included.
   which Debian's `chromium` and a browser with a window need; Playwright's headless ones do not.
   If a new version asks for a system library, raise `PLAYWRIGHT_DEPS_VERSION` in the setup.
 - **What a night did** is on the factory's card (`FACTORY_CARD` in the unit), with every
-  night in `/home/factory/khe/.claude/state/factory.log`. It stops at 10 dollars at API prices or 3 hours,
-  and a card it left running goes back to the queue.
+  night in `/home/factory/khe/.claude/state/factory.log`. A session stops at 10 dollars at API prices or 3 hours,
+  and a card it left running goes back to the queue. The night ends when no card fits, after
+  two dead sessions in a row, 8 sessions or 20 dollars (`more` in `agent-vm-factory-start.sh`,
+  counted in `factory-night` beside the log; a run by hand counts too, delete the file to
+  start afresh). Those limits end an honest night; what holds a misled one is the timer's
+  hours, the unit and the switch.
 
 ## Day to day
 

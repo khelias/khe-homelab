@@ -159,8 +159,9 @@ this repo is bounded by the required `validate.yml` check:
   environment before it lapses, or the job fails at its first call. Undone
   by disabling the workflow, revoking the token in claude.ai and deleting
   the issue.
-- **The factory** (agent-vm, `khe-factory.timer`, every night) takes one work card from the
-  queue and publishes the change by itself, in the repos its token covers, never khe-workspace
+- **The factory** (agent-vm, `khe-factory.timer`, every night) takes work cards from the
+  queue, each in a session of its own, and publishes the changes by itself, in the repos its
+  token covers, never khe-workspace
   or this one ([estate
   ADR-059](https://github.com/khelias/khe-architecture/blob/main/decisions/059-the-factory-finishes-ready-cards-on-agent-vm.md),
   [runbook](infrastructure/agent-vm.md#the-factory)). Nobody is there to refuse a step, and the
@@ -169,14 +170,14 @@ this repo is bounded by the required `validate.yml` check:
   logins, or of the VM's other processes; no route to the home network or the tailnet, nor to
   tailscaled, which would dial for it, and no ssh login; and the workspace root, with the
   hooks, rules and programs that steer it, belongs to root, as does the folder it stands in.
-  Its own settings and memory are wiped before each night. The test browsers are downloaded
+  Its own settings and memory are wiped before each session. The test browsers are downloaded
   before the session, by the same user inside the same unit, so the session's sandbox opens no
   further host and no Unix socket for them. Its GitHub token cannot change
   workflows, secrets or settings. Its settings deny connectors, MCP servers, the web tools and
   every skip of the gate. Accepted risk, 2026-12-29: its outbound traffic is open to code the
   gate runs, and that code can read both its keys and its clones, the private khe-meta with its
   notes about the house among them, and send them out. What it plants in its own clones or
-  caches lasts to later nights, inside the same limits. What it pushes outlives it: the apps
+  caches lasts to later sessions, the same night's too, inside the same limits. What it pushes outlives it: the apps
   deploy, a khe-home-assistant change reaches the house through the homelab's runner once its
   pull request's checks pass, and the operator's sessions later pull and run that code, on this
   VM with sudo. Undone by `sudo systemctl disable --now khe-factory.timer` and revoking both

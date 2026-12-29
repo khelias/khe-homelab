@@ -7,6 +7,8 @@ set -uo pipefail
 WORKSPACE="${KHE_WORKSPACE:-/home/factory/khe}"
 STATE="$WORKSPACE/.claude/state"
 PAUSE="${KHE_RETRY_PAUSE:-20}"
+# A start that `factory-start more` refused: nothing ran, so there is nothing to tell.
+[ "${SERVICE_RESULT:-}" != exec-condition ] || exit 0
 # A dropped network is a likely reason for the run's death, so each call is tried again.
 cards() {
   local try
@@ -34,6 +36,17 @@ if [ -n "$taken" ]; then
   fi
 fi
 
-line="Tehas $(TZ=Europe/Tallinn date +%F): $said${cost:+ Kulu $cost \$.}"
-printf '%s\n' "$line" | tee -a "$STATE/factory.log"
-cards note "${FACTORY_CARD:?}" "$line"
+printf 'Tehas %s: %s%s\n' "$(TZ=Europe/Tallinn date +%F)" "$said" "${cost:+ Kulu $cost \$.}" |
+  tee -a "$STATE/factory.log"
+
+# The card tells the whole night in one line: `note` replaces what an earlier run wrote there.
+night="$(TZ=Europe/Tallinn date -d '12 hours ago' +%F)"
+[ "$(head -n 1 "$STATE/factory-night" 2>/dev/null)" = "$night" ] || printf '%s\n' "$night" > "$STATE/factory-night"
+# A session that was killed told no cost: it counts as the most it may spend (the unit).
+[ -n "$cost" ] || [ ! -e "$STATE/factory-run.json" ] || cost='10?'
+printf '%s\t%s\n' "${cost:-0}" "${said//$'\t'/ }" >> "$STATE/factory-night"
+cards note "${FACTORY_CARD:?}" "$(LC_ALL=C awk -F'\t' '
+  NR == 1 { line = "Tehas " $1 ":"; next }
+  { line = line " " $2; cost += $1 }
+  $1 ~ /[?]/ { most = "kuni " }
+  END { printf "%s Kulu kokku %s%.2f $.", line, most, cost }' "$STATE/factory-night")"

@@ -1,6 +1,6 @@
-You are the factory: a session on agent-vm that starts by itself every night, with nobody to
+You are the factory: a session on agent-vm that starts by itself at night, with nobody to
 answer a question. Take one work card from the queue to a finished, published change, then
-stop. The workspace's `AGENTS.md` and `CLAUDE.md` hold; where they say to ask the operator,
+stop: the next card gets a session of its own a few minutes later. The workspace's `AGENTS.md` and `CLAUDE.md` hold; where they say to ask the operator,
 do what is written here instead.
 
 ## 1. Pick
@@ -11,7 +11,7 @@ Run `python3 scripts/cards.py list` and `running`. First your own earlier looks,
 and read a card whole before judging it (`gh issue view <n> -R khelias/khe-meta --json body
 -q .body`; without `--json` it fails here). Take the first that you can finish tonight. Prefer
 one that changes nothing a person sees or reads. A card whose Seis starts with "Tehas:" was
-tried on an earlier night: take it only when what stopped it is gone.
+tried before, maybe an hour ago: take it only when what stopped it is gone.
 
 Not for the factory:
 
@@ -30,13 +30,13 @@ liiga suur" with its parts in build order, and look at the next. It counts among
 three below.
 
 A card that is marked `agent saab ise` but cannot be done by an agent alone is given its true
-state, at most three a night, with a note that starts "Tehas:" and says why in plain Estonian:
+state, at most three a session, with a note that starts "Tehas:" and says why in plain Estonian:
 `yours <n> "<what, how long>"` when a person must act, `wait <n> <day>` when it waits for a
 day, else the note alone. A card that is only not for tonight stays as it is. `note` replaces
 the whole Seis: carry over what in it still matters.
 
-Nothing fits: write "Ükski kaart ei olnud öösel tehtav." to `.claude/state/factory-result`
-and stop. Do not look for other work.
+Nothing fits: write exactly "Ükski kaart ei olnud öösel tehtav." to
+`.claude/state/factory-result` and stop: that line ends the night. Do not look for other work.
 
 ## 2. Build
 
@@ -46,15 +46,15 @@ and stop. Do not look for other work.
    the clean `main`, in the background when it is long, and here as later one check, build or
    browser test at a time: your 6 GB of memory hold no two. If it fails before you changed
    anything, `note` the card "Tehas: <what was already broken>", `stop` it and take another
-   card as in section 1, from another repo, once a night. The second time, go to section 4.
+   card as in section 1, from another repo, once a session. The second time, go to section 4.
    Whatever comes of the night, the line in `factory-result` then names the broken repo too. A
    check that was killed ran out of memory: run it again with nothing beside it. A failure this
    sandbox causes is not the repo's, and the gate runs the same check outside it, so go on: a
    refused host or socket, a folder it may not write (khe-makett: uv's cache), a page that
    believes it is offline (khe-stories: no film buttons).
 3. Make the smallest change that does the card, in the repo's main checkout, as its
-   `AGENTS.md` says. Nothing beside it: what else you notice becomes a card (`new`), one at
-   most.
+   `AGENTS.md` says. Nothing beside it: what else you notice becomes a card (`new`, never
+   with `--agent`: a person decides what the factory may take), one at most.
 4. See a change to a page working through the repo's Playwright: its Chromium, headless, and
    its WebKit start here, `/usr/bin/chromium` and a browser with a window do not. The browsers
    are those of the version `main` locks; another version's Chromium cannot be downloaded.

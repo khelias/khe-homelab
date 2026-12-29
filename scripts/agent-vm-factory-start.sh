@@ -2,6 +2,7 @@
 # Before every factory run (khe-factory.service, ExecStartPre), installed as
 # /usr/local/lib/khe/factory-start by setup-agent-vm.sh:
 #
+#   factory-start more    as factory: fails when the night has had enough
 #   factory-start rules   as root: the workspace root, which the factory cannot write, at origin/main
 #   factory-start repos   as factory: its repos cloned, clean and at origin/main
 set -euo pipefail
@@ -14,13 +15,31 @@ REPOS=(khe-meta khe-architecture khe-sites khe-stories khe-study khe-ui khe-ai-a
 # khe-homelab only to read, for khe-sites' check: a push there runs on docker-vm.
 READ=(khe-homelab)
 
+# A night is named by the evening it began.
+night() { TZ=Europe/Tallinn date -d '12 hours ago' +%F; }
+
+# One more card tonight? Not after a run that found none, two dead runs in a row (a usage limit,
+# no network), 8 runs or 20 dollars at API prices. factory-end writes a line for each run, in a
+# file the factory can write: this ends an honest night, the timer and the unit bound any other.
+more() {
+  local runs="$WORKSPACE/.claude/state/factory-night" hour
+  # A run that ends by day has the timer start the next at once; one started by hand may.
+  hour="$(TZ=Europe/Tallinn date +%-H)"
+  [ -z "${TRIGGER_UNIT:-}" ] || [ "$hour" -ge 23 ] || [ "$hour" -lt 5 ] || return 1
+  [ "$(head -n 1 "$runs" 2>/dev/null)" = "$(night)" ] || return 0
+  tail -n +2 "$runs" | awk -F'\t' '
+    { cost += $1; dead = $2 ~ /^Katkes/ ? dead + 1 : 0 }
+    $2 ~ /^Ükski kaart/ { none = 1 }
+    END { exit none || dead >= 2 || NR >= 8 || cost >= 20 }'
+}
+
 at_main() { # at_main <dir>: what a dead run left is kept aside in the clone, never pushed
   local g=(git -C "$1" -c core.hooksPath=/dev/null -c core.fsmonitor=false)
   rm -f "$1/.git/index.lock" # a killed night's; nothing else of the factory's runs now
   "${g[@]}" fetch -q --prune origin
   [ -z "$("${g[@]}" status --porcelain)" ] || "${g[@]}" stash push -q -u -m "factory $(date +%F)" || true
   [ -z "$("${g[@]}" rev-list -n 1 origin/main..main 2>/dev/null)" ] ||
-    "${g[@]}" branch -f "left/$(date +%F)" main
+    "${g[@]}" branch -f "left/$(date +%F-%H%M%S)" main
   "${g[@]}" checkout -q -f -B main origin/main
 }
 
@@ -56,6 +75,7 @@ install_browsers() { # from /, where no .npmrc or node_modules of a clone is rea
 }
 
 case "${1:-}" in
+  more) more ;;
   rules)
     # Root must not read the git settings in the factory's home: they can name programs to run.
     export HOME=/root GIT_CONFIG_GLOBAL=/dev/null
