@@ -159,6 +159,21 @@ this repo is bounded by the required `validate.yml` check:
   environment before it lapses, or the job fails at its first call. Undone
   by disabling the workflow, revoking the token in claude.ai and deleting
   the issue.
+- **The night agent** (khe-workspace `night.yml`, every night) opens pull
+  requests for cards the operator labelled, first in khe-stories, never here,
+  and merges none
+  ([estate ADR-058](https://github.com/khelias/khe-architecture/blob/main/decisions/058-the-night-agent-opens-pull-requests-for-labelled-cards.md)).
+  It runs on GitHub-hosted runners only. Its keys sit in three environments of
+  khe-workspace that only `main` can use: `night-model` the Claude subscription
+  token, a second one beside the digest's, valid for a year (created
+  2026-12-29); `night-app` the App `khe-night` (Contents and Pull requests
+  write on khe-stories, khe-sites and khe-home-assistant, no Workflows right); `night-cards` the App `khe-night-cards` (Issues write on
+  khe-meta alone). The jobs with a model have only the first. Accepted risk,
+  2026-12-29: their outbound traffic is open but for the shell, as the
+  digest's is, and whoever got the `khe-night` key could merge a change whose
+  checks are green. Undone by disabling the workflow, uninstalling both Apps and
+  revoking the token in claude.ai
+  ([khe-workspace `docs/night-agent.md`](https://github.com/khelias/khe-workspace/blob/main/docs/night-agent.md)).
 - **Home Assistant DHW price control** (`khe-home-assistant`
   `config/packages/heating_price.yaml`) is opt-in behind
   `input_boolean.boileri_hinnajuhtimine` (off by default). While on, it writes
