@@ -826,8 +826,9 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   language with 301 to the other page, query string kept (`/?lang=en` ->
   `/en/?lang=en`), and leaves a matching one alone so nothing loops.
 - `/architecture/decisions/` is the decisions page with the register, and
-  `/architecture/decisions/<NNN>/` are the ADR pages, all built by
-  khe-sites.
+  `/architecture/decisions/<NNN>/` are the ADR pages. `/architecture/services/`
+  is what to run on a home server; it links folders and files of this repo,
+  so moving one fails khe-sites' check. All are built by khe-sites.
 - `/r/<slug>/` serves khe-trips share sites from `/srv/data/trips/share`,
   written by the khe-trips runner and mounted outside the html root
   (`/srv/share/r`). An unknown slug, `/r` and `/r/` answer a bare 404.
