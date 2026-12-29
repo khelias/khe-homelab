@@ -159,21 +159,27 @@ this repo is bounded by the required `validate.yml` check:
   environment before it lapses, or the job fails at its first call. Undone
   by disabling the workflow, revoking the token in claude.ai and deleting
   the issue.
-- **The night agent** (khe-workspace `night.yml`, every night) opens pull
-  requests for cards the operator labelled, first in khe-stories, never here,
-  and merges none
-  ([estate ADR-058](https://github.com/khelias/khe-architecture/blob/main/decisions/058-the-night-agent-opens-pull-requests-for-labelled-cards.md)).
-  It runs on GitHub-hosted runners only. Its keys sit in three environments of
-  khe-workspace that only `main` can use: `night-model` the Claude subscription
-  token, a second one beside the digest's, valid for a year (created
-  2026-12-29); `night-app` the App `khe-night` (Contents and Pull requests
-  write on khe-stories, khe-sites and khe-home-assistant, no Workflows right); `night-cards` the App `khe-night-cards` (Issues write on
-  khe-meta alone). The jobs with a model have only the first. Accepted risk,
-  2026-12-29: their outbound traffic is open but for the shell, as the
-  digest's is, and whoever got the `khe-night` key could merge a change whose
-  checks are green. Undone by disabling the workflow, uninstalling both Apps and
-  revoking the token in claude.ai
-  ([khe-workspace `docs/night-agent.md`](https://github.com/khelias/khe-workspace/blob/main/docs/night-agent.md)).
+- **The factory** (agent-vm, `khe-factory.timer`, every night) takes one work card from the
+  queue and publishes the change by itself, in the repos its token covers, never khe-workspace
+  or this one ([estate
+  ADR-059](https://github.com/khelias/khe-architecture/blob/main/decisions/059-the-factory-finishes-ready-cards-on-agent-vm.md),
+  [runbook](infrastructure/agent-vm.md#the-factory)). Nobody is there to refuse a step, and the
+  commit gate runs a repo's check outside Claude's sandbox, so the limits are the unit's and
+  its own user's: no sudo; no sight of the operator's home, with its ssh keys, house tokens and
+  logins, or of the VM's other processes; no route to the home network or the tailnet, nor to
+  tailscaled, which would dial for it, and no ssh login; and the workspace root, with the
+  hooks, rules and programs that steer it, belongs to root, as does the folder it stands in.
+  Its own settings and memory are wiped before each night. Its GitHub token cannot change
+  workflows, secrets or settings. Its settings deny connectors, MCP servers, the web tools and
+  every skip of the gate. Accepted risk, 2026-12-29: its outbound traffic is open to code the
+  gate runs, and that code can read both its keys and its clones, the private khe-meta with its
+  notes about the house among them, and send them out. What it plants in its own clones or
+  caches lasts to later nights, inside the same limits. What it pushes outlives it: the apps
+  deploy, a khe-home-assistant change reaches the house through the homelab's runner once its
+  pull request's checks pass, and the operator's sessions later pull and run that code, on this
+  VM with sudo. Undone by `sudo systemctl disable --now khe-factory.timer` and revoking both
+  keys; a suspected misuse also by `sudo userdel factory && sudo rm -r /home/factory` and a
+  rerun of the setup.
 - **Home Assistant DHW price control** (`khe-home-assistant`
   `config/packages/heating_price.yaml`) is opt-in behind
   `input_boolean.boileri_hinnajuhtimine` (off by default). While on, it writes
@@ -387,7 +393,8 @@ that means for the blast radius:
   2026-11-16; its threads are sent with Work locally, to agent-vm.
 - Its `vzdump` backup holds the GitHub, Claude and ssh credentials: it stays on
   a storage that is not exported to docker-vm and is not copied offsite.
-- Nothing is scheduled here: work without the operator in the session runs
+- One thing is scheduled here, the factory ([Automated writers](#automated-writers)), under
+  limits of its own; other work without the operator in the session runs
   on GitHub-hosted Actions, never on this VM (estate ADR-027, the weekly
   digest under Automated writers). Merges follow estate ADR-023 as on the
   laptop.

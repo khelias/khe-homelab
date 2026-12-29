@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__*",
+      "WebFetch",
+      "WebSearch",
+      "RemoteTrigger",
+      "Bash(*docker-vm-agent*)",
+      "Bash(*ha-ws.py*)",
+      "Bash(*ha-dashboard.py*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(sftp:*)",
+      "Bash(*gh api*)",
+      "Bash(*gh secret*)",
+      "Bash(*gh workflow*)",
+      "Bash(*_SKIP=*)",
+      "Bash(*--no-verify*)",
+      "Bash(*push*--force*)",
+      "Bash(*push* -f *)",
+      "Bash(*merge*--admin*)"
+    ]
+  },
+  "disableAllHooks": false,
+  "disableClaudeAiConnectors": true
+}

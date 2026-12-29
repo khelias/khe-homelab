@@ -797,6 +797,15 @@ service's secrets and the six Actions runners, and the agent builds, browses
 and runs untrusted dependencies' scripts. The OpenClaw removal (2026-09-25)
 is the precedent. It is reversible: stop the VM and use the laptop.
 
+**Why the factory runs here** (2026-12-29): a job that finishes work cards alone was first
+built on GitHub's machines, where it could only open pull requests for a person to merge, and
+that made more work than it took away. Here it has the workspace, the commit gate and the
+review agents a normal session has, and systemd holds it tighter than those sessions
+([estate ADR-059](https://github.com/khelias/khe-architecture/blob/main/decisions/059-the-factory-finishes-ready-cards-on-agent-vm.md)). `claude -p` under a timer needs no
+code of ours. Not the desktop app's scheduler, which needs the laptop awake, nor cloud
+scheduled tasks, which push past the branch rules. Revisit if it finishes under three cards in
+seven nights that had one ready.
+
 **Why Remote Control sessions for background work:** the operator starts a
 session on agent-vm from the phone, it runs in the workspace with the commit
 gate, and the phone gets the permission prompts. The claude.ai Projects

@@ -42,6 +42,8 @@ in [agent-vm.md](../infrastructure/agent-vm.md) and
   and `photos.khe.ee` is not on the host list, so neither a command nor a
   stray token gets there. Why: the photo library is the family's most
   private data and no agent task needs it.
-- **Run without the operator.** Nothing is scheduled on agent-vm; jobs
-  that run alone run on GitHub's machines. Why: a job nobody watches is
-  where a hostile text would do harm.
+- **Do as it likes at night.** One job runs alone here: the factory, which
+  finishes one marked work card a night. It has less than the sessions the
+  operator starts: a user of its own that cannot see theirs, no house, no
+  printer, no docker-vm, no home network and no way to change its own rules. What changes a look or words waits for the
+  operator. Why: a job nobody watches is where a hostile text would do harm.

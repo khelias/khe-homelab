@@ -183,6 +183,8 @@ sudo tee /etc/ssh/sshd_config.d/10-agent-vm.conf >/dev/null <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
+# Nobody else: a login over loopback would take the factory out of its unit's limits.
+AllowUsers khe
 EOF
 sudo sshd -t
 sudo systemctl reload ssh
@@ -302,6 +304,45 @@ export XDG_RUNTIME_DIR
 systemctl --user daemon-reload
 systemctl --user enable --now auth-check.timer
 
+step "The factory (installed, not switched on)"
+# A user of its own, so that nothing of khe's is in its reach: no sudo, no login shell, no ssh.
+# It owns its clones; the workspace root, the unit and its programs are root's. The home is
+# root's and sticky too: it makes its own files there, but cannot put others in root's place.
+id factory >/dev/null 2>&1 || sudo useradd --create-home --shell /usr/sbin/nologin factory
+FACTORY=/home/factory/khe
+sudo chown root:factory /home/factory
+sudo chmod 1770 /home/factory
+sudo test -d "$FACTORY/.git" || sudo git clone -q https://github.com/khelias/khe-workspace.git "$FACTORY"
+sudo install -d -o factory -g factory "$FACTORY/.claude/state"
+# Sticky for the same reason: its clones go beside root's repos.yaml, which holds each repo's check.
+sudo chown root:factory "$FACTORY/repos"
+sudo chmod 1775 "$FACTORY/repos"
+sudo tee /home/factory/.gitconfig >/dev/null <<EOF
+[user]
+	name = $git_name
+	email = $git_email
+[safe]
+	directory = $FACTORY
+[credential "https://github.com"]
+	helper = !gh auth git-credential
+EOF
+sudo install -m 755 "$HERE/agent-vm-factory-start.sh" /usr/local/lib/khe/factory-start
+sudo install -m 755 "$HERE/agent-vm-factory-end.sh" /usr/local/lib/khe/factory-end
+sudo install -m 644 "$INFRA/factory.md" /usr/local/lib/khe/factory.md
+# khe's sandbox without the commands let out of it.
+jq -s '.[1] * {sandbox: (.[0].sandbox | del(.excludedCommands))}' \
+  "$INFRA/claude-settings.json" "$INFRA/factory-settings.json" > "$TMP/factory-settings.json"
+sudo install -m 644 "$TMP/factory-settings.json" /usr/local/lib/khe/factory-settings.json
+# Its Claude Code is a root-owned copy: khe's is in a folder it cannot see.
+sudo install -d -m 755 /usr/local/lib/khe/factory-bin
+sudo install -m 755 "$(readlink -f "$HOME/.local/bin/claude")" /usr/local/lib/khe/factory-bin/claude
+sudo test -f /etc/khe/factory.env ||
+  echo '# GH_TOKEN and CLAUDE_CODE_OAUTH_TOKEN: infrastructure/agent-vm.md "The factory"' | sudo tee /etc/khe/factory.env >/dev/null
+sudo chown root:root /etc/khe/factory.env
+sudo chmod 600 /etc/khe/factory.env
+sudo install -m 644 "$INFRA/khe-factory.service" "$INFRA/khe-factory.timer" /etc/systemd/system/
+sudo systemctl daemon-reload
+
 # --- Workspace ---------------------------------------------------------------
 
 step "Workspace"
@@ -313,6 +354,8 @@ fi
 gh auth setup-git
 [ -d "$WORKSPACE/.git" ] || git clone https://github.com/khelias/khe-workspace.git "$WORKSPACE"
 (cd "$WORKSPACE" && bash scripts/workspace.sh clone)
+# Where "peata tehas" leaves its file; the factory's unit does not start without the folder.
+mkdir -p "$WORKSPACE/.factory"
 
 (cd "$WORKSPACE" && bash scripts/workspace.sh deps) ||
   echo "WARN: not every repo's packages were installed; pull $WORKSPACE and rerun its scripts/workspace.sh deps"

@@ -10,8 +10,8 @@ the claude.ai project "KHE" has been on the account since 2026-11-16. The agent 
 push, PR, auto-merge, `docker-vm-agent` on docker-vm (a user of its own,
 without sudo or the docker group, whose key runs only a fixed list of
 commands), and Home Assistant control behind a tap per write: the
-attended tier of [estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md). Jobs that run without the
-operator are not run here but on GitHub-hosted Actions (ADR-027). Why a VM and how it is used: [service-choices.md](../docs/service-choices.md#workspace-agent---agent-vm);
+attended tier of [estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md). One job runs here without the
+operator, [the factory](#the-factory); the others run on GitHub-hosted Actions (ADR-027). Why a VM and how it is used: [service-choices.md](../docs/service-choices.md#workspace-agent---agent-vm);
 what it can reach: [SECURITY.md](../SECURITY.md#the-workspace-agent-agent-vm),
 and in plain words: [agent-vm-in-plain-words.md](../docs/agent-vm-in-plain-words.md).
 Its VM ID and address are in the private khe-meta `house/` network document.
@@ -85,6 +85,34 @@ host use and the VM locked up under `npm ci`.
    push notifications on in `/config`.
 7. **Heartbeat.** An Uptime Kuma push monitor with a 2-day interval; its URL
    goes into `/etc/khe/agent-vm.heartbeat` as `HEARTBEAT_URL_AGENT_VM=...`.
+
+## The factory
+
+Every night at 23:40 `khe-factory.timer` starts a session with nobody in it. It takes one
+card marked `agent saab ise`, builds it, has it reviewed, publishes it and closes the card
+([estate ADR-059](https://github.com/khelias/khe-architecture/blob/main/decisions/059-the-factory-finishes-ready-cards-on-agent-vm.md)).
+What it may take and how it ends is its prompt, [`factory.md`](agent-vm/factory.md); what
+holds it is the unit, [`khe-factory.service`](agent-vm/khe-factory.service), explained in
+[SECURITY.md](../SECURITY.md#automated-writers). It runs as a user of its own, `factory`, in
+its own clones under `/home/factory/khe`, which
+[`agent-vm-factory-start.sh`](../scripts/agent-vm-factory-start.sh) brings to `origin/main`
+before each night; the repos it works in are listed there. The setup script installs all of
+it, the timer switched off, and a change here takes effect when the script is rerun, its copy
+of Claude Code included.
+
+- **Its two keys,** both its own, for a year, and both revoked to end it for good.
+  GitHub: Settings, Developer settings, Fine-grained tokens, "Only select repositories" with
+  the `REPOS` of `agent-vm-factory-start.sh` and never khe-workspace, whose rules hold it, nor
+  khe-homelab: Contents, Issues and Pull requests read and write, Actions and Commit statuses
+  read, nothing else. Claude: `claude setup-token`. Then on the VM, pasting each at its prompt:
+  `read -rsp 'GitHub: ' G && read -rsp ' Claude: ' C && printf 'GH_TOKEN=%s\nCLAUDE_CODE_OAUTH_TOKEN=%s\n' "$G" "$C" | sudo tee /etc/khe/factory.env >/dev/null; unset G C`.
+- **On and off.** `sudo systemctl enable --now khe-factory.timer`, `disable --now` to end it.
+  From the phone, any session here: "peata tehas" makes `~/khe/.factory/off`, which skips the
+  coming nights and stops a running one before its next push; "käivita tehas" removes it.
+- **One run by hand:** `sudo systemctl start --no-block khe-factory`; `journalctl -u khe-factory` follows it.
+- **What a night did** is on the factory's card (`FACTORY_CARD` in the unit), with every
+  night in `/home/factory/khe/.claude/state/factory.log`. It stops at 10 dollars at API prices or 3 hours,
+  and a card it left running goes back to the queue.
 
 ## Day to day
 

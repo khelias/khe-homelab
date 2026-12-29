@@ -1,0 +1,10 @@
+[Unit]
+Description=The factory, every night
+
+[Timer]
+OnCalendar=*-*-* 23:40:00 Europe/Tallinn
+# A night the VM was down is skipped, not made up for in the day.
+Persistent=false
+
+[Install]
+WantedBy=timers.target

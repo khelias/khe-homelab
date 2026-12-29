@@ -1,0 +1,46 @@
+# The factory: one ready card a night, from the queue to a live change, with nobody in the
+# session (estate ADR-059, infrastructure/agent-vm.md "The factory"). What holds it is this
+# unit and its own user, not Claude's sandbox: the commit gate runs a repo's check outside
+# that sandbox.
+[Unit]
+Description=The factory takes one ready work card
+# "peata tehas" makes this file.
+ConditionPathExists=!/home/khe/khe/.factory/off
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=factory
+WorkingDirectory=/home/factory/khe
+Environment=PATH=/usr/local/lib/khe/factory-bin:/usr/local/bin:/usr/bin:/bin
+Environment=FACTORY_CARD=240
+Environment=DISABLE_AUTOUPDATER=1
+Environment=npm_config_cache=/home/factory/.cache/khe-npm
+# Reviewers run in the background; by default -p drops them ten minutes after the last turn.
+Environment=CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=3600000
+# GH_TOKEN and CLAUDE_CODE_OAUTH_TOKEN, both its own; root reads the file, then drops to factory.
+EnvironmentFile=/etc/khe/factory.env
+StandardInput=file:/usr/local/lib/khe/factory.md
+# The root's rules, hooks and tools belong to root: the factory runs them and cannot change them.
+ExecStartPre=+/usr/local/lib/khe/factory-start rules
+ExecStartPre=/usr/local/lib/khe/factory-start repos
+# Through a shell: StandardOutput=truncate: would also empty the file for ExecStopPost.
+ExecStart=/bin/sh -c 'exec claude -p --model opus --permission-mode auto --permission-prompts none --max-budget-usd 10 --output-format json --setting-sources project --settings /usr/local/lib/khe/factory-settings.json > .claude/state/factory-run.json'
+ExecStopPost=/usr/local/lib/khe/factory-end
+TimeoutStartSec=3h
+TimeoutStopSec=5min
+MemoryMax=6G
+
+NoNewPrivileges=yes
+PrivatePIDs=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/factory
+# The switch, seen from inside.
+BindReadOnlyPaths=/home/khe/khe/.factory:/run/factory-switch
+# tailscaled and sshd dial for whoever can reach them, past the address list below.
+InaccessiblePaths=/run/tailscale -/run/ssh-unix-local /run/user /run/dbus -/run/avahi-daemon /etc/khe
+# The internet and the local resolver, not the home network or the tailnet.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 fc00::/7 fe80::/10 multicast 255.255.255.255/32
