@@ -847,8 +847,10 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   disallow, so a crawler can read the noindex.
 - `/stories/` serves Unejänku's public build ([estate ADR-031](https://github.com/khelias/khe-architecture/blob/main/decisions/031-stories-public-app-private-stories-audio-outside-git.md)) from
   `/srv/data/stories/public`, mounted at `/srv/demo/stories`, which shadows
-  khe-sites' old `stories/`. It routes by hash, so a missing file is a 404,
-  and `/stories` answers 301 to `/stories/` with the query kept. The khe
+  khe-sites' old `stories/`. Each story and view has a page file of its own; any
+  other address gets khe-sites' `404.html` with khe.ee's headers, a missing asset,
+  audio file or `sw.js` a bare 404, and `/stories` answers 301 to `/stories/`
+  with the query kept. The khe
   headers with `media-src 'self'` and `private, no-cache`; `/stories/assets/`
   a week as on `/r/`, `/stories/audio/` (hard links into the audio store, the
   published stories only) a year, a miss uncached. The khe-bunny-tales deploy

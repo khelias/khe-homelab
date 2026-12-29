@@ -129,6 +129,8 @@ describe("an address with no page", () => {
     ["khe", "/reports", /khe not found/],
     ["khe", "/reports/", /khe not found/],
     ["khe", "/architecture/decisions/999/", /khe not found/],
+    ["khe", "/stories/x", /khe not found/],
+    ["khe", "/stories/x/", /khe not found/],
     ["games", "/x", /games not found/],
     ["games", "/studyx", /games not found/],
   ];
@@ -150,7 +152,6 @@ describe("hard 404s", () => {
     "/r",
     "/r/abc123/assets/missing.js",
     "/trips/assets/missing.js",
-    "/stories/x",
     "/stories/assets/missing.js",
     "/assets/missing.js",
   ];
@@ -305,6 +306,15 @@ describe("headers", () => {
     assert.equal(response.headers.get("Cache-Control"), "private, no-cache");
     assert.match(response.headers.get("Content-Security-Policy"), /media-src 'self'/);
     assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000");
+  });
+
+  test("a stories address with no page has khe.ee's own headers, a missing asset the stories'", async () => {
+    const page = (await request("khe", "/stories/x/")).response.headers;
+    assert.doesNotMatch(page.get("Content-Security-Policy"), /media-src/);
+    assert.equal(page.get("Cache-Control"), "private, no-cache");
+    const asset = (await request("khe", "/stories/assets/missing.js")).response.headers;
+    assert.match(asset.get("Content-Security-Policy"), /media-src 'self'/);
+    assert.equal(asset.get("Cache-Control"), "private, no-cache");
   });
 
   test("a stories asset is cached a week", async () => {

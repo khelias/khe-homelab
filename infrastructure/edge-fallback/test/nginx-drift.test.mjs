@@ -44,6 +44,7 @@ const BLOCKS = [
   ["landing", "location ^~ /trips/ {", "trips"],
   ["landing", "location ^~ /stories/ {", "stories"],
   ["landing", "location = /stories/manifest.webmanifest {", "stories"],
+  ["landing", "location @stories_no_file {", "stories"],
   ["games", "server {", "games"],
   ["games", "server_name lallipall.ee;", "lallipall"],
 ];
@@ -53,6 +54,8 @@ const BLOCKS = [
 const NESTED = [
   ["landing", "location ~ ^/r/[a-z0-9]+/assets/ {", "share"],
   ["landing", "location ^~ /trips/assets/ {", "trips"],
+  ["landing", "location = /stories/sw.js {", "stories"],
+  ["landing", "location @stories_no_page {", "khe"],
   ["landing", "location ^~ /stories/assets/ {", "stories"],
   ["landing", "location ^~ /stories/audio/ {", "stories"],
   ["landing", "location ^~ /ha/demo/baked/ {", "khe"],

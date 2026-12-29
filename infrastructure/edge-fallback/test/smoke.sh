@@ -109,6 +109,9 @@ case "$site" in
     fetch /r/nope/
     [ "$status" = 404 ] && echo "ok   /r/nope/ 404" || fail "/r/nope/: status $status, want 404"
     expect_header /r/nope/ X-Robots-Tag "noindex, nofollow, noarchive"
+    fetch /nope/ && cp "$work/body" "$work/missing"
+    fetch /stories/nope/
+    if [ "$status" = 404 ] && cmp -s "$work/body" "$work/missing"; then echo "ok   /stories/nope/ is khe.ee's 404"; else fail "/stories/nope/: status $status, want khe.ee's 404 page"; fi
     expect_header /trips/ X-Robots-Tag "noindex, nofollow, noarchive"
     expect_header / Strict-Transport-Security "max-age=31536000"
     ;;
