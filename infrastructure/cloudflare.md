@@ -54,8 +54,8 @@ the failure mode.
 
 | Route | Worker | Failure mode |
 |-------|--------|--------------|
-| `khe.ee/*` | `khe-fallback-khe-ee` | Fail open (as set; the route list in the dashboard and API does not show it, so the 2026-12-06 read did not confirm it) |
-| `games.khe.ee/*` | `khe-fallback-games` | Fail open (same) |
+| `khe.ee/*` | `khe-fallback-khe-ee` | Fail open (seen in the route's Edit form, 2026-12-30; the route list and the API do not show it) |
+| `games.khe.ee/*` | `khe-fallback-games` | Fail open (seen, 2026-12-30) |
 | `lallipall.ee/*` | `khe-fallback-lallipall-ee` | Fail open (chosen 2026-12-27) |
 
 - Every request goes to the tunnel first and gets its answer unchanged; the
@@ -101,6 +101,15 @@ nothing there. Its API token is a custom one, Account Workers Scripts Edit
 and Zone Workers Routes Edit on `khe.ee`, in khe-makett's repo secrets
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; its accepted risk is in
 [SECURITY.md](../SECURITY.md#automated-writers).
+
+The Worker `khe-kuul` is the snow globe, `kuul.khe.ee`, public and built by
+khe-makett (`wrangler.kuul.jsonc`), deployed by hand from the Mac with
+Wrangler's own login. It is a Worker custom domain too, with `workers.dev` and
+Preview URLs off. Its page is static files, which use no quota; only a new
+house's shape wakes the Worker, which reads the R2 bucket below and binds
+nothing else. With the free quota (100,000 requests a day, shared by the
+account's Workers) spent, the page says that new houses do not open for now.
+`khe.ee/kuul` leads there from the landing's nginx, and from the fallback.
 
 khe-makett's `geo3d-tiles.yml` uploads the address preview's tiles to the R2
 bucket `taskukodu-geo3d` with an R2 S3 token, Object Read & Write on that
@@ -251,9 +260,9 @@ SSL/TLS → Edge Certificates.
 ## DNS
 
 Zone: khe.ee
-All *.khe.ee records are CNAME → tunnel (proxied), except `makett.khe.ee`,
-a Worker custom domain whose record Cloudflare manages for the
-`makett-preview` Worker.
+All *.khe.ee records are CNAME → tunnel (proxied), except `makett.khe.ee`
+and `kuul.khe.ee`, Worker custom domains whose records Cloudflare manages for
+the Workers `makett-preview` and `khe-kuul`.
 `www` is CNAME → `khe.ee` (proxied), handled by redirect rule below.
 Mail is hosted at elkdata, not by Cloudflare: two `MX` records to
 `mh1.elkdata.ee` and `mh26.elkdata.ee`, apex SPF `v=spf1 a mx

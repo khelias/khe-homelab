@@ -248,6 +248,16 @@ describe("redirects", () => {
   }
 });
 
+describe("the snow globe's own site", () => {
+  for (const [path, location] of [["/kuul", "https://kuul.khe.ee/"], ["/kuul/?a=b", "https://kuul.khe.ee/?a=b"]]) {
+    test(`${path} is a 302 to ${location}`, async () => {
+      const { response } = await request("khe", path);
+      assert.equal(response.status, 302);
+      assert.equal(response.headers.get("Location"), location);
+    });
+  }
+});
+
 describe("a ?lang the page already has", () => {
   for (const path of ["/?lang=et", "/en/?lang=en", "/architecture/?lang=et", "/en/privacy/?lang=en", "/?LANG=en&lang=et", "/?LANG=en"]) {
     test(`${path} is not redirected`, async () => {

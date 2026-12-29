@@ -51,7 +51,7 @@ async function serveCopy(request, url, site, assets) {
 
   if (location.redirect) {
     const target = location.redirect + (location.keepQuery ? url.search : "");
-    return finish(new Response(null, { status: 301, headers: { Location: target } }), location);
+    return finish(new Response(null, { status: location.status ?? 301, headers: { Location: target } }), location);
   }
   if (location.notFound) return finish(notFound(), location);
 

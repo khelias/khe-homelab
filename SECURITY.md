@@ -127,6 +127,13 @@ this repo is bounded by the required `validate.yml` check:
   redeploying the copy with `gh workflow run edge-fallback.yml`. The Worker refuses a Stripe key
   whose mode differs from its `STRIPE_MODE` (`test` here), so the preview
   cannot take real money.
+- **The snow globe** (khe-makett, `kuul.khe.ee`, public) has no writer: its
+  Worker reads one R2 bucket of the state's open data, `taskukodu-geo3d`, keeps
+  no log, takes no input but a tile's number and is deployed by hand. A visitor's
+  browser sends the address to the state's address search and the building's number
+  to the building register; our Worker sees only which 500 m square is asked for.
+  It shares the free quota with the edge fallback and `makett.khe.ee`, so a busy day,
+  or a script, can stop the fallback until midnight UTC. Accepted, 2026-12-30.
 - **The makett preview tiles** (khe-makett `geo3d-tiles.yml`, a manual run
   from `main` only) rebuild the address preview's LoD2 tiles from Maa- ja
   Ruumiamet's open data and upload them to the R2 bucket `taskukodu-geo3d`.
