@@ -250,6 +250,7 @@ today.
 |-------------------------|----------------------------------------------------|-----------------------------------------------------------------|
 | **Vaultwarden**         | Single container, ~50 MB RAM, Bitwarden-compatible | (selected)                                                      |
 | Bitwarden self-hosted   | Official, formally audited, SOC 2                  | 4+ containers, 2 GB+ RAM, MSSQL — overkill for a family vault    |
+| [Bitwarden lite](https://bitwarden.com/help/install-and-deploy-lite/) | Official, one container, 200 MB RAM, SQLite possible | Out since December 2025, but we did not compare it; worth it at the next revisit |
 | Passbolt                | Team-collaboration-first, OpenPGP key model        | Stronger for orgs sharing creds; weaker mobile/browser UX for personal use |
 | KeePassXC + Syncthing   | Local files only, zero server                      | No browser autofill story across devices; sync conflicts non-trivial |
 
@@ -266,6 +267,8 @@ today.
 
 ### When we'd revisit
 
+- Bitwarden lite (above) lacks the weight that ruled the official server
+  out; the Premium features stay behind a licence there.
 - We start running this for an organisation rather than a family — the
   formal audits and SSO of official Bitwarden would matter.
 - Rust upstream churn breaks the unofficial-API compatibility (hasn't yet
