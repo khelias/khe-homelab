@@ -811,10 +811,10 @@ session on agent-vm from the phone, it runs in the workspace with the commit
 gate, and the phone gets the permission prompts. The claude.ai Projects
 feature, which would start a thread per task and run each one sent with Work
 locally on agent-vm, reached the account on 2026-11-16.
-A cloud thread or session would skip the commit gate. Work without the
-operator in the session does not run here at all but on GitHub-hosted
+A cloud thread or session would skip the commit gate. Other work without the
+operator in the session, but for the factory above, runs on GitHub-hosted
 Actions ([estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md), the weekly digest first); a self-built
-unattended worker on the VM was reviewed and dropped there. Sessions here
+unattended worker with a session's own rights was reviewed and dropped there. Sessions here
 also control Home Assistant, each write behind a tap, inside Claude Code's
 strict Bash sandbox (ADR-027).
 
@@ -893,8 +893,8 @@ every tailnet device, a family phone included. nodivert leaves inbound to
 ufw (ssh only) and gives up Taildrop and Tailscale's anti-spoof rule, which
 the VM does not need ([tailscale.md](../infrastructure/tailscale.md)).
 
-**Alternatives considered:** an unattended worker on this VM (dropped for
-GitHub-hosted Actions in estate ADR-027), Claude Code on the cloud (no gate,
+**Alternatives considered:** an unattended worker here with a
+session's rights (dropped in estate ADR-027; the factory has fewer), Claude Code on the cloud (no gate,
 no skills), a laptop that stays awake.
 
 **When we'd revisit:** Projects reaches the account (then its threads run
