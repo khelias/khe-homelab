@@ -31,6 +31,9 @@ ExecStopPost=/usr/local/lib/khe/factory-end
 TimeoutStartSec=3h
 TimeoutStopSec=5min
 MemoryMax=6G
+# Full memory then ends the largest process, mostly a test's, and not the whole night: one repo's
+# check alone takes 5.4 GB.
+OOMPolicy=continue
 
 NoNewPrivileges=yes
 PrivatePIDs=yes

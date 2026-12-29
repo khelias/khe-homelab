@@ -110,6 +110,11 @@ of Claude Code included.
   From the phone, any session here: "peata tehas" makes `~/khe/.factory/off`, which skips the
   coming nights and stops a running one before its next push; "käivita tehas" removes it.
 - **One run by hand:** `sudo systemctl start --no-block khe-factory`; `journalctl -u khe-factory` follows it.
+- **Its test browsers** are downloaded before the session starts, by `agent-vm-factory-start.sh`,
+  Chromium and WebKit at each Playwright version the repos lock, so a version bump needs nothing
+  here. The session's sandbox does not reach Chromium's download host and blocks Unix sockets,
+  which Debian's `chromium` and a browser with a window need; Playwright's headless ones do not.
+  If a new version asks for a system library, raise `PLAYWRIGHT_DEPS_VERSION` in the setup.
 - **What a night did** is on the factory's card (`FACTORY_CARD` in the unit), with every
   night in `/home/factory/khe/.claude/state/factory.log`. It stops at 10 dollars at API prices or 3 hours,
   and a card it left running goes back to the queue.
@@ -154,7 +159,8 @@ of Claude Code included.
   `--config-settings editable_mode=compat`).
 - **Packages and test browsers.** A session start names each repo whose Node
   packages are older than its lock file; `scripts/workspace.sh deps [repo]...`
-  installs them and the browsers its tests use, inside the sandbox. npm's cache
+  installs them and the browsers its tests use, inside the sandbox, except a new Chromium:
+  its download host is not allowed there, so a rerun of the setup brings it. npm's cache
   is `~/.cache/khe-npm` there, set by the template, so that root's `npx` in the
   setup never reads what a session wrote.
 - **Artifacts.** The template sets `CLAUDE_CODE_ARTIFACT=1`: a session

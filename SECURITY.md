@@ -169,7 +169,9 @@ this repo is bounded by the required `validate.yml` check:
   logins, or of the VM's other processes; no route to the home network or the tailnet, nor to
   tailscaled, which would dial for it, and no ssh login; and the workspace root, with the
   hooks, rules and programs that steer it, belongs to root, as does the folder it stands in.
-  Its own settings and memory are wiped before each night. Its GitHub token cannot change
+  Its own settings and memory are wiped before each night. The test browsers are downloaded
+  before the session, by the same user inside the same unit, so the session's sandbox opens no
+  further host and no Unix socket for them. Its GitHub token cannot change
   workflows, secrets or settings. Its settings deny connectors, MCP servers, the web tools and
   every skip of the gate. Accepted risk, 2026-12-29: its outbound traffic is open to code the
   gate runs, and that code can read both its keys and its clones, the private khe-meta with its

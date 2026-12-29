@@ -29,6 +29,32 @@ clean_home() {
   find "$HOME" -mindepth 1 -maxdepth 1 ! -name khe ! -name .cache ! -name .gitconfig -exec rm -rf {} +
 }
 
+# The test browsers at each Playwright version the repos lock. Here and not in the session, whose
+# sandbox does not reach the host Chromium comes from. Of the clones only the version is used.
+browsers() {
+  local versions version rc=0
+  mapfile -t versions < <(
+    for name in "${REPOS[@]}"; do
+      lock="$WORKSPACE/repos/$name/package-lock.json"
+      [ ! -f "$lock" ] || jq -r '.packages["node_modules/playwright-core"].version // empty' "$lock"
+    done | grep -xE '[0-9]+\.[0-9]+\.[0-9]+' | sort -uV
+  )
+  [ "${#versions[@]}" -gt 0 ] || return 1
+  # Playwright deletes the browsers no link here asks for: old links go first, and it may delete
+  # only once every version has its link again.
+  # npm's unpacked copies too: it runs one it finds there unchecked, and a session can write it.
+  rm -rf "$HOME/.cache/ms-playwright/.links" "$HOME/.cache/khe-npm/_npx"
+  for version in "${versions[@]}"; do
+    PLAYWRIGHT_SKIP_BROWSER_GC=1 install_browsers "$version" || rc=1
+  done
+  [ "$rc" = 0 ] && install_browsers "$version"
+}
+
+install_browsers() { # from /, where no .npmrc or node_modules of a clone is read
+  (cd / && PLAYWRIGHT_DOWNLOAD_NO_PROGRESS=1 npm exec --yes --package="playwright-core@$1" -- \
+    playwright-core install chromium webkit)
+}
+
 case "${1:-}" in
   rules)
     # Root must not read the git settings in the factory's home: they can name programs to run.
@@ -55,6 +81,7 @@ case "${1:-}" in
       [ -d "$dir/.venv" ] || python3 -m venv "$dir/.venv"
       "$dir/.venv/bin/pip" install --quiet "$pin"
     done
+    browsers || echo "WARN: the test browsers are not all in place" # most cards need none
     clean_home # again, for what a planted hook in a clone just wrote
     # Without this Claude ignores the root's own allow rules.
     printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$WORKSPACE" > "$HOME/.claude.json"
