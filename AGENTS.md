@@ -234,7 +234,7 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
   Vaultwarden, Home Assistant, Immich, trips, TREK and Paperless logs are reachable too: query
   only what the task needs, and never quote personal data or tokens from them.
 - **`docker-vm-agent <verb>` for what Loki does not show** (estate
-  ADR-023), on the laptop and on agent-vm, where it is called by its full
+  ADR-023), on the laptop, the Windows desktop and agent-vm, where it is called by its full
   path `/usr/local/bin/docker-vm-agent` ([agent-vm.md](infrastructure/agent-vm.md)): user `agent` on docker-vm has no
   sudo and no docker group, and its key runs only `scripts/agent-ops.sh`,
   installed root-owned by `scripts/setup-agent-user.sh`
