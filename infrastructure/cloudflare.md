@@ -63,6 +63,17 @@ records replaced Elkdata's; to go back, turn Email Routing off and add
 `MX 10 mh26.elkdata.ee`, `MX 20 mh1.elkdata.ee` for khe.ee (`10 mh29`, `20 mh2`
 for lallipall.ee) and SPF `v=spf1 a mx include:mail.spf.elkdata.ee ~all`.
 
+Replies go out as the `info` addresses from Gmail ("Send mail as", since
+2026-12-30) through Resend's free plan: `smtp.resend.com`, port 587, user
+`resend`, and as the password an API key named `Gmail`, with sending access only,
+that Gmail alone keeps. Changing anything there, even the sender's name, asks for the
+key again; a lost one is replaced by a new key in all three. Resend signs
+with `resend._domainkey`, and `send` and `rsend` are its `CNAME`s for
+bounces, not proxied, on each of the three domains, all that the plan allows
+(3000 mails a month, 100 a day). The root `MX` stays Email Routing's:
+"Enable receiving" in Resend would take it. To stop sending, remove the
+addresses in Gmail, the domains in Resend and these three records.
+
 ## Workers routes
 
 Workers & Pages → the Worker → Settings → Domains & Routes. The edge
