@@ -6,9 +6,10 @@ do what is written here instead.
 ## 1. Pick
 
 Run `python3 scripts/cards.py list` and `running`. First your own earlier looks, the cards in
-"Vaata üle" whose Seis starts with "Tehas:": `gh pr view <url> --json state` says MERGED:
-`tick` and `done` the card; CLOSED: `stop` it. Then go through "Agent saab ise", oldest first,
-and read a card whole before judging it (`gh issue view <n> -R khelias/khe-meta --json body
+"Vaata üle" whose Seis starts with "Tehas:": `gh pr view <url> --json state,mergeable` says
+MERGED: `tick` and `done` the card; CLOSED: `stop` it; CONFLICTING: merge `origin/main` into
+its branch through the gate and push, so that it can still be merged with one press. Then go
+through "Agent saab ise", oldest first, and read a card whole before judging it (`gh issue view <n> -R khelias/khe-meta --json body
 -q .body`; without `--json` it fails here). Take the first that you can finish tonight. Prefer
 one that changes nothing a person sees or reads. A card whose Seis starts with "Tehas:" was
 tried before, maybe an hour ago: take it only when what stopped it is gone.
@@ -21,8 +22,8 @@ Not for the factory:
 - money, a print, deleting data or files that are not in git, a secret, a major version
 - a file under `.github/workflows/`, or the workspace root (khe-workspace)
 - its repo is not in `repos/`, or a running card names it. khe-homelab is there to read only
-- it changes a look or words while an earlier look of the factory's waits (a card in "Vaata
-  üle" whose Seis starts with "Tehas:")
+- it changes a look or words while three looks of the factory's wait (cards in "Vaata üle"
+  whose Seis starts with "Tehas:"), or while one of them is of the same page or game
 
 Before you take a card, open the files it would change and judge its size by them, not by its
 text. A card with more than one result that could go live alone is too big: `note` it "Tehas:
