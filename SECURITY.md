@@ -127,13 +127,18 @@ this repo is bounded by the required `validate.yml` check:
   redeploying the copy with `gh workflow run edge-fallback.yml`. The Worker refuses a Stripe key
   whose mode differs from its `STRIPE_MODE` (`test` here), so the preview
   cannot take real money.
-- **The snow globe** (khe-makett, `kuul.khe.ee`, public) has no writer: its
-  Worker reads one R2 bucket of the state's open data, `taskukodu-geo3d`, keeps
-  no log, takes no input but a tile's number and is deployed by hand. A visitor's
+- **The snow globe** (khe-makett, `kuul.khe.ee`, public) can be written to by
+  anybody: a short link's text goes into its D1 `khe-kuul`, locked in the sender's
+  browser with a key that is only in the link's `#` part, so neither we nor a leaked
+  database can read it (khe-makett ADR-004). A write is 4 KB at most, never over
+  another, 60 a minute from one address and 2,000 a day, so that the shop's gift
+  cards keep their share of the free D1 writes. One is deleted by its link with
+  `scripts/kuul-delete.mjs`. The Worker also reads one R2 bucket of the state's open
+  data, `taskukodu-geo3d`, counts steps without who took them, keeps no log and is
+  deployed by hand. A visitor's
   browser sends the address to the state's address search, the building's number
   to the building register and the house's place to the state's height map; our Worker
-  sees only which 500 m square is asked for. What the visitor writes or puts into the
-  yard is in the link's `#` part, which no server gets, and in their own browser.
+  sees only which 500 m square is asked for.
   It shares the free quota with the edge fallback and `makett.khe.ee`, so a busy day,
   or a script, can stop the fallback until midnight UTC. Accepted, 2026-12-30.
 - **The makett preview tiles** (khe-makett `geo3d-tiles.yml`, a manual run

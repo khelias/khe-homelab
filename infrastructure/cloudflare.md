@@ -137,8 +137,8 @@ The Worker `khe-kuul` is the snow globe, `kuul.khe.ee`, public and built by
 khe-makett (`wrangler.kuul.jsonc`), deployed by hand from the Mac with
 Wrangler's own login. It is a Worker custom domain too, with `workers.dev` and
 Preview URLs off. Its page is static files, which use no quota; only a new
-house's shape wakes the Worker, which reads the R2 bucket below and binds
-nothing else. With the free quota (100,000 requests a day, shared by the
+house's shape, a counted step and a short link wake the Worker, which binds the R2
+bucket below and a D1 of its own, `khe-kuul`. With the free quota (100,000 requests a day, shared by the
 account's Workers) spent, the page says that new houses do not open for now.
 `khe.ee/kuul` leads there from the landing's nginx, and from the fallback.
 
