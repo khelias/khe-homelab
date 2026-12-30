@@ -46,18 +46,18 @@ the zone's root, which keeps their Search Console properties verified.
 
 ## Zone: taskukodu.ee
 
-Free plan, added 2026-12-30; registered at Veebimajutus (Elkdata). It becomes
-active when its nameservers there are changed to `oswald.ns.cloudflare.com` and
-`sasha.ns.cloudflare.com`. `taskukodu.ee` and `www` are custom domains of the
+Free plan, active since 2026-12-30; registered at Veebimajutus (Elkdata), whose
+nameservers were replaced with Cloudflare's. Always Use HTTPS is on and the
+minimum TLS is 1.2. `taskukodu.ee` and `www` are custom domains of the
 Worker `taskukodu-varsti`, one page that says the shop opens soon (khe-makett
 `wrangler.varsti.jsonc`). The registrar's imported records were deleted.
 
 ## Mail
 
 No mailbox: Email Routing (Compute → Email Service → Email Routing) forwards
-`info@khe.ee` and `info@lallipall.ee` to the account's e-mail, since 2026-12-30,
-and drops every other address (the catch-all rule). `info@taskukodu.ee`
-follows once that zone is active. Cloudflare's `MX`, SPF
+`info@khe.ee`, `info@lallipall.ee`, `info@taskukodu.ee` and Taskukodu's `tugi`
+address to the account's e-mail, since 2026-12-30, and drops every other address
+(the catch-all rule). Cloudflare's `MX`, SPF
 (`v=spf1 include:_spf.mx.cloudflare.net ~all`) and DKIM (`cf2024-1._domainkey`)
 records replaced Elkdata's; to go back, turn Email Routing off and add
 `MX 10 mh26.elkdata.ee`, `MX 20 mh1.elkdata.ee` for khe.ee (`10 mh29`, `20 mh2`
