@@ -134,18 +134,20 @@ and Zone Workers Routes Edit on `khe.ee`, in khe-makett's repo secrets
 [SECURITY.md](../SECURITY.md#automated-writers).
 
 The Worker `khe-kuul` is the snow globe, `kuul.khe.ee`, public and built by
-khe-makett (`wrangler.kuul.jsonc`), deployed by hand from the Mac with
-Wrangler's own login. It is a Worker custom domain too, with `workers.dev` and
+khe-kuul (`wrangler.jsonc`), deployed by hand from the Mac by its
+`scripts/deploy.sh` with Wrangler's own login. A second one, `khe-kuul-proov` at
+`kuul-proov.khe.ee`, has a D1 of its own, small daily limits and `noindex`: a change
+is looked at there first. It is a Worker custom domain too, with `workers.dev` and
 Preview URLs off. Its page is static files, which use no quota; only a new
 house's shape, a counted step and a short link wake the Worker, which binds the R2
 bucket below and a D1 of its own, `khe-kuul`. With the free quota (100,000 requests a day, shared by the
 account's Workers) spent, the page says that new houses do not open for now.
 `khe.ee/kuul` leads there from the landing's nginx, and from the fallback.
 
-khe-makett's `geo3d-tiles.yml` uploads the address preview's tiles to the R2
+khe-geo's `tiles.yml` uploads the address preview's tiles to the R2
 bucket `taskukodu-geo3d` with an R2 S3 token, Object Read & Write on that
-bucket only, in the repo secrets `R2_ACCESS_KEY_ID` and
-`R2_SECRET_ACCESS_KEY` beside the same `CLOUDFLARE_ACCOUNT_ID`. It has no
+bucket only, in the secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
+`CLOUDFLARE_ACCOUNT_ID` of its environment `tiles`, which only `main` may use. It has no
 rights over the [offsite bucket](offsite-backup.md#bucket-lock); its accepted
 risk is in [SECURITY.md](../SECURITY.md#automated-writers).
 
@@ -293,7 +295,7 @@ SSL/TLS → Edge Certificates.
 Zone: khe.ee
 All *.khe.ee records are CNAME → tunnel (proxied), except `makett.khe.ee`
 and `kuul.khe.ee`, Worker custom domains whose records Cloudflare manages for
-the Workers `makett-preview` and `khe-kuul`.
+the Workers `makett-preview` and `khe-kuul`, as `kuul-proov.khe.ee` is for `khe-kuul-proov`.
 `www` is CNAME → `khe.ee` (proxied), handled by redirect rule below.
 Mail is forwarded ([Mail](#mail)); `_dmarc` is `v=DMARC1; p=none; rua=mailto:<account
 e-mail>;` (report address added 2026-12-06 in the DNS records, since the DMARC
@@ -339,7 +341,7 @@ Read on 2026-12-06; left as they are.
 |-------|-------|---------|
 | Edit Cloudflare Workers | the `edge-fallback` template above | edge-fallback.yml |
 | khe-makett preview deploy | Workers Scripts and Routes, above | khe-makett `ci.yml` |
-| khe-makett geo3d-tiles | R2 Object Read & Write on `taskukodu-geo3d`, above | khe-makett `geo3d-tiles.yml` (rare, never used yet) |
+| khe-geo tiles | R2 Object Read & Write on `taskukodu-geo3d`, above | khe-geo `tiles.yml` (rare, never used yet; until its token is made, the old one lies unused in khe-makett's secrets) |
 | Edit zone DNS | DNS edit, `khe.ee`, created 2026-04-13 with the zone | nothing in this repo names it; last used 2026-11-19; kept |
 | Grafana analytics (`cfat_`, account-owned) | Zone Analytics Read on `khe.ee` only, no R2 | Grafana's Cloudflare datasource, `CLOUDFLARE_ANALYTICS_TOKEN` in the VM's `grafana/.env` (created by the operator, not yet) |
 | KHE Homelab Backup | account token, created 2026-04-18 | the offsite R2 bucket's token ([offsite-backup.md](offsite-backup.md)); the VM uses its S3 keys, which the token list does not count as use |

@@ -127,13 +127,13 @@ this repo is bounded by the required `validate.yml` check:
   redeploying the copy with `gh workflow run edge-fallback.yml`. The Worker refuses a Stripe key
   whose mode differs from its `STRIPE_MODE` (`test` here), so the preview
   cannot take real money.
-- **The snow globe** (khe-makett, `kuul.khe.ee`, public) can be written to by
+- **The snow globe** (khe-kuul, `kuul.khe.ee`, public) can be written to by
   anybody: a short link's text goes into its D1 `khe-kuul`, locked in the sender's
   browser with a key that is only in the link's `#` part, so neither we nor a leaked
-  database can read it (khe-makett ADR-004). A write is 4 KB at most, never over
+  database can read it (khe-kuul ADR-001). A write is 4 KB at most, never over
   another, 60 a minute from one address and 2,000 a day, so that the shop's gift
   cards keep their share of the free D1 writes. One is deleted by its link with
-  `scripts/kuul-delete.mjs`. The Worker also reads one R2 bucket of the state's open
+  khe-kuul's `scripts/delete.mjs`. The Worker also reads one R2 bucket of the state's open
   data, `taskukodu-geo3d`, counts steps without who took them, keeps no log and is
   deployed by hand. A visitor's
   browser sends the address to the state's address search, the building's number
@@ -141,14 +141,14 @@ this repo is bounded by the required `validate.yml` check:
   sees only which 500 m square is asked for.
   It shares the free quota with the edge fallback and `makett.khe.ee`, so a busy day,
   or a script, can stop the fallback until midnight UTC. Accepted, 2026-12-30.
-- **The makett preview tiles** (khe-makett `geo3d-tiles.yml`, a manual run
-  from `main` only) rebuild the address preview's LoD2 tiles from Maa- ja
+- **The building tiles** (khe-geo `tiles.yml`, a manual run
+  from `main` only) rebuild the LoD2 tiles of the address preview and the snow globe from Maa- ja
   Ruumiamet's open data and upload them to the R2 bucket `taskukodu-geo3d`.
   Its R2 S3 token is Object Read & Write on that one bucket, so it gives no
   rights over the offsite backup's bucket and the bucket lock's condition
   above still holds; it runs on a GitHub-hosted runner. The run refuses a
-  set with under 95 % of the live buildings. Accepted risk, 2026-11-30, as
-  for the preview deploy's token: the token sits in plain repo secrets, and
+  set with under 95 % of the live buildings. Accepted risk, 2026-11-30, amended
+  2026-12-31: the token sits in an environment that only `main` may use, and
   a leaked one could overwrite the public tiles, so every preview shows
   wrong houses until the next run; undone by revoking the token and running
   the workflow again.
