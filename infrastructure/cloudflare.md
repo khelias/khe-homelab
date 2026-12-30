@@ -1,6 +1,6 @@
 # Cloudflare Configuration
 
-Last checked against the dashboard: 2026-12-06 (lallipall.ee: 2026-12-27).
+Last checked against the dashboard: 2026-12-06 (lallipall.ee: 2026-12-27; mail and taskukodu.ee: 2026-12-30).
 
 Configuration lives in the Cloudflare dashboard (dash.cloudflare.com).
 Not managed as code — document changes here manually.
@@ -38,10 +38,30 @@ visitors there. Always Use HTTPS is on and the minimum TLS is 1.2. Its Web
 Analytics site uses the JS snippet, so nothing is injected before consent. One
 Redirect Rule sends `www.lallipall.ee` to `https://lallipall.ee` with path and
 query kept (301); the `www` record has to stay proxied, or the rule does not
-run. The other records are the registrar's defaults, imported and unused.
+run. The other records are the registrar's defaults, imported and unused, but
+for mail ([Mail](#mail)).
 
 lallipall.ee and khe.ee each have a `google-site-verification` TXT record at
 the zone's root, which keeps their Search Console properties verified.
+
+## Zone: taskukodu.ee
+
+Free plan, added 2026-12-30; registered at Veebimajutus (Elkdata). It becomes
+active when its nameservers there are changed to `oswald.ns.cloudflare.com` and
+`sasha.ns.cloudflare.com`. `taskukodu.ee` and `www` are custom domains of the
+Worker `taskukodu-varsti`, one page that says the shop opens soon (khe-makett
+`wrangler.varsti.jsonc`). The registrar's imported records were deleted.
+
+## Mail
+
+No mailbox: Email Routing (Compute → Email Service → Email Routing) forwards
+`info@khe.ee` and `info@lallipall.ee` to the account's e-mail, since 2026-12-30,
+and drops every other address (the catch-all rule). `info@taskukodu.ee`
+follows once that zone is active. Cloudflare's `MX`, SPF
+(`v=spf1 include:_spf.mx.cloudflare.net ~all`) and DKIM (`cf2024-1._domainkey`)
+records replaced Elkdata's; to go back, turn Email Routing off and add
+`MX 10 mh26.elkdata.ee`, `MX 20 mh1.elkdata.ee` for khe.ee (`10 mh29`, `20 mh2`
+for lallipall.ee) and SPF `v=spf1 a mx include:mail.spf.elkdata.ee ~all`.
 
 ## Workers routes
 
@@ -264,12 +284,9 @@ All *.khe.ee records are CNAME → tunnel (proxied), except `makett.khe.ee`
 and `kuul.khe.ee`, Worker custom domains whose records Cloudflare manages for
 the Workers `makett-preview` and `khe-kuul`.
 `www` is CNAME → `khe.ee` (proxied), handled by redirect rule below.
-Mail is hosted at elkdata, not by Cloudflare: two `MX` records to
-`mh1.elkdata.ee` and `mh26.elkdata.ee`, apex SPF `v=spf1 a mx
-include:mail.spf.elkdata.ee ~all`, and `_dmarc` is `v=DMARC1; p=none; rua=mailto:<account
+Mail is forwarded ([Mail](#mail)); `_dmarc` is `v=DMARC1; p=none; rua=mailto:<account
 e-mail>;` (report address added 2026-12-06 in the DNS records, since the DMARC
-Management page does not load). There is no DKIM record in the zone, and Email Routing is
-off. Every `*.khe.ee` CNAME above has a published route; none dangles.
+Management page does not load). Every `*.khe.ee` CNAME above has a published route; none dangles.
 Split-horizon: local DNS via per-host AdGuard rewrites (no wildcard) → 192.168.0.11.
 Router DHCP DNS: 192.168.0.11 (AdGuard) ONLY — never advertise a secondary.
 Clients race both servers in parallel (happy-eyeballs) and Cloudflare would
