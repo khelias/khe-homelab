@@ -49,8 +49,9 @@ the zone's root, which keeps their Search Console properties verified.
 Free plan, active since 2026-12-30; registered at Veebimajutus (Elkdata), whose
 nameservers were replaced with Cloudflare's. Always Use HTTPS is on and the
 minimum TLS is 1.2. `taskukodu.ee` and `www` are custom domains of the
-Worker `taskukodu-varsti`, one page that says the shop opens soon (khe-makett
-`wrangler.varsti.jsonc`). The registrar's imported records were deleted.
+Worker `taskukodu-varsti`, one page that says the shop opens soon and shows a
+visitor's own house as a makett (khe-makett `wrangler.varsti.jsonc`); it reads
+only the public building tiles in R2 and keeps no request log. The registrar's imported records were deleted.
 
 ## Mail
 
