@@ -89,8 +89,14 @@ the failure mode.
 | `khe.ee/*` | `khe-fallback-khe-ee` | Fail open (seen in the route's Edit form, 2026-12-30; the route list and the API do not show it) |
 | `games.khe.ee/*` | `khe-fallback-games` | Fail open (seen, 2026-12-30) |
 | `lallipall.ee/*` | `khe-fallback-lallipall-ee` | Fail open (chosen 2026-12-27) |
+| `lallipall.ee/assets/*` | none (added 2026-12-31) | - |
 
-- Every request goes to the tunnel first and gets its answer unchanged; the
+- `lallipall.ee/assets/*` runs no Worker, and the narrower route wins: a first
+  visit downloads the whole game, over 500 files, each of which counted
+  against the free quota that the snow globe lives on too. With the homelab
+  down these files come only from Cloudflare's cache or from a phone that has
+  the game already, so a new player may not get in. To undo, delete the route.
+- Every other request goes to the tunnel first and gets its answer unchanged; the
   copy answers only on a 5xx, a timeout (5 s) or no connection, with
   `X-KHE-Fallback: 1`.
 - Never from the copy: `khe.ee/healthz`, `games.khe.ee/healthz`,
