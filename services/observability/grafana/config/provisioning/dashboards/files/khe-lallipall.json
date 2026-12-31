@@ -1,0 +1,315 @@
+{
+  "uid": "khe-lallipall",
+  "title": "Lallipall",
+  "tags": [
+    "homelab"
+  ],
+  "timezone": "Europe/Tallinn",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "",
+  "panels": [
+    {
+      "id": 1,
+      "title": "About these numbers",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": null,
+      "targets": [],
+      "options": {
+        "mode": "markdown",
+        "content": "What Lallipall sends once a parent allows it, one line a round (khe-study ADR 0010); 30 days at most. **Rounds** are reached + lost + left - resumed, **left** is left - resumed. A **sitting** is one stretch of play ending in reached, lost or left. **Only looked** is a round opened and closed with nothing done.\n\nLimits: no returning child and no answers; a tab closed in mid-round sends nothing; an idle open game counts as played; the two-player mode is not counted; anyone can post a false line. A round left before these 30 days and resumed within them takes one off, so a small number can read below zero."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Per game",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "(sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"reached|lost|left\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range]))) - (sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"resumed\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range])))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "(sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"left\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range]))) - (sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"resumed\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range])))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "((sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"left\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range]))) - (sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"resumed\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range])))) / (((sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"reached|lost|left\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range]))) - (sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"resumed\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range])))) > 0)",
+          "queryType": "instant"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.5, {container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"reached|lost|left\" | unwrap minutes [$__range]) by (game)",
+          "queryType": "instant"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"reached|lost|left\" [$__range]))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "(sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | end=~\"looked\" [$__range])) or 0 * sum by (game) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Rounds",
+              "Value #B": "Left",
+              "Value #C": "Share left",
+              "Value #D": "Median minutes of a sitting",
+              "Value #E": "Sittings",
+              "Value #F": "Only looked",
+              "game": "Game"
+            },
+            "indexByName": {
+              "game": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share left"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median minutes of a sitting"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "m"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Rounds",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "title": "Per Lallipall track",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 14
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "(sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"reached|lost|left\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range]))) - (sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"resumed\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range])))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "(sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"left\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range]))) - (sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"resumed\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range])))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "((sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"left\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range]))) - (sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"resumed\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range])))) / (((sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"reached|lost|left\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range]))) - (sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"resumed\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range])))) > 0)",
+          "queryType": "instant"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.5, {container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"reached|lost|left\" | unwrap minutes [$__range]) by (track)",
+          "queryType": "instant"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"reached|lost|left\" [$__range]))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "(sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" | end=~\"looked\" [$__range])) or 0 * sum by (track) (count_over_time({container_name=\"games\"} |~ \"^played game=\" | pattern \"played game=<game> level=<track> minutes=<minutes> end=<end>\" | game!~\"zz_.*\" | game=\"lallipall\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Rounds",
+              "Value #B": "Left",
+              "Value #C": "Share left",
+              "Value #D": "Median minutes of a sitting",
+              "Value #E": "Sittings",
+              "Value #F": "Only looked",
+              "track": "Track"
+            },
+            "indexByName": {
+              "track": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share left"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median minutes of a sitting"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "m"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Rounds",
+            "desc": true
+          }
+        ]
+      }
+    }
+  ]
+}

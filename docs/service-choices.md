@@ -694,6 +694,12 @@ a counter of its own (decided 2026-12-26): the page fetches a tiny file under
 and `scripts/players.py` appends a week's counts to a CSV in the private
 `khe-meta` repo. Only counts are kept, since the log itself goes after 30 days.
 
+What is played in Lallipall comes the same way, only once a parent allows it
+(decided 2026-12-30, khe-study ADR 0010): the game POSTs one nameless line a
+round to `/played/` on lallipall.ee, and the `Lallipall` dashboard reads the
+30 days Loki holds. Umami and GoatCounter would have added a public service, a
+database and a backup for four fields.
+
 **Known cost:** five containers (Loki, Grafana, Alloy and its socket proxy,
 Alertmanager) for two alert rules, above the bar in constraint 1. What
 carries it is that Grafana is in regular use and is the agent's read

@@ -1001,7 +1001,7 @@ the public one mounts the same directory read-only).
   which Grafana 13 uses for runtime installs, not `GF_INSTALL_PLUGINS`)
   querying Cloudflare's GraphQL API with the `CLOUDFLARE_ANALYTICS_TOKEN`
   from `grafana/.env`; its only allowed host is `https://api.cloudflare.com`.
-- **Grafana dashboards.** Four, all read-only via
+- **Grafana dashboards.** Five, all read-only via
   `config/provisioning/dashboards/files/`:
   - `Homelab — Host` — the VM from Prometheus: CPU, memory, disk use
     per filesystem, load, disk I/O and OOM kills.
@@ -1027,6 +1027,14 @@ the public one mounts the same directory read-only).
     GraphQL keeps 31 days and answers at most 30 days per query. The family's
     own khe.ee visits at home never reach Cloudflare; games.khe.ee and
     pages.khe.ee have no home route, so those are counted.
+  - `Lallipall` - what is played, 30 days: rounds, the share left, median
+    minutes and looks, per game and per Lallipall track. Read from the games
+    nginx's `played` lines, which its `/played/` path writes for a POST that
+    Lallipall sends once a parent allows it: game, level, minutes and ending,
+    no address, user agent or referrer (khe-study ADR 0010). Games named
+    `zz_*` are test lines and are left out. The lines sit in the same log as
+    the visit lines, which hold addresses, so on a quiet hour the time alone
+    can tell whose round a line was.
 - **Grafana ingress.** LAN-only via host port `3030`; Homepage and `mcp-grafana.sh` use it. There is
   no `grafana.khe.ee`: it would need an AdGuard rewrite and an NPM
   proxy host first. **Do not** expose via Cloudflare
