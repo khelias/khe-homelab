@@ -415,8 +415,9 @@ that means for the blast radius:
   script made from the work cards. Accepted, 2026-12-31: that list holds card titles and first
   lines, which the factory can write, so a misled factory could speak to a session with khe's
   rights before the operator answers. The text is cut to one short line without markup, the
-  prompt calls it data, and the session starts in manual mode, where edits and connectors ask,
-  and so do a push, `gh pr` and `docker-vm-agent`, which other sessions run unasked. Other
+  prompt calls it data, and a push, `gh pr` and `docker-vm-agent`, which other sessions run
+  unasked, ask in this one. It starts in auto mode like them, so edits and connectors are
+  left to that mode's own check (the operator's choice, the same day). Other
   work without the operator in the session runs
   on GitHub-hosted Actions, never on this VM (estate ADR-027, the weekly
   digest under Automated writers). Merges follow estate ADR-023 as on the

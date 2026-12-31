@@ -132,8 +132,8 @@ list is made by khe-workspace's `scripts/morning-note.py` from the cards, with n
 session's is told to push one line to the phone, show the list and wait for an answer
 ([estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md) point 1).
 It runs in tmux (`tmux -L morning attach`) for two mornings, so work given to it ends within a
-day, with an ordinary session's rights and limits here but for its mode: manual, not auto, until
-the operator changes it in the app. No note by nine: `journalctl --user -u morning-note`.
+day, with an ordinary session's rights and limits here, except that a push, `gh pr` and
+`docker-vm-agent` ask in it. No note by nine: `journalctl --user -u morning-note`.
 Off: `systemctl --user disable --now morning-note.timer`; a rerun of the setup switches it on again.
 
 ## Day to day
