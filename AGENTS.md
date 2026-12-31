@@ -47,7 +47,8 @@ infrastructure/    Proxmox, network, Cloudflare, Tailscale docs; agent-vm.md and
                    agent-vm/ (units and settings template) for the workspace
                    agent's VM; edge-fallback/ holds the edge copy's Worker
 scripts/           setup, deploy, backup, hardening, validate-compose;
-                   lib.sh holds the helpers they share
+                   lib.sh holds the helpers they share; yard_animals.py
+                   finds animals in the recorder's nights, by hand on a PC
 ```
 
 Image tags live in each `docker-compose.yml`; Renovate opens the bump PRs,
