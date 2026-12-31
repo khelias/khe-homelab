@@ -10,8 +10,8 @@ the claude.ai project "KHE" has been on the account since 2026-11-16. The agent 
 push, PR, auto-merge, `docker-vm-agent` on docker-vm (a user of its own,
 without sudo or the docker group, whose key runs only a fixed list of
 commands), and Home Assistant control behind a tap per write: the
-attended tier of [estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md). One job runs here without the
-operator, [the factory](#the-factory); the others run on GitHub-hosted Actions (ADR-027). Why a VM and how it is used: [service-choices.md](../docs/service-choices.md#workspace-agent---agent-vm);
+attended tier of [estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md). Two jobs start here without the
+operator, [the factory](#the-factory) and [the morning note](#the-morning-note); the others run on GitHub-hosted Actions (ADR-027). Why a VM and how it is used: [service-choices.md](../docs/service-choices.md#workspace-agent---agent-vm);
 what it can reach: [SECURITY.md](../SECURITY.md#the-workspace-agent-agent-vm),
 and in plain words: [agent-vm-in-plain-words.md](../docs/agent-vm-in-plain-words.md).
 Its VM ID and address are in the private khe-meta `house/` network document.
@@ -123,6 +123,18 @@ of Claude Code included.
   counted in `factory-night` beside the log; a run by hand counts too, delete the file to
   start afresh). Those limits end an honest night; what holds a misled one is the timer's
   hours, the unit and the switch.
+
+## The morning note
+
+At 8:30 `morning-note.timer`, a user unit, opens a session named "Hommik <date>" in the Claude
+phone app: what the factory finished, what waits for a look, what is new for the operator. The
+list is made by khe-workspace's `scripts/morning-note.py` from the cards, with no model; the
+session's is told to push one line to the phone, show the list and wait for an answer
+([estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md) point 1).
+It runs in tmux (`tmux -L morning attach`) for two mornings, so work given to it ends within a
+day, with an ordinary session's rights and limits here but for its mode: manual, not auto, until
+the operator changes it in the app. No note by nine: `journalctl --user -u morning-note`.
+Off: `systemctl --user disable --now morning-note.timer`; a rerun of the setup switches it on again.
 
 ## Day to day
 

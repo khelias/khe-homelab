@@ -410,8 +410,14 @@ that means for the blast radius:
   2026-11-16; its threads are sent with Work locally, to agent-vm.
 - Its `vzdump` backup holds the GitHub, Claude and ssh credentials: it stays on
   a storage that is not exported to docker-vm and is not copied offsite.
-- One thing is scheduled here, the factory ([Automated writers](#automated-writers)), under
-  limits of its own; other work without the operator in the session runs
+- Two things are scheduled here: the factory ([Automated writers](#automated-writers)), under
+  limits of its own, and the morning note, a session of khe's that a timer opens with a list a
+  script made from the work cards. Accepted, 2026-12-31: that list holds card titles and first
+  lines, which the factory can write, so a misled factory could speak to a session with khe's
+  rights before the operator answers. The text is cut to one short line without markup, the
+  prompt calls it data, and the session starts in manual mode, where edits and connectors ask,
+  and so do a push, `gh pr` and `docker-vm-agent`, which other sessions run unasked. Other
+  work without the operator in the session runs
   on GitHub-hosted Actions, never on this VM (estate ADR-027, the weekly
   digest under Automated writers). Merges follow estate ADR-023 as on the
   laptop.

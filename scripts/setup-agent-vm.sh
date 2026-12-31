@@ -298,11 +298,12 @@ install -d "$UNIT_DIR"
 # operator's go-ahead at its prompts (infrastructure/agent-vm.md). An existing
 # one is kept, because the tmux form may have been installed in its place.
 [ -f "$UNIT_DIR/remote-control.service" ] || install -m 644 "$INFRA/remote-control.service" "$UNIT_DIR/"
-install -m 644 "$INFRA/auth-check.service" "$INFRA/auth-check.timer" "$UNIT_DIR/"
+install -m 644 "$INFRA/auth-check.service" "$INFRA/auth-check.timer" \
+  "$INFRA/morning-note.service" "$INFRA/morning-note.timer" "$UNIT_DIR/"
 XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export XDG_RUNTIME_DIR
 systemctl --user daemon-reload
-systemctl --user enable --now auth-check.timer
+systemctl --user enable --now auth-check.timer morning-note.timer
 
 step "The factory (installed, not switched on)"
 # A user of its own, so that nothing of khe's is in its reach: no sudo, no login shell, no ssh.

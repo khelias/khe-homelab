@@ -1,0 +1,20 @@
+# The morning note as a session in the Claude phone app (infrastructure/agent-vm.md "The morning
+# note"). The script makes the list, opens the session in tmux and leaves.
+[Unit]
+Description=Open the morning note in the Claude app
+StartLimitIntervalSec=2h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/khe
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=LANG=C.UTF-8
+ExecStart=/usr/bin/python3 scripts/morning-note.py --open
+# The session stays open for the operator's answer; the script closes it two mornings later.
+KillMode=process
+# GitHub not reached or claude did not start: again in ten minutes. 75 is a session that opened
+# but sent no push, and a second one would only show the list twice.
+Restart=on-failure
+RestartPreventExitStatus=75
+RestartSec=10min
