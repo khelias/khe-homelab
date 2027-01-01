@@ -116,12 +116,16 @@ storage_health() {
     # open) and 4 (a SMART command failed) leave no verdict. A card reader or
     # bridge sets those too, so they are reported, not paged: a dead mirror
     # disk already shows in the pool's health.
+    # --scan-open, not --scan: --scan calls a SATA disk `-d scsi`, and asked as
+    # one it gives a generic answer that does not fail. A disk that does
+    # not open is listed as a comment.
     while read -r dev _ type _; do
+      if [ "$dev" = "#" ]; then SMART_UNREADABLE=$(( SMART_UNREADABLE + 1 )); continue; fi
       rc=0
       smartctl -H "$dev" -d "$type" >/dev/null 2>&1 || rc=$?
       if [ $(( rc & 8 )) -ne 0 ]; then SMART_FAILING=$(( SMART_FAILING + 1 ))
       elif [ $(( rc & 6 )) -ne 0 ]; then SMART_UNREADABLE=$(( SMART_UNREADABLE + 1 )); fi
-    done < <(smartctl --scan 2>/dev/null)
+    done < <(smartctl --scan-open 2>/dev/null)
   fi
 }
 
