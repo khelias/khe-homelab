@@ -26,6 +26,10 @@ test("a page opened by a person", () => {
   assert.equal(visit("https://www.taskukodu.ee/").hostname, "taskukodu.ee");
 });
 
+test("an opening that the app's service worker passes on", () => {
+  assert.equal(visit("https://lallipall.ee/", { headers: { "Sec-Fetch-Dest": "empty" } }).hostname, "lallipall.ee");
+});
+
 describe("not counted", () => {
   const cases = {
     "a file the page loads": { headers: { "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty" } },
@@ -33,6 +37,7 @@ describe("not counted", () => {
     "a page fetched ahead": { headers: { "Sec-Purpose": "prefetch;prerender" } },
     "a browser that says not to track": { headers: { DNT: "1" } },
     "a browser with Global Privacy Control": { headers: { "Sec-GPC": "1" } },
+    "a visitor who asked to be left out": { headers: { Cookie: "a=1; khe-count=off; b=2" } },
     "a post": { method: "POST" },
     "a missing page": { response: new Response("", { status: 404, headers: { "Content-Type": "text/html" } }) },
     "a redirect": { response: new Response(null, { status: 302 }) },
@@ -43,6 +48,11 @@ describe("not counted", () => {
   for (const [name, options] of Object.entries(cases)) {
     test(name, () => assert.equal(visit("https://khe.ee/", options), null));
   }
+});
+
+test("the press that asks to be left out is not counted itself", () => {
+  assert.equal(visit("https://khe.ee/privacy/?count=off", { headers: { Referer: "https://khe.ee/privacy/" } }), null);
+  assert.equal(visit("https://khe.ee/", { headers: { Cookie: "xkhe-count=off; khe-count=offer" } }).url, "/");
 });
 
 test("a page the browser still has, answered 304 without a type, is counted", () => {

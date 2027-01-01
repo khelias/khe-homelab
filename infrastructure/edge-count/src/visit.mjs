@@ -1,5 +1,6 @@
 // What of one request is counted, and what of it may be told to Umami
 // (docs/operational-notes.md#umami). Nothing else of the request leaves the edge.
+import { saidNo } from "./choice.mjs";
 
 // Addresses whose rest is a key: a shared trip, an order's folder, its approval, its receipt.
 const KEYED = ["r", "k", "t", "kinnitus"];
@@ -13,10 +14,11 @@ const PLAIN = /^[\w.-]{1,50}$/;
 export function visitOf(request, response) {
   const header = (name) => request.headers.get(name) ?? "";
   if (request.method !== "GET") return null;
-  // A browser says so itself; a frame, a file and most bots do not pass.
-  if (header("Sec-Fetch-Mode") !== "navigate" || header("Sec-Fetch-Dest") !== "document") return null;
-  // The way out that the privacy pages name.
-  if (header("Sec-GPC") === "1" || header("DNT") === "1") return null;
+  // A browser says so itself; a frame, a file and most bots do not pass. An app's service worker
+  // (Lallipall, the stories) passes an opening on with an empty destination.
+  if (header("Sec-Fetch-Mode") !== "navigate" || !["document", "empty"].includes(header("Sec-Fetch-Dest"))) return null;
+  // The ways out that the privacy pages name.
+  if (header("Sec-GPC") === "1" || header("DNT") === "1" || saidNo(request)) return null;
   if (/prefetch|prerender/.test(header("Sec-Purpose") + header("Purpose"))) return null;
 
   const url = new URL(request.url);

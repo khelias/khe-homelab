@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import worker from "../src/worker.mjs";
 import { origins, request } from "./helpers.mjs";
 
 const fallback = (response) => response.headers.get("X-KHE-Fallback") === "1";
@@ -428,5 +429,22 @@ describe("lallipall.ee", () => {
     assert.equal(response.status, 200);
     assert.match(body, /consent/);
     assert.equal(response.headers.get("Cache-Control"), "private, no-cache");
+  });
+});
+
+describe("the privacy pages' way out of the visit counts", () => {
+  const press = { url: "https://khe.ee/privacy/?count=off", method: "GET", headers: new Headers({ Referer: "https://khe.ee/privacy/" }) };
+
+  test("the choice is kept in a cookie", async (t) => {
+    t.mock.method(globalThis, "fetch", origins.status(200));
+    const response = await worker.fetch(press, { SITE: "khe" });
+    assert.match(response.headers.get("Set-Cookie"), /^khe-count=off; Domain=khe\.ee;/);
+    assert.equal(await response.text(), "origin 200");
+  });
+
+  test("any other page is the origin's answer as it is", async (t) => {
+    const answer = new Response("page");
+    t.mock.method(globalThis, "fetch", async () => answer);
+    assert.equal(await worker.fetch({ ...press, url: "https://khe.ee/privacy/" }, { SITE: "khe" }), answer);
   });
 });
