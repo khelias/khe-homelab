@@ -90,13 +90,20 @@ the failure mode.
 | `games.khe.ee/*` | `khe-fallback-games` | Fail open (seen, 2026-12-30) |
 | `lallipall.ee/*` | `khe-fallback-lallipall-ee` | Fail open (chosen 2026-12-27) |
 | `lallipall.ee/assets/*` | none (added 2026-12-31) | - |
-| `kuul-proov.khe.ee/*` | `khe-count` | Fail open (chosen 2027-01-01) |
+| `kuul.khe.ee/*`, `kuul-proov.khe.ee/*` | `khe-count` | Fail open (chosen 2027-01-01) |
+| `*taskukodu.ee/*` (with `www`) | `khe-count` | Fail open (chosen 2027-01-01) |
+| `kuul.khe.ee/assets/*`, `kuul-proov.khe.ee/assets/*`, `*taskukodu.ee/assets/*` | none (added 2027-01-01) | - |
 
 - `lallipall.ee/assets/*` runs no Worker, and the narrower route wins: a first
   visit downloads the whole game, over 500 files, each of which counted
   against the free quota that the snow globe lives on too. With the homelab
   down these files come only from Cloudflare's cache or from a phone that has
   the game already, so a new player may not get in. To undo, delete the route.
+- `khe-count` stands in front of sites that are Workers on a custom domain: it
+  passes the request on and counts an opening after the answer
+  ([notes](../docs/operational-notes.md#umami)). Their asset folders run no route's
+  Worker, which spares the quota; the site's own Worker still serves them (seen
+  2027-01-01). To stop counting a site, delete its route.
 - Every other request goes to the tunnel first and gets its answer unchanged; the
   copy answers only on a 5xx, a timeout (5 s) or no connection, with
   `X-KHE-Fallback: 1`.
