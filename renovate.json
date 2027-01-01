@@ -25,8 +25,8 @@
       "labels": ["dependencies", "breaking"]
     },
     {
-      "description": "Home Assistant's monthly release (2026.9 -> 2026.10) is a minor to Renovate but carries breaking changes, so it waits for review in its own PR. Patches (2026.9.x) keep automerging. A TREK or Paperless minor waits too: it may migrate the database, which an older image then refuses, and the MCP server the workspace agent uses for Paperless follows its minor (khe-workspace scripts/paperless-mcp.sh). Placed after the automerge rule so it overrides it.",
-      "matchPackageNames": ["ghcr.io/home-assistant/home-assistant", "mauriceboe/trek", "ghcr.io/paperless-ngx/paperless-ngx"],
+      "description": "Home Assistant's monthly release (2026.9 -> 2026.10) is a minor to Renovate but carries breaking changes, so it waits for review in its own PR. Patches (2026.9.x) keep automerging. A TREK, Paperless or Umami minor waits too: it may migrate the database, which an older image then refuses, and the MCP server the workspace agent uses for Paperless follows its minor (khe-workspace scripts/paperless-mcp.sh). Placed after the automerge rule so it overrides it.",
+      "matchPackageNames": ["ghcr.io/home-assistant/home-assistant", "mauriceboe/trek", "ghcr.io/paperless-ngx/paperless-ngx", "ghcr.io/umami-software/umami"],
       "matchUpdateTypes": ["minor"],
       "automerge": false
     },

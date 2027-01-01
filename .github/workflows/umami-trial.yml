@@ -1,0 +1,62 @@
+name: Umami Trial
+
+# Umami and its database as the homelab runs them, on a GitHub-hosted runner:
+# does it count people right, and store no address? A Renovate bump of either
+# image goes through it too. No secret: pre-deploy.sh makes this run its own.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - 'infrastructure/edge-count/**'
+      - 'services/observability/umami/**'
+      - '.github/workflows/umami-trial.yml'
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trial:
+    name: Counts people, stores no address
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+
+      - name: Counter's tests
+        run: node --test infrastructure/edge-count/test/
+
+      - name: Start Umami as a deploy does
+        working-directory: services/observability/umami
+        run: |
+          docker network create proxy
+          ./pre-deploy.sh
+          docker compose up -d --quiet-pull
+          ./post-deploy.sh
+          ./post-deploy.sh # a second deploy changes nothing
+
+      - name: Trial
+        run: |
+          set -a; . services/observability/umami/.env; set +a
+          ip="$(docker inspect -f '{{(index .NetworkSettings.Networks "proxy").IPAddress}}' umami)"
+          STATS_URL="http://$ip:3000" node infrastructure/edge-count/trial.mjs
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f services/observability/umami/docker-compose.yml logs --tail 80

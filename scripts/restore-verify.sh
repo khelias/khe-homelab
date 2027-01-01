@@ -8,13 +8,13 @@
 # Vaultwarden DB copy and data tar and checks the DB in a throwaway alpine
 # container: integrity ok, at least one user and one item, and rsa_key.pem
 # in the tar. Then verify-trek-backup.sh and verify-paperless-backup.sh check the
-# same day's TREK copy and Paperless export. It
+# same day's TREK copy and Paperless export, and Umami's dump is restored as
+# Immich's is and must hold its sites. It
 # prints pass or fail only, never counts, since this repo's Actions logs are
 # public; why one of those two failed is in the nightly backup.log. The heartbeat pings Uptime Kuma at the
 # end so a missed verification fires the existing Telegram alert.
 #
-# Why immich-postgres: it is the one Postgres data service left in the
-# fleet. Its dump needs the vchord extension, so the throwaway container
+# Immich's dump needs the vchord extension, so the throwaway container
 # runs the image that wrote it. The table threshold is intentionally low:
 # we're proving the chain, not auditing data.
 #
@@ -40,10 +40,10 @@ source "$(dirname "$0")/lib.sh"
 heartbeat_init HEARTBEAT_URL_RESTORE_VERIFY
 on_exit() {
   local code=$?
-  docker rm -f pg-restore-verify >/dev/null 2>&1 || true
+  docker rm -f pg-restore-verify umami-restore-verify >/dev/null 2>&1 || true
   rm -rf "$WORKDIR"
   if [ "$code" -eq 0 ]; then
-    heartbeat up "tables=$TABLES vw=ok trek=ok paperless=ok"
+    heartbeat up "tables=$TABLES vw=ok trek=ok paperless=ok umami=ok"
   else
     heartbeat down "exit=$code stage=$STAGE"
   fi
@@ -95,6 +95,7 @@ RESTORE_FILES=(
   vaultwarden-db.sqlite3.gz vaultwarden-data.tar.gz
   trek-db.sqlite3.gz trek-data.tar.gz
   paperless-export.tar
+  umami-postgres.dump
 )
 for file in "${RESTORE_FILES[@]}" trek-uploads.tar; do
   if ! grep -qxF "$NEWEST_DIR/$file" "$SNAPSHOT_LS"; then
@@ -197,6 +198,21 @@ if ! "$(dirname "$0")/verify-paperless-backup.sh" "$NEWEST_WORK" >/dev/null; the
   exit 4
 fi
 echo "Paperless: export verified"
+
+STAGE="umami-check"
+UMAMI_IMAGE="$(docker inspect -f '{{.Config.Image}}' umami-postgres)"
+docker run -d --rm --network none --name umami-restore-verify -e POSTGRES_PASSWORD=verify "$UMAMI_IMAGE" >/dev/null
+# Over TCP: the first start's temporary server listens on the socket only.
+for _ in $(seq 30); do
+  docker exec umami-restore-verify pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+  sleep 1
+done
+docker exec -i umami-restore-verify pg_restore -h 127.0.0.1 -U postgres -d postgres --no-owner --no-acl \
+  --exit-on-error < "$NEWEST_WORK/umami-postgres.dump" 2>/dev/null \
+  || { echo "FAIL: Umami dump did not restore"; exit 4; }
+[ "$(docker exec umami-restore-verify psql -U postgres -Atc 'SELECT count(*) > 0 FROM website')" = t ] \
+  || { echo "FAIL: Umami dump holds no sites"; exit 4; }
+echo "Umami: dump restored, its sites are there"
 
 STAGE="done"
 echo "Restore verification OK."

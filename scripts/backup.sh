@@ -128,6 +128,7 @@ backup_volume() {
 #     that provisions its role through an init script still dumps correctly.
 POSTGRES_JOBS=(
   "immich-postgres:postgres:immich"
+  "umami-postgres:umami:umami"
 )
 
 for entry in "${POSTGRES_JOBS[@]}"; do

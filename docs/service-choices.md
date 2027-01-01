@@ -53,6 +53,7 @@ comparable, the one that scores better on these wins.
 | Workflow automation   | n8n, removed 2026-10  | —          | 2026-10-01    |
 | Ad-hoc page publishing| dufs (+ nginx)        | Medium     | 2026-10-01    |
 | Offsite backup        | restic → R2, bucket lock | High    | 2026-11-26    |
+| Visitor statistics    | Umami                 | Medium     | 2027-01-01    |
 | Uptime monitoring     | Uptime Kuma           | High       | 2026-05-05    |
 | Logs and log alerts   | Loki + Alloy + Grafana| Medium     | 2026-10-01    |
 | Metrics and host alerts | Prometheus + node_exporter | High | 2026-11-29    |
@@ -664,6 +665,29 @@ homepage is hard to beat at this scale.
 
 ---
 
+## Visitor statistics - Umami
+
+Chosen 2027-01-01 ([estate ADR-061](https://github.com/khelias/khe-architecture/blob/main/decisions/061-one-statistics-tool-counts-every-public-site-at-the-edge.md)).
+It replaces a counter per site: a Grafana query over the nginx logs, and
+Cloudflare Web Analytics for those who consent.
+
+| Tool | For | Against |
+|------|-----|---------|
+| **[Umami](https://github.com/umami-software/umami)** | People, openings, sources and countries for each site; takes an opening from a server; stores no address | (chosen) Postgres, two small containers |
+| [GoatCounter](https://github.com/arp242/goatcounter) | One program, SQLite, reads nginx logs | Counts a page's visits, not people; does not keep which site |
+| [Plausible CE](https://github.com/plausible/community-edition) | The best known of the three | ClickHouse, 2 GB of memory or more |
+| Cloudflare Web Analytics | Nothing to run; loading speed from real devices | Only those who consent, no count of people, a third party |
+| Grafana over the logs | No new service | 30 days, and a query of our own to keep right |
+
+Umami's own script is not used: a script on the page needs the visitor's
+consent, and those who decline are not counted.
+
+**When we'd revisit:** the numbers are not looked at for three months, a
+minor update breaks `umami-trial.yml`, or the EU lets a site measure its own
+audience without consent, and the script becomes the simpler way.
+
+---
+
 ## Logs and log alerts — Loki + Alloy + Grafana
 
 Uptime Kuma answers "does it respond"; this stack answers "what happened
@@ -697,8 +721,8 @@ and `scripts/players.py` appends a week's counts to a CSV in the private
 What is played in Lallipall comes the same way, only once a parent allows it
 (decided 2026-12-30, khe-study ADR 0010): the game POSTs one nameless line a
 round to `/played/` on lallipall.ee, and the `Lallipall` dashboard reads the
-30 days Loki holds. Umami and GoatCounter would have added a public service, a
-database and a backup for four fields.
+30 days Loki holds. It stays apart from
+Umami, which would tie a child's rounds to a visitor.
 
 **Known cost:** five containers (Loki, Grafana, Alloy and its socket proxy,
 Alertmanager) for two alert rules, above the bar in constraint 1. What

@@ -31,4 +31,5 @@ DEPLOY_ORDER=(
   "observability/alertmanager"
   "observability/grafana"
   "observability/alloy"
+  "observability/umami"
 )

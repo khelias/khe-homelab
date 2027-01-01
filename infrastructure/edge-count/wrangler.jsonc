@@ -1,0 +1,18 @@
+// The one counter of every public site (estate ADR-061). Deployed by hand with
+// `npm run deploy`, before anything binds to it. Secrets, put with
+// `npx wrangler secret put`: ACCESS_ID and ACCESS_SECRET, the Access service
+// token of stats.khe.ee.
+//
+// No `routes`: the dashboard owns them, set to fail open, as the edge
+// fallback's (infrastructure/cloudflare.md#workers-routes).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "khe-count",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  // a log of the requests would hold visitors' addresses
+  "observability": { "enabled": false },
+  "vars": { "STATS_URL": "https://stats.khe.ee" }
+}
