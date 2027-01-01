@@ -1491,10 +1491,10 @@ changes this file deploys it to the VM.
   -x` is not "all pools are healthy", a disk's `smartctl -H` says failing,
   or a pool's last finished scrub is 45 days old or more or missing
   (`OS_STATUS_SCRUB_DAYS`; zfsutils scrubs on the second Sunday of each
-  month). The disks are listed with `smartctl --scan-open`: by smartmontools'
-  and the kernel's sources, `--scan` names a SATA disk `-d scsi` and that
-  gives a generic answer that never fails. Not yet compared on the host
-  (2027-01-01). A disk that gives no SMART verdict is named in the message and
+  month). The disks are listed with `smartctl --scan-open`: `--scan` names the
+  two SATA disks `-d scsi`, and asked so they give the generic SCSI answer, not
+  their own verdict (compared on the host 2027-01-01). By the smartmontools and
+  kernel sources that answer never fails; no failing disk has tested it. A disk that gives no SMART verdict is named in the message and
   the snapshot but does not page, since a card reader does that too. The
   host's mail has no relay and outbound port 25 does not connect, so ZED's
   and smartd's own notices to root stay in its queue: this daily push is
