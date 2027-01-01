@@ -60,6 +60,14 @@ restic init
 0 3 * * *  cd /home/khe/homelab && ./scripts/offsite-backup.sh >> /srv/backups/offsite-backup.log 2>&1
 ```
 
+`backup.sh` writes `.finished` into the day's folder after its last item, failed
+items or not, and the offsite run waits for it for up to 30 minutes
+(`OFFSITE_WAIT_SECONDS`). Past that it ships what is there, without the day's
+folder if there is none, tags the snapshot `cron-incomplete` instead of
+`cron-daily` and turns its heartbeat down. `restore-verify.sh` and the rebuild
+rehearsal read `cron-daily` only. To ship a whole set the same day, run
+`backup.sh`, then `offsite-backup.sh`.
+
 The nightly run only adds a snapshot and checks the repo; it never forgets or
 prunes, since the lock would refuse it. Snapshots pile up until the attended
 prune below; a quarter between prunes costs well under $1 a month past R2's

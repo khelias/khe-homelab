@@ -62,6 +62,12 @@ if [ ! -w "$BACKUP_DIR" ]; then
   echo "FATAL: $BACKUP_DIR not writable" >&2
   exit 2
 fi
+# Written again after the last item: offsite-backup.sh waits for it.
+FINISHED_MARK="$BACKUP_DIR/.finished"
+if ! rm -f "$FINISHED_MARK"; then
+  echo "FATAL: cannot remove $FINISHED_MARK from an earlier run" >&2
+  exit 2
+fi
 
 echo "=== Backup $(date -Iseconds) ==="
 START_TS=$(date +%s)
@@ -389,6 +395,10 @@ if container_running "$PAPERLESS_CONTAINER"; then
 else
   fail "container not running: $PAPERLESS_CONTAINER"
 fi
+
+# Also after failed items: nothing more is coming, and the failures are this
+# script's own to report.
+: > "$FINISHED_MARK" || fail "cannot write $FINISHED_MARK"
 
 # --- Summary ---
 DURATION=$(( $(date +%s) - START_TS ))

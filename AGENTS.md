@@ -56,11 +56,12 @@ Image tags live in each `docker-compose.yml`; Renovate opens the bump PRs,
 except for the estate's own images (rule 3). CI (`validate.yml`, the required
 check) runs the pin App guard, `scripts/verify-estate-pins.sh`, `bash -n` on
 each `scripts/*.sh` and `scripts/validate-compose.sh`, every script from the
-base branch against the PR tree, then the PR's own digest post and
-`scripts/publish-static-test.sh` tests. The edge fallback's Worker tests
+base branch against the PR tree, then the PR's own digest post,
+`scripts/publish-static-test.sh` and server script tests
+(`scripts/{deploy-marker,os-status,setup-storage,offsite-backup}-test.sh`). The edge fallback's Worker tests
 (`node --test infrastructure/edge-fallback/test/`, no install needed) run in
 `edge-fallback.yml` before every deploy and in the workspace commit gate, which
-also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
+also runs the publish and server script tests, `scripts/agent-ops-test.sh` and
 `scripts/verify-paperless-backup-test.py`.
 
 ## Rules

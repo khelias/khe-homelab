@@ -1470,6 +1470,9 @@ changes this file deploys it to the VM.
   fires automatically when the heartbeat is missed past the configured
   interval. Heartbeat interval should exceed the longest expected run
   (suggested 28h for daily-cron scripts).
+- `offsite-backup.sh` waits up to 30 minutes for `backup.sh`'s `.finished`
+  file. Past that it goes down with "local backup not finished", having
+  shipped what was there ([offsite-backup.md](../infrastructure/offsite-backup.md#schedule)).
 - The trap fires on **any** exit, including the FATAL early ones
   (missing env file, wrong perms, repo unreachable). Don't move the
   trap below those checks.

@@ -287,7 +287,7 @@ restore_snapshot() {
 }
 
 # What backup.sh writes and the rehearsal leaves alone, on purpose.
-NOT_RESTORED='^(homepage-config\.tar\.gz|ssh-khe\.tar\.gz|tailscale-state\.tar\.gz|crontab\.khe\.txt|actions-runner.*\.tar\.gz|.*\.err)$'
+NOT_RESTORED='^(homepage-config\.tar\.gz|ssh-khe\.tar\.gz|tailscale-state\.tar\.gz|crontab\.khe\.txt|actions-runner.*\.tar\.gz|.*\.err|\.finished)$'
 
 # Also names a file backup.sh has gained that no list here knows, so a new
 # volume cannot be left out silently.

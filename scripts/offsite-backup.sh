@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Offsite backup: restic → Cloudflare R2.
-# Runs after scripts/backup.sh (cron 03:00), assumes /srv/backups is fresh.
+# Runs after scripts/backup.sh (cron 03:00) and waits for it to finish, up to
+# a limit; past it, ships what is there and fails.
 # Reads creds from ~/homelab/.env.offsite (mode 0600, .env.* gitignored).
 # One-time setup: see infrastructure/offsite-backup.md.
 set -uo pipefail
@@ -11,12 +12,13 @@ set -uo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
 heartbeat_init HEARTBEAT_URL_OFFSITE
+INCOMPLETE=""
 on_exit() {
   local code=$?
   if [ "$code" -eq 0 ]; then
     heartbeat up "OK"
   else
-    heartbeat down "exit=$code"
+    heartbeat down "exit=$code${INCOMPLETE:+ $INCOMPLETE}"
   fi
 }
 trap on_exit EXIT
@@ -51,9 +53,28 @@ set +a
 : "${AWS_SECRET_ACCESS_KEY:?not set in $ENV_FILE}"
 
 TODAY_DIR="/srv/backups/$(date +%Y-%m-%d)"
-if [ ! -d "$TODAY_DIR" ]; then
-  echo "FATAL: $TODAY_DIR missing — run scripts/backup.sh first" >&2
-  exit 2
+# The local backup starts an hour earlier and takes minutes, so this waits only
+# on a night it is stuck. 30 min ends before restore-verify.yml at 04:00 UTC.
+WAIT_LIMIT="${OFFSITE_WAIT_SECONDS:-1800}"
+WAITED=0
+while [ ! -e "$TODAY_DIR/.finished" ] && [ "$WAITED" -lt "$WAIT_LIMIT" ]; do
+  [ "$WAITED" -gt 0 ] || echo "Waiting up to ${WAIT_LIMIT}s for scripts/backup.sh to finish $TODAY_DIR"
+  sleep 30
+  WAITED=$(( WAITED + 30 ))
+done
+
+# An incomplete night has its own tag, so restore-verify.sh, the rehearsal and
+# the prune's keep rules go on counting whole ones.
+TAG=cron-daily
+LOCAL_BACKUP=("$TODAY_DIR")
+if [ ! -e "$TODAY_DIR/.finished" ]; then
+  TAG=cron-incomplete
+  INCOMPLETE="local backup not finished"
+  if [ ! -d "$TODAY_DIR" ]; then
+    INCOMPLETE="local backup not finished: no folder for today"
+    LOCAL_BACKUP=()
+  fi
+  echo "FAIL: $INCOMPLETE after ${WAITED}s; shipping what is there ($TODAY_DIR)" >&2
 fi
 
 echo "=== Offsite backup $(date -Iseconds) ==="
@@ -95,14 +116,14 @@ PRINT_KEYS="$("$(dirname "$0")/agent-ops.sh" --store print-list)" || PRINT_KEYS=
 echo "-> restic backup"
 if ! restic backup \
        --compression auto \
-       --tag cron-daily \
+       --tag "$TAG" \
        --exclude "/srv/data/**/.put.*" \
        --exclude "${HOME}/homelab/.git" \
        --exclude "${HOME}/homelab/services/core/adguard/config" \
        --exclude "${HOME}/homelab/services/home/mosquitto/config" \
        --exclude "${HOME}/homelab/services/home/mosquitto/data" \
        --exclude "${HOME}/homelab/services/observability/alertmanager/config/secrets" \
-       "$TODAY_DIR" \
+       ${LOCAL_BACKUP[@]+"${LOCAL_BACKUP[@]}"} \
        "${HOME}/homelab" \
        /srv/data/stories/audio \
        "$PRINTS"; then
@@ -114,6 +135,7 @@ fi
 # Pruning is the attended quarterly step in infrastructure/offsite-backup.md.
 
 CHECK_EXIT=0
+[ -z "$INCOMPLETE" ] || CHECK_EXIT=1
 if [ -n "$PRINT_KEYS" ]; then
   echo "print store: $(wc -l <<< "$PRINT_KEYS") files in the snapshot"
 else

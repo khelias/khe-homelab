@@ -139,3 +139,11 @@ jobs:
       # the same reason.
       - name: Static publish script
         run: bash scripts/publish-static-test.sh
+
+      # The server's own scripts on stub commands: the PR's own too.
+      - name: Server script tests
+        run: |
+          bash scripts/deploy-marker-test.sh
+          bash scripts/os-status-test.sh
+          bash scripts/setup-storage-test.sh
+          bash scripts/offsite-backup-test.sh
