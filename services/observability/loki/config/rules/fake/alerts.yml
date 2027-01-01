@@ -20,6 +20,26 @@ groups:
         annotations:
           summary: "adventure-proxy logged >3 failed AI calls in 5 minutes"
 
+  - name: stories-api
+    interval: 1m
+    rules:
+      # A token that has run out or lost its rights answers 401, 403 or 404, and the
+      # child's request then waits up to three days with /healthz green. khe-stories'
+      # server/service.ts writes the answer into "dispatch-turned-away" every 10
+      # minutes, and every 30 s into "dispatch-waiting" and "run-check-failed", when a
+      # look for a run is refused. A passing limit answers 403 too, so the refusals
+      # must last an hour. Silent while no child asks for a story.
+      - alert: StoriesGitHubRefused
+        expr: |
+          sum by (container_name) (
+            count_over_time({container_name="stories-api"} |~ "GitHub answered (401|403|404)" [15m])
+          ) > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "GitHub has refused the Unejänku service for an hour, so a child's story waits; most likely its token has run out (operational notes, Stories)"
+
   - name: autoheal
     interval: 1m
     rules:

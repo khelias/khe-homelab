@@ -447,6 +447,13 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   lists and revokes phones the same way (`--devices`, `--unpair <id>`). The
   service reads `/srv/data/stories/app/catalog.json`, mounted read-only, to
   see when a committed story is deployed.
+- **`StoriesGitHubRefused`** (Loki) says that GitHub has answered the service 401,
+  403 or 404 for an hour, so a child's request waits; it fails after three days.
+  Read the line first (`{container_name="stories-api"} |= "GitHub answered"`): 401 is a
+  token that has run out, 403 or 404 one that has lost its rights, or a
+  `kids-story.yml` that was renamed. A new token is a fine-grained one with Actions:
+  write on khe-bunny-tales alone, entered into this stack's `.env`, then `docker
+  compose up -d` there: the request goes out within ten minutes.
 - nginx takes the client address from `X-Forwarded-For`, trusting only the
   `proxy` network (`172.18.0.0/16`, where cloudflared and NPM sit), so the
   `/api/` rate limit keys on the visitor through Cloudflare. Through NPM a
