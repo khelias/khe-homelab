@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Set up NFS share on Proxmox host for ZFS data pool
-# Run on the PROXMOX HOST after ZFS pool is created
+# Run on the PROXMOX HOST after the ZFS pool is created or imported
 set -euo pipefail
 
 DOCKER_VM_IP="192.168.0.11"
@@ -22,9 +22,10 @@ done
 # Set mountpoint so everything lives under /srv
 zfs set mountpoint=/srv tank 2>/dev/null || true
 
-# 3. Set ownership for VM user (UID 1000)
-echo "Setting directory ownership..."
-chown -R 1000:1000 /srv/data /srv/backups
+# 3. The two top folders are the VM user's (UID 1000), who makes the service
+# folders in them. Never recursive: on an imported pool everything inside keeps
+# its owner, and Loki, for one, cannot start without its own.
+chown 1000:1000 /srv/data /srv/backups
 
 # 4. Configure NFS exports (only allow Docker VM)
 echo "Configuring NFS exports..."

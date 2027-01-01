@@ -1,7 +1,34 @@
 #!/usr/bin/env bash
 # Create ZFS mirror pool from the two 12TB WD Ultrastar drives
 # Run on the Proxmox host AFTER installation
+# It only looks and prints: disks that already hold a pool get the import
+# command, never the create one, which would wipe the only copy of the photos.
 set -euo pipefail
+
+if zpool list tank >/dev/null 2>&1; then
+  echo "The pool tank is already imported. Nothing to create."
+  exit 0
+fi
+
+importable="$(zpool import 2>/dev/null || true)"
+zfs_disks="$(blkid -t TYPE=zfs_member -o device || true)"
+if [ -n "$importable" ] || [ -n "$zfs_disks" ]; then
+  cat >&2 <<FOUND
+STOP: these disks already hold a ZFS pool. Do not run zpool create on them.
+
+${importable:-ZFS finds no pool it can import, but these partitions carry its labels:
+$zfs_disks}
+
+If tank is listed above, bring it back with its data:
+  zpool import tank
+After a reinstall ZFS says the pool was last in use by another system; once the
+old system is gone for good:
+  zpool import -f tank
+Then: infrastructure/proxmox/README.md, "The data disks survived".
+If tank is not listed, or does not import, stop and find out why first.
+FOUND
+  exit 1
+fi
 
 echo "=== Creating ZFS Data Pool ==="
 
@@ -35,6 +62,8 @@ echo "    -O recordsize=128k \\"
 echo "    tank mirror \\"
 echo "    /dev/disk/by-id/ata-WDC_XXXXX_SERIAL1 \\"
 echo "    /dev/disk/by-id/ata-WDC_XXXXX_SERIAL2"
+echo ""
+echo "If zpool create asks for -f, the disks are not empty: stop and look."
 echo ""
 echo "After pool creation, create datasets:"
 echo "  zfs create tank/data"

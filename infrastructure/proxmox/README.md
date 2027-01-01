@@ -124,6 +124,46 @@ so addresses are never committed.
 
 The order the setup scripts run in, from a fresh Proxmox install to running stacks.
 
+### The data disks survived
+
+If only the NVMe died, the two data disks still hold the pool `tank`, and on it
+the only copy of Immich's originals in the house. Import it; never create it
+again.
+
+1. In the Proxmox installer pick only the NVMe as the target disk.
+2. Run step 1 below, then, in place of step 2:
+
+   ```bash
+   zpool import           # looks only: tank should be listed
+   zpool import tank      # -f only when it says the pool was last in use by
+                          # another system, and the old system is gone for good
+   zfs list               # tank/data and tank/backups, under /srv
+   pvesm add zfspool tank-data -pool tank/data -content images,rootdir
+   ```
+
+   If `tank` is not listed, or is listed as anything but `ONLINE` or
+   `DEGRADED`, stop: no `zpool create`, no `-f`, no wiping. `DEGRADED` is one
+   missing disk of the mirror; the data is there, so import it and replace
+   the disk afterwards.
+3. Go on with steps 3 to 7. Steps 5 and 7 leave the owners of the service
+   folders alone.
+4. Before step 8, put the newest local backup out of reach, on the VM:
+   `mv /srv/backups/<date> /srv/backups/before-rebuild-<date>`. Step 8 starts
+   the nightly `backup.sh`, which deletes dated folders older than a week and
+   would leave only dumps of the new, empty databases.
+5. Before step 10, restore what was on the NVMe: the `.env` files, which only
+   the offsite snapshot holds, then the named volumes and the databases
+   ([offsite backup](../offsite-backup.md#restore), and per service in the
+   [operational notes](../../docs/operational-notes.md)). Without them Immich
+   starts with an empty library beside its photos. The full order is not
+   written down yet; `scripts/rehearse-rebuild.sh` is the one that restores it
+   all, on a test VM only.
+
+`create-zfs-pool.sh` checks for this too: on disks that hold a pool it prints
+the import command and no create command.
+
+### Steps
+
 To rehearse the recovery without touching the live server, make a VM named
 `rebuild-vm` with `create-vm.sh` (its ID, address and key at run time; 8 GB, so
 stop agent-vm first), clone this repo to `/home/khe/homelab` in it, run
@@ -137,7 +177,7 @@ the log is copied off. Tests: `scripts/rehearse-rebuild-test.sh`.
 ```bash
 # On Proxmox host
 ./scripts/proxmox-post-install.sh     # 1. Disable enterprise repo, tools, security updates, IOMMU
-./scripts/create-zfs-pool.sh          # 2. Create ZFS mirror from 2x 12TB HDDs
+./scripts/create-zfs-pool.sh          # 2. EMPTY disks only: create the ZFS mirror (else zpool import, above)
 ./scripts/create-vm.sh                # 3. Create the docker-vm Debian 13 VM (cloud-init, fully automated)
 ./scripts/setup-igpu-passthrough.sh   # 4. Bind Intel iGPU to vfio-pci, attach it to the VM (reboot after)
 ./scripts/setup-nfs-share.sh          # 5. Export ZFS pool via NFS
