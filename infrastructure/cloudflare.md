@@ -25,6 +25,7 @@ Tunnel routes directly to Docker containers. LAN traffic goes via NPM (split-hor
 | workshop.khe.ee     | workshop:80                 | workshop:80                 | CF Access (external only), like dash; Riiul's private room ([estate ADR-056](https://github.com/khelias/khe-architecture/blob/main/decisions/056-the-workshop-publishes-its-own-rooms.md)); never in the edge copy |
 | trek.khe.ee         | trek:3000                   | — (CF only)                 | public, through the `trek-look` nginx to TREK's own login with a second factor, no Access, which would stop its phone app ([estate ADR-022](https://github.com/khelias/khe-architecture/blob/main/decisions/022-home-route-for-access-only-apps.md) point 3); no AdGuard rewrite; never in the edge copy |
 | draft.khe.ee        | draft:8080                  | — (CF Access)               | dufs editor; CF Access OTP on all networks; **sole auth layer** (dufs runs without `--auth`, see service-choices.md); only on `draft-tunnel`; no AdGuard rewrite |
+| stats.khe.ee        | umami:3000                  | — (CF only)                 | CF Access, then Umami's own login; visitor statistics ([notes](../docs/operational-notes.md#umami)); no AdGuard rewrite |
 | pages.khe.ee        | pages:80                    | — (CF only)                 | public; serves published pages read-only; no AdGuard rewrite |
 
 Not exposed via tunnel (LAN only): AdGuard (:8080), NPM admin (:81), Proxmox (:8006), `docs.khe.ee` (NPM → `paperless:8000`, LAN and Tailscale)
@@ -90,6 +91,7 @@ the failure mode.
 | `games.khe.ee/*` | `khe-fallback-games` | Fail open (seen, 2026-12-30) |
 | `lallipall.ee/*` | `khe-fallback-lallipall-ee` | Fail open (chosen 2026-12-27) |
 | `lallipall.ee/assets/*` | none (added 2026-12-31) | - |
+| `kuul-proov.khe.ee/*` | `khe-count` | Fail open (chosen 2027-01-01) |
 
 - `lallipall.ee/assets/*` runs no Worker, and the narrower route wins: a first
   visit downloads the whole game, over 500 files, each of which counted
@@ -172,9 +174,10 @@ Identity: One-time PIN via email (no OAuth setup needed).
 | Makett preview | makett.khe.ee | Owner only |
 | Uptime Kuma  | status.khe.ee | Owner only |
 | KHE Workshop | workshop.khe.ee | Owner only |
+| KHE Statistics | stats.khe.ee | Owner only, and khe-count (service token): Service Auth |
 | Makett webhook | makett.khe.ee/api/stripe/webhook | Stripe webhook (bypass): Bypass, Everyone |
 
-Every application but the webhook uses the one reusable policy "Owner
+Every application but the webhook and Unejänku uses the one reusable policy "Owner
 only" (edit once → applies to all). Despite its name it lets in both
 parents' e-mails, so both reach every one of these apps, `draft` included,
 which has no login of its own. Its session is 24 hours, which overrides the
@@ -195,6 +198,11 @@ the device's own connection, and the country rule blocks it outside Estonia.
 `draft.khe.ee` has no application-level login behind Access (dufs runs
 without `--auth`), so removing or loosening its Access application exposes the
 editor outright.
+
+The service token `khe-count` (made 2027-01-01, one year) lets the Worker of that
+name send visits to `stats.khe.ee`. Its two halves are the Worker's secrets
+`ACCESS_ID` and `ACCESS_SECRET`; a new token goes into both and into the policy.
+When it runs out nothing is counted and no page is affected.
 
 The makett webhook application lets Stripe reach the one path
 `makett.khe.ee/api/stripe/webhook`; a path application takes precedence over
