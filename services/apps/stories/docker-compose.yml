@@ -33,7 +33,7 @@ services:
   # ADR-008). Its state (paired devices, the queue) is in a local volume, not
   # NFS and not backed up: losing it means pairing the phones again.
   stories-api:
-    image: ghcr.io/khelias/khe-stories-server:main@sha256:9adf31dcf8e3c02aff1cd4ff83649430ec4680732a2f43543c95321bab514ed1
+    image: ghcr.io/khelias/khe-stories-server:main@sha256:0ff5606977ff7e1ae42f3a4321e1f2370a27eaadccc28e7f5c2edb1a57df760a
     container_name: stories-api
     restart: unless-stopped
     environment:
