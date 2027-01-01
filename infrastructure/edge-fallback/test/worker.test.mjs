@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import worker from "../src/worker.mjs";
-import { origins, request } from "./helpers.mjs";
+import { fakeAssets, origins, request } from "./helpers.mjs";
 
 const fallback = (response) => response.headers.get("X-KHE-Fallback") === "1";
 
@@ -446,5 +446,55 @@ describe("the privacy pages' way out of the visit counts", () => {
     const answer = new Response("page");
     t.mock.method(globalThis, "fetch", async () => answer);
     assert.equal(await worker.fetch({ ...press, url: "https://khe.ee/privacy/" }, { SITE: "khe" }), answer);
+  });
+});
+
+describe("the visit is counted after the answer", () => {
+  const open = {
+    url: "https://khe.ee/architecture/",
+    method: "GET",
+    headers: new Headers({
+      "Sec-Fetch-Mode": "navigate",
+      "Sec-Fetch-Dest": "document",
+      "CF-Connecting-IP": "192.0.2.1",
+      "User-Agent": "a browser",
+    }),
+  };
+  const page = async () => new Response("page", { headers: { "Content-Type": "text/html" } });
+  const visitWith = async (t, COUNT, { origin = page, env = {}, press = open } = {}) => {
+    t.mock.method(globalThis, "fetch", origin);
+    const later = [];
+    const response = await worker.fetch(press, { SITE: "khe", COUNT, ...env }, { waitUntil: (work) => later.push(work) });
+    return { response, later };
+  };
+
+  test("the counter hears of an opening, and of nothing else", async (t) => {
+    const heard = [];
+    const counter = { visit: async (visit) => heard.push(visit) };
+    await visitWith(t, counter);
+    await visitWith(t, counter, { press: { ...open, headers: new Headers({ "Sec-Fetch-Dest": "script" }) } });
+    assert.deepEqual(heard, [{ hostname: "khe.ee", url: "/architecture/", referrer: "", ip: "192.0.2.1", userAgent: "a browser" }]);
+  });
+
+  test("the page does not wait for the counter", async (t) => {
+    const { response, later } = await visitWith(t, { visit: () => new Promise(() => {}) });
+    assert.equal(await response.text(), "page");
+    assert.equal(later.length, 1);
+  });
+
+  test("a counter that is down, or not there, changes no answer", async (t) => {
+    const down = { visit: () => { throw new Error("down"); } };
+    for (const counter of [down, undefined]) {
+      const { response, later } = await visitWith(t, counter);
+      assert.equal(response.status, 200);
+      assert.equal(await response.text(), "page");
+      await Promise.all(later);
+    }
+  });
+
+  test("an opening of the copy is counted too", async (t) => {
+    const heard = [];
+    await visitWith(t, { visit: async (visit) => heard.push(visit.url) }, { origin: origins.status(530), env: { ASSETS: fakeAssets("khe") }, press: new Request("https://khe.ee/", open) });
+    assert.deepEqual(heard, ["/"]);
   });
 });

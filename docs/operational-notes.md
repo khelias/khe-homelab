@@ -1327,7 +1327,8 @@ backup before merging an update of the image.
   (`infrastructure/edge-count/`) sends it from Cloudflare after the page has
   been answered. `src/visit.mjs` holds the rules: only a person's browser opening a page, never
   the key in an address (`/r/`, `/k/`, `/t/`, `/kinnitus/`), the site before but not its
-  page, an IPv6 address cut to its /64. `khe-count` runs in front of `kuul-proov.khe.ee` alone until the sites join.
+  page, an IPv6 address cut to its /64. The edge fallback
+  hands it the openings of its three sites; in front of the snow globe it has a route.
 - **Who is left out:** a browser that sends Global Privacy Control or Do Not
   Track, and anyone who pressed the privacy page's link `?count=off`. It is answered
   with the cookie `khe-count=off`, kept a year and shared by the sites under one
@@ -1339,6 +1340,8 @@ backup before merging an update of the image.
   text of ours says so.
 - **Not seen:** home visits to khe.ee (they skip Cloudflare), a page changed
   inside a one-page app, and any visit while the homelab is down. One person on two devices is two.
+- **When it breaks** no page shows it: the Loki alert `NoVisitsCounted` fires after
+  a day without an opening, and the key runs out a year after it was made ([cloudflare.md](../infrastructure/cloudflare.md)).
 - **Trial:** `umami-trial.yml` runs this stack on a GitHub runner on every change
   or update of it: people counted right, no address in the database, old visits deleted.
 - **Backup:** `umami-postgres.dump`. **Restore**, in
