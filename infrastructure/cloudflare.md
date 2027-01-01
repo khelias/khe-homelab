@@ -35,8 +35,7 @@ Not exposed via tunnel (LAN only): AdGuard (:8080), NPM admin (:81), Proxmox (:8
 Free plan, since 2026-12-26; registered at Veebimajutus (Elkdata), whose
 nameservers were replaced with Cloudflare's. Since 2026-12-27 the name serves
 Lallipall through the tunnel (the table above), and games.khe.ee/study/ sends
-visitors there. Always Use HTTPS is on and the minimum TLS is 1.2. Its Web
-Analytics site uses the JS snippet, so nothing is injected before consent. One
+visitors there. Always Use HTTPS is on and the minimum TLS is 1.2. One
 Redirect Rule sends `www.lallipall.ee` to `https://lallipall.ee` with path and
 query kept (301); the `www` record has to stay proxied, or the rule does not
 run. The other records are the registrar's defaults, imported and unused, but
@@ -338,7 +337,8 @@ Read on 2026-12-06; left as they are.
   Standard (`aggressive` in the API), edge cache TTL 2 h; no cache, configuration or page
   rules.
 - Web Analytics: three sites (`khe.ee`, `games.khe.ee`, `lallipall.ee`),
-  automatic injection off on each; the beacon loads only through the consent banner.
+  automatic injection off on each, kept for their old numbers: since 2027-01-01 no
+  page loads the beacon, and the content policy blocks it on all but the trips' pages.
 - Notifications: the default billing budget alert and a tunnel health alert
   (all tunnels, account e-mail, set 2026-12-06). The Free plan offers no
   Universal SSL alert.

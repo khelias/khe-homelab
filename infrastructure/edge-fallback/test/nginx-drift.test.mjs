@@ -88,6 +88,14 @@ for (const [conf, opening, set] of BLOCKS) {
   });
 }
 
+test("no policy lets a script from another site run (estate ADR-061)", () => {
+  // The trips' pages have no script policy.
+  const { trips, share, ...others } = HEADER_SETS;
+  for (const [name, headers] of Object.entries(others)) {
+    assert.match(headers["Content-Security-Policy"], /script-src 'self'(?![^;]*https:)/, name);
+  }
+});
+
 test("landing's /ha/ CSPs are CSP_KHE_HA and CSP_KHE_HA_DEMO, the demo's first", () => {
   const text = readFileSync(join(APPS, "landing", "nginx.conf"), "utf8");
   const map = text.match(/map \$uri \$csp_khe \{([^}]*)\}/)?.[1] ?? "";

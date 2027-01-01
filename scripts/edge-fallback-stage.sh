@@ -111,7 +111,8 @@ no_overlap "$launcher_root" study adventure
 copy_tree "$launcher_root" "$out/games"
 copy_tree "$study_root" "$out/games/study"
 copy_tree "$lallipall_root" "$out/lallipall"
-# The consent banner is khe-sites', served beside the app (estate ADR-019).
+# khe-sites' script that asks nothing, at the old consent banner's address, for an installed
+# app's saved page (estate ADR-061).
 mkdir -p "$out/lallipall/assets"
 cp "$out/games/assets/analytics-consent.js" "$out/lallipall/assets/"
 

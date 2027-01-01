@@ -424,7 +424,7 @@ describe("lallipall.ee", () => {
     });
   }
 
-  test("the consent banner is served beside the app, not kept for a year", async () => {
+  test("the old consent banner's address is served beside the app, not kept for a year", async () => {
     const { response, body } = await request("lallipall", "/assets/analytics-consent.js");
     assert.equal(response.status, 200);
     assert.match(body, /consent/);
