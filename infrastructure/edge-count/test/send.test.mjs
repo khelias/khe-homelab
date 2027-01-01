@@ -14,6 +14,7 @@ test("a visit goes to its own site, with the token", async () => {
   assert.equal(await send(visit, env, { sites, post }), true);
   assert.equal(sent.url, "https://stats.example/api/send");
   assert.equal(sent.headers["CF-Access-Client-Secret"], "secret");
+  assert.equal(sent.headers["User-Agent"], "khe-count");
   assert.deepEqual(JSON.parse(sent.body), { type: "event", payload: { website: "site-1", ...visit } });
 });
 

@@ -83,7 +83,9 @@ describe("no key leaves", () => {
 });
 
 test("where a visitor came from", () => {
-  assert.equal(visit("https://kuul.khe.ee/?reddit").url, "/?utm_source=reddit");
+  for (const mark of ["facebook", "grupp", "reddit", "leht"]) {
+    assert.equal(visit(`https://kuul.khe.ee/?${mark}`).url, `/?utm_source=${mark}`);
+  }
   assert.equal(visit("https://kuul.khe.ee/?fbclid=abc").url, "/");
   assert.equal(visit("https://khe.ee/workshop/over-the-edge/?v=yt").url, "/workshop/over-the-edge/?utm_source=yt");
   assert.equal(visit("https://khe.ee/?utm_source=kiri&utm_campaign=jaanuar&x=1").url, "/?utm_source=kiri&utm_campaign=jaanuar");
