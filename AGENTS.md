@@ -175,7 +175,8 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
   push is a no-op.
   One is needed only for changes outside the paths filter or when CI is
   down, and then it is `gh workflow run deploy.yml` (inputs `mode`, `stack`,
-  `force_recreate`, `dry_run`).
+  `force_recreate`, `dry_run`). Naming one `stack` leaves the marker, so other
+  stacks' pending changes still deploy next time.
 - **`scripts/publish-static.sh` publishes static app builds** from this
   checkout on the runner: it renames a staged copy in entry by entry and keeps
   the bind-mounted directory. The deploys of khe-albums' swipe page, the

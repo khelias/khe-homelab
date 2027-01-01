@@ -95,7 +95,9 @@ jobs:
             fi
           fi
 
-          if [ "$DRY_RUN" != "true" ]; then
+          # One named stack leaves the marker: the pull may have brought other
+          # stacks' changes, and the next `changed` deploy counts from it.
+          if [ "$DRY_RUN" != "true" ] && [ -z "$STACK" ]; then
             mkdir -p "$(dirname "$marker")"
             printf '%s\n' "$target" > "$marker"
           fi
