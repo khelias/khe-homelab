@@ -1334,7 +1334,7 @@ backup before merging an update of the image.
   (`infrastructure/edge-count/`) sends it from Cloudflare after the page has
   been answered. `src/visit.mjs` holds the rules: only a person's browser opening a page, never
   the key in an address (`/r/`, `/k/`, `/t/`, `/kinnitus/`), the site before but not its
-  page, an IPv6 address cut to its /64. `khe-count` has no routes until the sites join.
+  page, an IPv6 address cut to its /64. `khe-count` runs in front of `kuul-proov.khe.ee` alone until the sites join.
 - **Who is left out:** a browser that sends Global Privacy Control or Do Not
   Track, and anyone who pressed the privacy page's link `?count=off`. It is answered
   with the cookie `khe-count=off`, kept a year and shared by the sites under one
