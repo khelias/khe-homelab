@@ -142,12 +142,11 @@ also runs the publish and server script tests, `scripts/agent-ops-test.sh` and
    audio and secrets never do, and the adventure `config.js` is a
    stub without `API_SECRET`. The Worker routes live in the dashboard, fail
    open, and are not in `wrangler.jsonc`. games.khe.ee's root is khe-sites'
-   launcher build, and /study and /adventure load the consent banner from
-   its `/assets/analytics-consent.js`
-   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)),
-   so a route change keeps that path on the launcher, in the games nginx,
-   in `rules.mjs` and in the staged copy. lallipall.ee, the games nginx's second
-   server, serves the same banner file from that build.
+   launcher build. Its `/assets/analytics-consent.js`, a script that asks nothing, at the old
+   consent banner's address
+   ([estate ADR-061](https://github.com/khelias/khe-architecture/blob/main/decisions/061-one-statistics-tool-counts-every-public-site-at-the-edge.md)),
+   stays on the launcher in the games nginx, in `rules.mjs` and in the staged copy,
+   also for lallipall.ee, while saved pages of installed apps ask for it.
 
 ## Access and operations
 

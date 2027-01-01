@@ -788,8 +788,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   `force_recreate` (the same inode trap as `immich.config.json`); the push
   deploy's plain `up -d` leaves the old config running.
 - Security headers live in one include file per set: `khe-headers.conf`
-  (HSTS, nosniff, referrer, permissions, a CSP with no third-party hosts but
-  Cloudflare Web Analytics), `share-headers.conf` for `/r/`,
+  (HSTS, nosniff, referrer, permissions, a CSP with no third-party
+  hosts), `share-headers.conf` for `/r/`,
   `trips-headers.conf` for `/trips/` and `stories-headers.conf` for
   `/stories/`. The server block and every location with its own
   `add_header` include their set, since such a location inherits none. HSTS
