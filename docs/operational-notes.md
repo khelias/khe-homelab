@@ -61,6 +61,12 @@ file in every session is wasteful; the entries are independent.
   (`npm_data` volume), not in repo.
 - **Not behind NPM**: `games` (CF-only routing).
 
+- **The certificate's end.** Let's Encrypt writes no reminder, so
+  `homelab-status.sh` asks NPM for the certificate of `vault.khe.ee` every 5 min and
+  writes a `WARN  Certificate:` line under 25 days, or when it reads none; the Loki
+  rule `HomeCertificateEnding` pages. NPM renews at 30 days, so look at its log
+  and at the Cloudflare token the DNS challenge uses.
+
 ## Cloudflare Tunnel + Access
 
 - Tunnel routes directly to Docker containers, `photos.khe.ee` included.
@@ -1393,6 +1399,11 @@ backup before merging an update of the image.
   `immich-postgres` container (`docker inspect`), because the dump needs
   the vchord extension. The job fails unless it is a
   `ghcr.io/immich-app/postgres` image.
+- **Home Assistant:** `verify-homeassistant-backup.sh` opens the recorder's copy
+  in the image HA runs: integrity `ok`, and the newest state at most six hours
+  older than the copy, so a recorder that had stopped writing fails too. The
+  config tar is read to its checksum and must hold `configuration.yaml`, the
+  users and the integrations. Its reason goes into the log: it names nothing.
 - **Not covered:** the other volume tarballs (audit finding 10 in khe-meta).
 - **Manual trigger:** Actions tab → Restore Verify → Run workflow.
   Useful right after touching backup.sh, the Immich Postgres image, or an
@@ -1485,6 +1496,21 @@ changes this file deploys it to the VM.
 - The trap fires on **any** exit, including the FATAL early ones
   (missing env file, wrong perms, repo unreachable). Don't move the
   trap below those checks.
+
+## Work cards
+
+- The estate's open work is issues of the private khe-meta repo
+  ([estate ADR-057](https://github.com/khelias/khe-architecture/blob/main/decisions/057-work-state-lives-on-cards-in-one-private-repo.md)),
+  which no clone holds. `backup.sh` runs `scripts/export-cards.py` each night:
+  every card, open and closed, with its status, labels, comments, parent and
+  "blocked by", goes into that day's `cards.json` and so offsite with the rest.
+- **The key** is a fine-grained GitHub token with Issues: read on `khe-meta`
+  alone, in `~/.config/khe/cards-token` (mode 600) on the VM. Until the first
+  export a missing key is only a line in `backup.log`; after it
+  (`/srv/backups/.cards-exported`) a missing, expired or refused key fails the
+  backup, whose heartbeat pages.
+- **Getting them back** is by hand: the file has all a new issue needs, but
+  GitHub gives it a new number.
 
 ## OS update heartbeats
 

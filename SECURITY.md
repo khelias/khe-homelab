@@ -170,7 +170,8 @@ this repo is bounded by the required `validate.yml` check:
   code. Claude runs in a job whose `GITHUB_TOKEN` can only read and whose
   tools are a fixed list of `gh` reads, file reads, WebFetch and writing
   `digest.md`; a step with no model copies the updates waiting for approval
-  from Renovate's own Dependency Dashboard into a file; a second job with `issues: write` and no model scans the file
+  from Renovate's own Dependency Dashboard into a file; a second job with `issues: write` and no model adds a
+  section on top when Renovate has not edited that Dashboard for ten days, scans the file
   for secrets and personal data, defuses mentions and cross-repo references,
   and posts it (`scripts/agent-digest-post.sh`). The Claude subscription token
   sits in the `agent` environment, which only `main` can use, and is
@@ -280,6 +281,11 @@ day, as with khe-retk and khe-trips. No fork's pull request can, and no npm pack
   `observability` network with no published port; Prometheus has no auth
   and no admin or lifecycle API, so anything on that network can query it
   and nothing more.
+- **The work cards' copy** (`scripts/export-cards.py`, nightly in `backup.sh`) reads
+  the private khe-meta repo's issues with a fine-grained token of Issues: read
+  on that repo alone, in `/home/khe/.config/khe/cards-token` on the VM (mode
+  600, never in git). The copy lies with the other backups, closed to other
+  users and encrypted offsite ([notes](docs/operational-notes.md#work-cards)).
 - **Public Actions logs** get only aggregate output: `ops-status.yml` prints
   the snapshot's summary, and the snapshot itself goes to Loki.
 - **Homepage** (dash.khe.ee, internet-facing behind Access) reads Docker

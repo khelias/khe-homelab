@@ -58,7 +58,8 @@ check) runs the pin App guard, `scripts/verify-estate-pins.sh`, `bash -n` on
 each `scripts/*.sh` and `scripts/validate-compose.sh`, every script from the
 base branch against the PR tree, then the PR's own digest post,
 `scripts/publish-static-test.sh` and server script tests
-(`scripts/{deploy-marker,os-status,setup-storage,offsite-backup}-test.sh`) and
+(`scripts/{deploy-marker,os-status,setup-storage,offsite-backup,homelab-status,agent-digest-renovate}-test.sh`,
+`scripts/{verify-homeassistant-backup,export-cards}-test.py`) and
 `scripts/nginx-cache-test.sh`, the web servers' configs in a local nginx. The edge fallback's Worker tests
 (`node --test infrastructure/edge-fallback/test/`, no install needed) run in
 `edge-fallback.yml` before every deploy and in the workspace commit gate, which
@@ -212,7 +213,7 @@ also runs the publish and server script tests, `scripts/agent-ops-test.sh` and
   ([runbook](docs/runbook.md#undoing-an-automerged-update)).
 - **A new app database** gets a consistent copy in `scripts/backup.sh` (Postgres
   through `POSTGRES_JOBS`, SQLite through its backup API) and joins the
-  weekly restore check (`restore-verify.yml`; Immich, Vaultwarden, TREK, Paperless and Umami today) in the
+  weekly restore check (`restore-verify.yml`; Immich, Vaultwarden, TREK, Paperless, Umami and Home Assistant today) in the
   change that creates it, and one passing restore of it comes before any
   data that is not the family's own
   ([estate ADR-004](https://github.com/khelias/khe-architecture/blob/main/decisions/004-app-backend-and-identity.md) point 6).

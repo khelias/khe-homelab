@@ -40,6 +40,11 @@ KUMA_METRICS_URL=http://127.0.0.1:3001/metrics
 KUMA_SEEN_FILE="${HOMELAB_KUMA_SEEN_FILE:-/var/lib/khe-status/kuma-push-seen}"
 KUMA_PUSH_GRACE_DAYS=8
 
+# Every home name shares one certificate at NPM, which renews it about 30 days
+# before its end, so fewer days than this mean that it tried and could not.
+CERT_HOST="${HOMELAB_CERT_HOST:-vault.khe.ee}"
+CERT_WARN_DAYS="${HOMELAB_CERT_WARN_DAYS:-25}"
+
 # WAF custom rule 3 challenges CLI user agents, so an honest browser UA is
 # required or every edge probe comes back 403 and the diagnosis goes wrong.
 BROWSER_UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36'
@@ -277,11 +282,37 @@ kuma_section() {
   echo
 }
 
+# Nobody mails when the certificate nears its end, and every home name stops with it.
+# -k: one that has ended still tells its date. The Loki rule matches the
+# "WARN  Certificate:" line.
+certificate_section() {
+  local ends epoch days
+  echo "Home certificate"
+  ends="$(curl -q -sS -k -o /dev/null --max-time 10 -w '%{certs}' \
+    --resolve "${CERT_HOST}:443:127.0.0.1" "https://${CERT_HOST}/" 2>/dev/null \
+    | sed -n 's/^Expire date: *//p' | head -n 1)"
+  epoch="$([ -n "$ends" ] && date -d "$ends" +%s 2>/dev/null)"
+  if [ -z "$epoch" ]; then
+    warn "Certificate: its end date could not be read from NPM"
+  else
+    days=$(( (epoch - $(date +%s)) / 86400 ))
+    if [ "$epoch" -le "$(date +%s)" ]; then
+      warn "Certificate: the home names' certificate has ended (${ends})"
+    elif [ "$days" -lt "$CERT_WARN_DAYS" ]; then
+      warn "Certificate: the home names' certificate ends in ${days} d (${ends}) and NPM has not renewed it"
+    else
+      ok "Certificate: the home names' certificate ends in ${days} d"
+    fi
+  fi
+  echo
+}
+
 echo "run $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 case "${HOMELAB_STATUS_ONLY:-}" in
   osupdates) os_updates_section; summary; exit 0 ;;
   kuma)      kuma_section; summary; exit 0 ;;
+  certificate) certificate_section; summary; exit 0 ;;
 esac
 
 group Host
@@ -497,6 +528,8 @@ fi
 echo
 
 kuma_section
+
+certificate_section
 
 echo "Cloudflare tunnel checks"
 tunnel_state="$(docker ps --filter "name=^${TUNNEL_CONTAINER}$" --format '{{.State}}' 2>/dev/null)"

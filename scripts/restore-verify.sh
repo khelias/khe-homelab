@@ -9,9 +9,10 @@
 # container: integrity ok, at least one user and one item, and rsa_key.pem
 # in the tar. Then verify-trek-backup.sh and verify-paperless-backup.sh check the
 # same day's TREK copy and Paperless export, and Umami's dump is restored as
-# Immich's is and must hold its sites. It
+# Immich's is and must hold its sites. verify-homeassistant-backup.sh checks the
+# recorder's copy and the config tar. It
 # prints pass or fail only, never counts, since this repo's Actions logs are
-# public; why one of those two failed is in the nightly backup.log. The heartbeat pings Uptime Kuma at the
+# public; why TREK's or Paperless's failed is in the nightly backup.log. The heartbeat pings Uptime Kuma at the
 # end so a missed verification fires the existing Telegram alert.
 #
 # Immich's dump needs the vchord extension, so the throwaway container
@@ -43,7 +44,7 @@ on_exit() {
   docker rm -f pg-restore-verify umami-restore-verify >/dev/null 2>&1 || true
   rm -rf "$WORKDIR"
   if [ "$code" -eq 0 ]; then
-    heartbeat up "tables=$TABLES vw=ok trek=ok paperless=ok umami=ok"
+    heartbeat up "tables=$TABLES vw=ok trek=ok paperless=ok umami=ok ha=ok"
   else
     heartbeat down "exit=$code stage=$STAGE"
   fi
@@ -96,6 +97,7 @@ RESTORE_FILES=(
   trek-db.sqlite3.gz trek-data.tar.gz
   paperless-export.tar
   umami-postgres.dump
+  homeassistant-recorder.db homeassistant-config.tar.gz
 )
 for file in "${RESTORE_FILES[@]}" trek-uploads.tar; do
   if ! grep -qxF "$NEWEST_DIR/$file" "$SNAPSHOT_LS"; then
@@ -213,6 +215,9 @@ docker exec -i umami-restore-verify pg_restore -h 127.0.0.1 -U postgres -d postg
 [ "$(docker exec umami-restore-verify psql -U postgres -Atc 'SELECT count(*) > 0 FROM website')" = t ] \
   || { echo "FAIL: Umami dump holds no sites"; exit 4; }
 echo "Umami: dump restored, its sites are there"
+
+STAGE="ha-check"
+"$(dirname "$0")/verify-homeassistant-backup.sh" "$NEWEST_WORK" || exit 4
 
 STAGE="done"
 echo "Restore verification OK."

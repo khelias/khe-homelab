@@ -97,6 +97,21 @@ groups:
         annotations:
           summary: "A deploy runner on docker-vm is down, so its repo's deploys wait; see the homelab-status stream"
 
+  - name: home-certificate
+    interval: 1m
+    rules:
+      # homelab-status.sh reads the end date every 5 to 6 min and warns under 25
+      # days: NPM renews at 30, so it has tried and failed for days by then. Two
+      # runs in a row, as DeployRunnerDown.
+      - alert: HomeCertificateEnding
+        expr: |
+          sum(count_over_time({job="homelab-status"} |= "WARN  Certificate:" [8m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "the home names' certificate was not renewed or could not be read, and every *.khe.ee at home stops when it ends; see the homelab-status stream"
+
   - name: storage
     interval: 1m
     rules:

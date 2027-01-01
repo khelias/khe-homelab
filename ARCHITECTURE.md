@@ -85,9 +85,10 @@ Operational work is kept to a minimum by pushing everything into code and cron.
   Kuma ping two healthchecks.io checks, which write by e-mail and their own
   Telegram bot when the pings stop
   ([notes](docs/operational-notes.md#dead-mans-switch)).
-- **Certificate renewal** — NPM auto-renews the wildcard cert via Cloudflare DNS API. No manual steps.
+- **Certificate renewal** — NPM auto-renews the wildcard cert via Cloudflare DNS API. No manual steps;
+  the status check reads its end date and an alert comes 25 days before it.
 - **Backups** — `scripts/backup.sh` dumps every Postgres DB, copies the Home
-  Assistant, Vaultwarden and TREK databases, exports Paperless and tars the service configs on a schedule; `scripts/offsite-backup.sh` then
+  Assistant, Vaultwarden and TREK databases, exports Paperless and the work cards and tars the service configs on a schedule; `scripts/offsite-backup.sh` then
   pushes the set to Cloudflare R2 with `restic` (client-side AES-256), which is what
   makes this 3-2-1. See [infrastructure/offsite-backup.md](infrastructure/offsite-backup.md).
 

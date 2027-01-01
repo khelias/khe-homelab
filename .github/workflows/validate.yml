@@ -147,6 +147,10 @@ jobs:
           bash scripts/os-status-test.sh
           bash scripts/setup-storage-test.sh
           bash scripts/offsite-backup-test.sh
+          bash scripts/homelab-status-test.sh
+          bash scripts/agent-digest-renovate-test.sh
+          python3 scripts/verify-homeassistant-backup-test.py
+          python3 scripts/export-cards-test.py
 
       # The web servers' own configs in the runner's nginx: the PR's own too.
       - name: What the web servers let a browser keep
