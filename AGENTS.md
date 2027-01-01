@@ -42,10 +42,11 @@ services/
                    Matter server
   apps/            landing, games, pages, trips, stories, workshop, trek,
                    paperless
-  observability/   Loki, Prometheus, Grafana, Alloy, Alertmanager
+  observability/   Loki, Prometheus, Grafana, Alloy, Alertmanager, Umami
 infrastructure/    Proxmox, network, Cloudflare, Tailscale docs; agent-vm.md and
                    agent-vm/ (units and settings template) for the workspace
-                   agent's VM; edge-fallback/ holds the edge copy's Worker
+                   agent's VM; edge-fallback/ holds the edge copy's Worker,
+                   edge-count/ the one that counts visits for Umami
 scripts/           setup, deploy, backup, hardening, validate-compose;
                    lib.sh holds the helpers they share; yard_animals.py
                    finds animals in the recorder's nights, by hand on a PC
@@ -169,8 +170,8 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
   or the workflow changes: the runner pulls `/home/khe/homelab`
   with `git pull --ff-only` and deploys the stacks changed since
   `.deploy/last-successful-sha`, running a stack's `pre-deploy.sh` before
-  (Paperless's first `.env`) and `post-deploy.sh` after its `up -d`
-  (Alertmanager's reload) when it has one. A manual deploy after that
+  (Paperless's and Umami's first `.env`) and `post-deploy.sh` after its `up -d`
+  (Alertmanager's reload, Umami's password and sites) when it has one. A manual deploy after that
   push is a no-op.
   One is needed only for changes outside the paths filter or when CI is
   down, and then it is `gh workflow run deploy.yml` (inputs `mode`, `stack`,
@@ -193,7 +194,7 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
 - **Automated writers**
   ([estate ADR-007](https://github.com/khelias/khe-architecture/blob/main/decisions/007-automated-writers.md)): Renovate
   automerges Docker patch, minor and digest updates except Home Assistant,
-  TREK and Paperless minors, the Matter server, the critical-infrastructure group and autoheal
+  TREK, Paperless and Umami minors, the Matter server, the critical-infrastructure group and autoheal
   (a monthly PR for review), and Docker Hub updates wait three days first (`renovate.json`), the pin
   Apps automerge estate image pins (rule 3), every merge to `main` deploys,
   and scheduled jobs back up (the offsite prune is attended), verify a
@@ -209,7 +210,7 @@ also runs `scripts/publish-static-test.sh`, `scripts/agent-ops-test.sh` and
   ([runbook](docs/runbook.md#undoing-an-automerged-update)).
 - **A new app database** gets a consistent copy in `scripts/backup.sh` (Postgres
   through `POSTGRES_JOBS`, SQLite through its backup API) and joins the
-  weekly restore check (`restore-verify.yml`; Immich, Vaultwarden, TREK and Paperless today) in the
+  weekly restore check (`restore-verify.yml`; Immich, Vaultwarden, TREK, Paperless and Umami today) in the
   change that creates it, and one passing restore of it comes before any
   data that is not the family's own
   ([estate ADR-004](https://github.com/khelias/khe-architecture/blob/main/decisions/004-app-backend-and-identity.md) point 6).

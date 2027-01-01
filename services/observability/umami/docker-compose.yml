@@ -1,0 +1,109 @@
+# Umami, the visitor statistics of every public site, at stats.khe.ee
+# (docs/service-choices.md). On the Cloudflare Tunnel behind Access. No page
+# loads anything from it: the Worker in infrastructure/edge-count sends it each
+# opening from the edge (docs/operational-notes.md#umami).
+services:
+  umami:
+    image: ghcr.io/umami-software/umami:3.5.1@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
+    container_name: umami
+    restart: unless-stopped
+    init: true
+    depends_on:
+      umami-postgres:
+        condition: service_healthy
+    environment:
+      - TZ=Europe/Tallinn
+      - DATABASE_URL=postgresql://umami:${POSTGRES_PASSWORD:?set it in .env}@umami-postgres:5432/umami
+      - APP_SECRET=${APP_SECRET:?set it in .env}
+      - TWO_FACTOR_ENCRYPTION_KEY=${TWO_FACTOR_ENCRYPTION_KEY:?set it in .env}
+      # Read only by post-deploy.sh's setup.mjs; the app itself does not know it.
+      - UMAMI_ADMIN_PASSWORD=${UMAMI_ADMIN_PASSWORD:?set it in .env}
+      - DISABLE_TELEMETRY=1
+      - DISABLE_UPDATES=1
+      - PRIVATE_MODE=1
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+      - internal
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "--max-time", "4", "http://127.0.0.1:3000/api/heartbeat"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # Migrates its database on start.
+      start_period: 120s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: '1.00'
+
+  umami-postgres:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    container_name: umami-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=umami
+      - POSTGRES_DB=umami
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      # The parent of the data directory, as the image wants since 18.
+      - pgdata:/var/lib/postgresql
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+    healthcheck:
+      # Over TCP: the first start answers on the socket before it is ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "umami", "-d", "umami"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.50'
+
+  # The privacy pages promise 25 months, and Umami itself never deletes.
+  umami-daily:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    container_name: umami-daily
+    restart: unless-stopped
+    depends_on:
+      umami:
+        condition: service_healthy
+    environment:
+      - PGHOST=umami-postgres
+      - PGUSER=umami
+      - PGDATABASE=umami
+      - PGPASSWORD=${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      # The folder: a file mounted by itself stays the old one after a git pull.
+      - ./daily:/umami:ro
+    entrypoint: ["sh", "/umami/daily.sh"]
+    init: true
+    read_only: true
+    user: postgres
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: '0.25'
+
+volumes:
+  pgdata:
+
+networks:
+  proxy:
+    external: true
+  internal:
+    internal: true

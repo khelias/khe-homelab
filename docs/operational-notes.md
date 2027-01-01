@@ -1320,6 +1320,40 @@ backup before merging an update of the image.
   gunzip `vaultwarden-db.sqlite3.gz` over it as `db.sqlite3`, remove
   `db.sqlite3-wal` and `db.sqlite3-shm`, start the container.
 
+## Umami
+
+- `services/observability/umami/`: Umami at `stats.khe.ee`, its Postgres, and
+  `umami-daily`, which deletes what is older than 25 months and logs the
+  day's openings. Two doors: Cloudflare Access, then Umami's own login.
+- **Set-up is code.** `pre-deploy.sh` makes `.env`; `post-deploy.sh` replaces
+  Umami's well-known first password with the one there and makes the sites of
+  `sites.json`. Once the operator sets a password of their own it can no longer
+  sign in, says so in the deploy's log, and a new site is then added by hand
+  with the id from that file.
+- **How an opening gets there.** The Worker `khe-count`
+  (`infrastructure/edge-count/`) sends it from Cloudflare after the page has
+  been answered. `src/visit.mjs` holds the rules: only a person's browser opening a page, never
+  the key in an address (`/r/`, `/k/`, `/t/`, `/kinnitus/`), the site before but not its
+  page, an IPv6 address cut to its /64, nobody whose browser sends Global Privacy
+  Control or Do Not Track. `khe-count` has no routes until the sites join.
+- **What is stored:** a number made from the address, the browser and the month,
+  not the address, with country, city, browser and device. With `APP_SECRET` a
+  guessed address can be checked against it, so it is not anonymous, and no
+  text of ours says so.
+- **Not seen:** home visits to khe.ee (they skip Cloudflare), a page changed
+  inside a one-page app, and any visit while the homelab is down. One person on two devices is two.
+- **Trial:** `umami-trial.yml` runs this stack on a GitHub runner on every change
+  or update of it: people counted right, no address in the database, old visits deleted.
+- **Backup:** `umami-postgres.dump`. **Restore**, in
+  `services/observability/umami`, as `khe`:
+
+  ```bash
+  docker compose down && docker volume rm umami_pgdata &&
+  docker compose up -d --wait umami-postgres &&
+  docker exec -i umami-postgres pg_restore -U umami -d umami --no-owner --no-acl < <backup dir>/umami-postgres.dump &&
+  docker compose up -d
+  ```
+
 ## Restore verify (GH Action)
 
 - `.github/workflows/restore-verify.yml` runs `scripts/restore-verify.sh`
@@ -1337,10 +1371,10 @@ backup before merging an update of the image.
   key in the data tar opens every stored second factor. The uploads tar is
   only looked for in the snapshot. `verify-paperless-backup.sh` then reads the
   Paperless export: the manifest parses, has a user, and every document's file
-  matches its hash.
+  matches its hash. Umami's dump is restored into a second throwaway container
+  and must hold its sites.
   Heartbeat pings Kuma at the end.
-- **Why immich-postgres:** it is the one Postgres data service left. Only
-  the newest dated copy is restored, because every copy carries the
+- **Immich:** only the newest dated copy is restored, because every copy carries the
   embeddings and the job has a 20-minute timeout.
 - **Image:** the throwaway container runs the image of the running
   `immich-postgres` container (`docker inspect`), because the dump needs

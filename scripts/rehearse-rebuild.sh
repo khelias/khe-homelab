@@ -253,6 +253,7 @@ find_snapshot() {
 # are deliberately absent.
 BACKUP_FILES=(
   immich-postgres.dump
+  umami-postgres.dump
   npm-data.tar.gz
   npm-letsencrypt.tar.gz
   uptime-kuma-data.tar.gz
@@ -407,6 +408,21 @@ restore_immich() {
   compose media/immich down
 }
 
+restore_umami() {
+  compose observability/umami down
+  docker volume rm -f umami_pgdata >/dev/null
+  compose observability/umami up -d umami-postgres
+  for _ in $(seq 60); do
+    docker exec umami-postgres pg_isready -h 127.0.0.1 -U umami >/dev/null 2>&1 && break
+    sleep 2
+  done
+  docker exec -i umami-postgres pg_restore -h 127.0.0.1 -U umami -d umami --no-owner --no-acl \
+    < "$stage_dir/srv/backups/$BACKUP_DATE/umami-postgres.dump"
+  # Here, since the deploy's post-deploy.sh makes the sites in an empty database.
+  [ "$(docker exec umami-postgres psql -U umami -d umami -Atc 'SELECT count(*) FROM website')" -ge 1 ] || return 1
+  compose observability/umami down
+}
+
 pull_images() {
   local stack
   for stack in "${DEPLOY_ORDER[@]}"; do
@@ -494,6 +510,7 @@ run_fetch() {
   step "volumes" restore_volumes
   step "files" restore_files
   step "immich database" restore_immich
+  step "umami database" restore_umami
   pull_images
   step "home assistant database" check_recorder_db
   step "grafana plugin" install_grafana_plugin
@@ -629,6 +646,10 @@ check_immich_db() {
   [ "$tables" -ge 20 ]
 }
 
+check_umami_db() {
+  [ "$(docker exec umami-postgres psql -U umami -d umami -Atc 'SELECT count(*) FROM website_event')" -ge 1 ]
+}
+
 check_vaultwarden_db() {
   python3 - "$data_dir/vaultwarden/db.sqlite3" <<'PY'
 import sqlite3, sys
@@ -702,6 +723,7 @@ run_start() {
   step "waiting for the health checks" wait_healthy
   check_stacks || FAILED=1
   step "immich database" check_immich_db
+  step "umami database" check_umami_db
   step "vaultwarden database" check_vaultwarden_db
   step "trek database" "$ROOT_DIR/scripts/verify-trek-backup.sh" \
     "$stage_dir/srv/backups/$BACKUP_DATE"

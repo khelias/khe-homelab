@@ -122,8 +122,8 @@ this repo is bounded by the required `validate.yml` check:
   Edit on `khe.ee`, and sits in that private repo's secrets, since GitHub
   Free has no environments there; only its one collaborator can push.
   Accepted risk, 2026-11-26: Workers Scripts Edit is account-wide, so a
-  leaked token could overwrite the edge fallback Workers too, and then what
-  the edge serves when the homelab is down; undone by revoking the token and
+  leaked token could overwrite the edge fallback Workers and `khe-count` too, and then what
+  the edge serves when the homelab is down and the token to `stats.khe.ee`; undone by revoking the token and
   redeploying the copy with `gh workflow run edge-fallback.yml`. The Worker refuses a Stripe key
   whose mode differs from its `STRIPE_MODE` (`test` here), so the preview
   cannot take real money.
@@ -141,6 +141,13 @@ this repo is bounded by the required `validate.yml` check:
   sees only which 500 m square is asked for.
   It shares the free quota with the edge fallback and `makett.khe.ee`, so a busy day,
   or a script, can stop the fallback until midnight UTC. Accepted, 2026-12-30.
+- **The visit counter** (`infrastructure/edge-count/`, the Worker `khe-count`,
+  deployed by hand) sees each opening of a public page and sends Umami the site, the
+  path without any key, the site before, the browser's name and the address.
+  Umami stores no address ([notes](docs/operational-notes.md#umami)); the
+  Worker keeps no log. It enters `stats.khe.ee` with an Access service token
+  that opens that application alone: a leaked one could add false visits and
+  reach Umami's login page. Undone by deleting the token and the Worker's routes.
 - **The building tiles** (khe-geo `tiles.yml`, a manual run
   from `main` only) rebuild the LoD2 tiles of the address preview and the snow globe from Maa- ja
   Ruumiamet's open data and upload them to the R2 bucket `taskukodu-geo3d`.
