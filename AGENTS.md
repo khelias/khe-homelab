@@ -58,7 +58,8 @@ check) runs the pin App guard, `scripts/verify-estate-pins.sh`, `bash -n` on
 each `scripts/*.sh` and `scripts/validate-compose.sh`, every script from the
 base branch against the PR tree, then the PR's own digest post,
 `scripts/publish-static-test.sh` and server script tests
-(`scripts/{deploy-marker,os-status,setup-storage,offsite-backup}-test.sh`). The edge fallback's Worker tests
+(`scripts/{deploy-marker,os-status,setup-storage,offsite-backup}-test.sh`) and
+`scripts/nginx-cache-test.sh`, the web servers' configs in a local nginx. The edge fallback's Worker tests
 (`node --test infrastructure/edge-fallback/test/`, no install needed) run in
 `edge-fallback.yml` before every deploy and in the workspace commit gate, which
 also runs the publish and server script tests, `scripts/agent-ops-test.sh` and

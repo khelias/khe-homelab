@@ -147,3 +147,7 @@ jobs:
           bash scripts/os-status-test.sh
           bash scripts/setup-storage-test.sh
           bash scripts/offsite-backup-test.sh
+
+      # The web servers' own configs in the runner's nginx: the PR's own too.
+      - name: What the web servers let a browser keep
+        run: bash scripts/nginx-cache-test.sh

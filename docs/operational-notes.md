@@ -368,8 +368,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   `frame-ancestors`.
 - `/photos/` holds the atlas's picked photos, which the khe-trips deploy
   fetches from Immich: `private, max-age=86400` on a hit and `no-store` on a
-  miss (a `map` on `$status`), so a missing photo is not kept for a year as
-  under `/assets/`, nor made public as the `.jpg` rule would.
+  miss (a `map` on `$status`, as under `/assets/`), nor is one made public as
+  the `.jpg` rule would.
 - `nginx.conf` and `headers.conf` are single-file bind mounts: a change to
   them alone needs a deploy with `force_recreate`, as landing.
 - Source: `khelias/khe-retk` (public), built by `khelias/khe-trips` (private) with the
@@ -415,8 +415,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   `scripts/upload_audio.sh`, is outside git and is in the offsite restic run.
 - The page, `sw.js`, the manifest and `catalog.json` are `no-cache`;
   `/assets/` and `/audio/` are `private, max-age=31536000, immutable`, named
-  by hash. A miss there, `/saved/` (answered only by the service worker) and
-  `/cdn-cgi/` are 404, never the page. The headers are in `headers.conf`,
+  by hash. A miss there, which no browser keeps, `/saved/` (answered only by
+  the service worker) and `/cdn-cgi/` are 404, never the page. The headers are in `headers.conf`,
   included in each location, with a CSP that has no inline script.
 - Deployed by khe-bunny-tales' `deploy.yml` on its runner here
   (`/home/khe/actions-runner-bunny-tales`), on a push and each night: it fetches
@@ -787,6 +787,10 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   so a change to them alone needs a deploy of `services/apps/landing` with
   `force_recreate` (the same inode trap as `immich.config.json`); the push
   deploy's plain `up -d` leaves the old config running.
+- The pages and the demo at `/ha/demo/` are `private, no-cache`, as are the games
+  launcher's, so a deploy shows on the next visit. Scripts, styles and pictures
+  are kept; the demo's 3D files outside `baked/` name no version and are asked
+  again. `scripts/nginx-cache-test.sh` asks the real configs.
 - Security headers live in one include file per set: `khe-headers.conf`
   (HSTS, nosniff, referrer, permissions, a CSP with no third-party
   hosts), `share-headers.conf` for `/r/`,

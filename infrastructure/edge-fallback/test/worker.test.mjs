@@ -357,6 +357,33 @@ describe("headers", () => {
     }
   });
 
+  for (const [site, path, status] of [
+    ["khe", "/", 200],
+    ["khe", "/architecture/", 200],
+    ["khe", "/architecture", 301],
+    ["khe", "/ha/", 200],
+    ["khe", "/ha/demo/", 200],
+    ["khe", "/x", 404],
+    ["khe", "/ha/demo/x", 404],
+    ["khe", "/workshop/none/", 404],
+    ["khe", "/workshop/assets/none.js", 404],
+    ["games", "/", 200],
+    ["games", "/x", 404],
+    ["games", "/assets/missing.js", 404],
+  ]) {
+    test(`${site} ${path} (${status}) is asked again on every visit`, async () => {
+      const { response } = await request(site, path);
+      assert.equal(response.status, status);
+      assert.equal(response.headers.get("Cache-Control"), "private, no-cache");
+    });
+  }
+
+  test("the launcher's own files name no time", async () => {
+    const { response } = await request("games", "/assets/hub-3d4e5f.js");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), null);
+  });
+
   test("the study page is asked again on every visit", async () => {
     const { response } = await request("games", "/study/");
     assert.equal(response.headers.get("Cache-Control"), "no-cache");
