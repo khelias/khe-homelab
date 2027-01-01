@@ -347,7 +347,9 @@ Read on 2026-12-06; left as they are.
   automatic injection off on each, kept for their old numbers: since 2027-01-01 no
   page loads the beacon, and the content policy blocks it on all but the trips' pages.
 - Notifications: the default billing budget alert and a tunnel health alert
-  (all tunnels, account e-mail, set 2026-12-06). The Free plan offers no
+  (all tunnels, account e-mail, set 2026-12-06), and "Expiring Access Service
+  Token Alert" for every service token (`info@khe.ee`, set 2027-01-01); "Expiring
+  Service Token Alert" and "Leaked Service Token Alert" stood there already. The Free plan offers no
   Universal SSL alert.
 - Account: one member, Super Administrator. The user API reports two-factor
   authentication as off before 2026-12-06; since then a security key is
