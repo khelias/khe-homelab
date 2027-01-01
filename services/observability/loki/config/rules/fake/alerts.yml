@@ -113,15 +113,17 @@ groups:
     rules:
       # umami-daily writes the line once a day and when it starts. Looks for a day
       # with visits, not for a zero: a database that is down leaves the number out,
-      # and a stopped container writes nothing. It clears when visits come again.
+      # and a stopped container writes nothing. Three days, since the house's own
+      # visits are left out and a day without a stranger is no fault. It clears
+      # when visits come again.
       - alert: NoVisitsCounted
         expr: |
-          absent_over_time({container_name="umami-daily"} |~ "openings in a day: [1-9]" [25h])
+          absent_over_time({container_name="umami-daily"} |~ "openings in a day: [1-9]" [73h])
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: "no visit to any site was counted in a day, so the visitor counter or its database is broken"
+          summary: "no visit to any site was counted in three days, so the visitor counter or its database is broken"
 
   - name: containers
     interval: 1m

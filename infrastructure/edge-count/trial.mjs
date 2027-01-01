@@ -57,6 +57,13 @@ assert.deepEqual(await people("kuul.khe.ee"), { visitors: 2, pageviews: 3 });
 assert.deepEqual(await people("lallipall.ee"), { visitors: 1, pageviews: 1 });
 console.log("people and openings: right, each site apart, the bot left out");
 
+// The address without-home.sh found for this machine, as the server of the house finds its own.
+const home = execFileSync("docker", ["exec", "umami", "sh", "-c", "cat /proc/[0-9]*/environ 2>/dev/null | tr '\\0' '\\n' | sed -n 's/^IGNORE_IP=//p' | head -1"], { encoding: "utf8" }).trim();
+assert.match(home, /^[\d.]+$/, "without-home.sh found no address");
+await assert.rejects(open("https://lallipall.ee/", home), /was not taken/);
+assert.deepEqual(await people("lallipall.ee"), { visitors: 1, pageviews: 1 });
+console.log("the house's own openings: left out");
+
 const countries = await read("kuul.khe.ee", `metrics?type=country&${range()}`);
 assert.deepEqual(countries.map(({ x }) => x), ["EE"]);
 const referrers = await read("kuul.khe.ee", `metrics?type=referrer&${range()}`);
