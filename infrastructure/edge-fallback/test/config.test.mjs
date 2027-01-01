@@ -40,6 +40,13 @@ for (const [env, name] of Object.entries(PRODUCTION)) {
   });
 }
 
+test("each site tells the one counter of its visits, and a local run tells nobody", () => {
+  const counter = [{ binding: "COUNT", service: "khe-count", entrypoint: "Count" }];
+  for (const [name, e] of Object.entries(config.env)) {
+    assert.deepEqual(e.services, name in PRODUCTION ? counter : undefined, name);
+  }
+});
+
 test("every env keeps workers.dev and previews off", () => {
   for (const [name, e] of Object.entries(config.env)) {
     assert.equal(e.workers_dev, false, name);

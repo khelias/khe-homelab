@@ -13,7 +13,7 @@ on:
     branches: [main]
     paths:
       - 'infrastructure/edge-fallback/**'
-      - 'infrastructure/edge-count/src/choice.mjs'
+      - 'infrastructure/edge-count/src/**'
       - 'scripts/edge-fallback-stage.sh'
       - 'services/apps/games/docker-compose.yml'
       - '.github/workflows/edge-fallback.yml'
@@ -62,7 +62,7 @@ jobs:
         id: changes
         run: |
           state="$HOME/.cache/khe-edge-fallback"
-          code="$(cat src/*.mjs ../edge-count/src/choice.mjs wrangler.jsonc package-lock.json | sha256sum | cut -d' ' -f1)"
+          code="$(cat src/*.mjs ../edge-count/src/*.mjs wrangler.jsonc package-lock.json | sha256sum | cut -d' ' -f1)"
           changed=""
           while read -r site tree; do
             hash="$(printf '%s %s\n' "$tree" "$code" | sha256sum | cut -d' ' -f1)"
