@@ -375,6 +375,13 @@ for RUNNER_DIR in "$HOME"/actions-runner*/; do
   fi
 done
 
+# --- The estate's work cards, issues of the private khe-meta repo, which a clone
+#     does not hold (docs/operational-notes.md#work-cards).
+echo "-> export: work cards"
+python3 "$(dirname "$0")/export-cards.py" "$HOME/.config/khe/cards-token" \
+  "$BACKUP_DIR/cards.json" "$BACKUP_ROOT/.cards-exported" \
+  || fail "work cards not exported"
+
 # --- Paperless. Its own exporter writes the database and every document into
 #     the export volume, only what changed since last night, in the form its
 #     importer reads. Not compressed, for the same reason as TREK's pictures.

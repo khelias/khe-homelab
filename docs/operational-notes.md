@@ -61,6 +61,12 @@ file in every session is wasteful; the entries are independent.
   (`npm_data` volume), not in repo.
 - **Not behind NPM**: `games` (CF-only routing).
 
+- **The certificate's end.** Let's Encrypt writes no reminder, so
+  `homelab-status.sh` asks NPM for the certificate of `vault.khe.ee` every 5 min and
+  writes a `WARN  Certificate:` line under 25 days, or when it reads none; the Loki
+  rule `HomeCertificateEnding` pages. NPM renews at 30 days, so look at its log
+  and at the Cloudflare token the DNS challenge uses.
+
 ## Cloudflare Tunnel + Access
 
 - Tunnel routes directly to Docker containers, `photos.khe.ee` included.
@@ -368,8 +374,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   `frame-ancestors`.
 - `/photos/` holds the atlas's picked photos, which the khe-trips deploy
   fetches from Immich: `private, max-age=86400` on a hit and `no-store` on a
-  miss (a `map` on `$status`), so a missing photo is not kept for a year as
-  under `/assets/`, nor made public as the `.jpg` rule would.
+  miss (a `map` on `$status`, as under `/assets/`), nor is one made public as
+  the `.jpg` rule would.
 - `nginx.conf` and `headers.conf` are single-file bind mounts: a change to
   them alone needs a deploy with `force_recreate`, as landing.
 - Source: `khelias/khe-retk` (public), built by `khelias/khe-trips` (private) with the
@@ -415,8 +421,8 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   `scripts/upload_audio.sh`, is outside git and is in the offsite restic run.
 - The page, `sw.js`, the manifest and `catalog.json` are `no-cache`;
   `/assets/` and `/audio/` are `private, max-age=31536000, immutable`, named
-  by hash. A miss there, `/saved/` (answered only by the service worker) and
-  `/cdn-cgi/` are 404, never the page. The headers are in `headers.conf`,
+  by hash. A miss there, which no browser keeps, `/saved/` (answered only by
+  the service worker) and `/cdn-cgi/` are 404, never the page. The headers are in `headers.conf`,
   included in each location, with a CSP that has no inline script.
 - Deployed by khe-bunny-tales' `deploy.yml` on its runner here
   (`/home/khe/actions-runner-bunny-tales`), on a push and each night: it fetches
@@ -447,6 +453,13 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   lists and revokes phones the same way (`--devices`, `--unpair <id>`). The
   service reads `/srv/data/stories/app/catalog.json`, mounted read-only, to
   see when a committed story is deployed.
+- **`StoriesGitHubRefused`** (Loki) says that GitHub has answered the service 401,
+  403 or 404 for an hour, so a child's request waits; it fails after three days.
+  Read the line first (`{container_name="stories-api"} |= "GitHub answered"`): 401 is a
+  token that has run out, 403 or 404 one that has lost its rights, or a
+  `kids-story.yml` that was renamed. A new token is a fine-grained one with Actions:
+  write on khe-bunny-tales alone, entered into this stack's `.env`, then `docker
+  compose up -d` there: the request goes out within ten minutes.
 - nginx takes the client address from `X-Forwarded-For`, trusting only the
   `proxy` network (`172.18.0.0/16`, where cloudflared and NPM sit), so the
   `/api/` rate limit keys on the visitor through Cloudflare. Through NPM a
@@ -787,6 +800,10 @@ app's `ci.yml` and `AGENTS.md` hold the details):
   so a change to them alone needs a deploy of `services/apps/landing` with
   `force_recreate` (the same inode trap as `immich.config.json`); the push
   deploy's plain `up -d` leaves the old config running.
+- The pages and the demo at `/ha/demo/` are `private, no-cache`, as are the games
+  launcher's, so a deploy shows on the next visit. Scripts, styles and pictures
+  are kept; the demo's 3D files outside `baked/` name no version and are asked
+  again. `scripts/nginx-cache-test.sh` asks the real configs.
 - Security headers live in one include file per set: `khe-headers.conf`
   (HSTS, nosniff, referrer, permissions, a CSP with no third-party
   hosts), `share-headers.conf` for `/r/`,
@@ -1382,6 +1399,11 @@ backup before merging an update of the image.
   `immich-postgres` container (`docker inspect`), because the dump needs
   the vchord extension. The job fails unless it is a
   `ghcr.io/immich-app/postgres` image.
+- **Home Assistant:** `verify-homeassistant-backup.sh` opens the recorder's copy
+  in the image HA runs: integrity `ok`, and the newest state at most six hours
+  older than the copy, so a recorder that had stopped writing fails too. The
+  config tar is read to its checksum and must hold `configuration.yaml`, the
+  users and the integrations. Its reason goes into the log: it names nothing.
 - **Not covered:** the other volume tarballs (audit finding 10 in khe-meta).
 - **Manual trigger:** Actions tab → Restore Verify → Run workflow.
   Useful right after touching backup.sh, the Immich Postgres image, or an
@@ -1474,6 +1496,21 @@ changes this file deploys it to the VM.
 - The trap fires on **any** exit, including the FATAL early ones
   (missing env file, wrong perms, repo unreachable). Don't move the
   trap below those checks.
+
+## Work cards
+
+- The estate's open work is issues of the private khe-meta repo
+  ([estate ADR-057](https://github.com/khelias/khe-architecture/blob/main/decisions/057-work-state-lives-on-cards-in-one-private-repo.md)),
+  which no clone holds. `backup.sh` runs `scripts/export-cards.py` each night:
+  every card, open and closed, with its status, labels, comments, parent and
+  "blocked by", goes into that day's `cards.json` and so offsite with the rest.
+- **The key** is a fine-grained GitHub token with Issues: read on `khe-meta`
+  alone, in `~/.config/khe/cards-token` (mode 600) on the VM. Until the first
+  export a missing key is only a line in `backup.log`; after it
+  (`/srv/backups/.cards-exported`) a missing, expired or refused key fails the
+  backup, whose heartbeat pages.
+- **Getting them back** is by hand: the file has all a new issue needs, but
+  GitHub gives it a new number.
 
 ## OS update heartbeats
 

@@ -52,6 +52,8 @@ const BLOCKS = [
 // Every other location with its own headers sends its set's security
 // headers; its Cache-Control is its own.
 const NESTED = [
+  ["landing", "location / {", "khe"],
+  ["landing", "location /ha/demo/ {", "khe"],
   ["landing", "location ~ ^/r/[a-z0-9]+/assets/ {", "share"],
   ["landing", "location ^~ /trips/assets/ {", "trips"],
   ["landing", "location = /stories/sw.js {", "stories"],
@@ -63,6 +65,7 @@ const NESTED = [
   ["landing", "location ~ ^/workshop/(assets|data)/ {", "khe"],
   ["landing", "location ~* ^/ha/demo/.*\\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|ico|svg|webp|mp4)$ {", "khe"],
   ["landing", "location ~* \\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|ico|svg|webp|mp4)$ {", "khe"],
+  ["games", "location / {\n        if (!-f", "games"],
   ["games", "location /study/ {", "games"],
   ["games", "location = /study/sw.js {", "games"],
   ["games", "location = /study/manifest.webmanifest {", "games"],

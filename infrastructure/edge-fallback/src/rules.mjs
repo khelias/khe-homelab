@@ -108,6 +108,7 @@ export const PASS_THROUGH = {
 
 const MANIFEST_TYPE = "application/manifest+json";
 
+// The landing nginx's asset location; the games launcher's map has the same list.
 const LANDING_ASSET = /\.(css|js|woff2?|ttf|eot|png|jpg|jpeg|gif|ico|svg|webp|mp4)$/i;
 
 // A location says how nginx answers a path:
@@ -144,12 +145,12 @@ const kheLocations = [
   [(p) => p === "/ha/demo", { redirect: "/ha/demo/", keepQuery: true }],
   [(p) => p.startsWith("/ha/demo/baked/"), { file: true, headers: "kheHaDemo", cache: bakedCache }],
   [(p) => p.startsWith("/ha/") && LANDING_ASSET.test(p), (p) => ({ file: true, cache: onSuccess("public, max-age=2592000"), headers: haHeaders(p) })],
-  [(p) => p.startsWith("/ha/"), (p) => ({ file: true, dir: true, missPage: "/404.html", headers: haHeaders(p), missHeaders: "khe" })],
+  [(p) => p.startsWith("/ha/"), (p) => ({ file: true, dir: true, missPage: "/404.html", headers: haHeaders(p), missHeaders: "khe", cache: "private, no-cache" })],
   [(p) => p === "/workshop", { redirect: "/workshop/", keepQuery: true }],
-  [(p) => /^\/workshop\/(assets|data)\//.test(p), { file: true, missPage: "/404.html", cache: onSuccess("public, max-age=2592000") }],
-  [(p) => p.startsWith("/workshop/"), { file: true, dir: true, missPage: "/404.html", cache: onSuccess("private, no-cache") }],
+  [(p) => /^\/workshop\/(assets|data)\//.test(p), { file: true, missPage: "/404.html", cache: onSuccess("public, max-age=2592000", "private, no-cache") }],
+  [(p) => p.startsWith("/workshop/"), { file: true, dir: true, missPage: "/404.html", cache: "private, no-cache" }],
   [(p) => LANDING_ASSET.test(p), { file: true, cache: onSuccess("public, max-age=2592000") }],
-  [() => true, { file: true, dir: true, missPage: "/404.html" }],
+  [() => true, { file: true, dir: true, missPage: "/404.html", cache: "private, no-cache" }],
 ];
 
 const gamesLocations = [
@@ -162,7 +163,9 @@ const gamesLocations = [
   [(p) => p === "/study/manifest.webmanifest", { file: true, cache: "no-cache", type: MANIFEST_TYPE }],
   [(p) => p.startsWith("/study/assets/"), { file: true, cache: onSuccess("public, max-age=31536000, immutable", "public, immutable") }],
   [(p) => p.startsWith("/study/"), { file: true, dir: true, fallback: "/study/index.html", cache: "no-cache" }],
-  [() => true, { file: true, dir: true, missPage: "/404.html" }],
+  // games' $launcher_cache map.
+  [(p) => LANDING_ASSET.test(p), { file: true, missPage: "/404.html", cache: onSuccess(undefined, "private, no-cache") }],
+  [() => true, { file: true, dir: true, missPage: "/404.html", cache: "private, no-cache" }],
 ];
 
 const lallipallLocations = [

@@ -144,6 +144,13 @@ jobs:
           name: digest
           path: ${{ runner.temp }}/digest
 
+      # A program and not Claude, so that it cannot be left out; in this job,
+      # whose checkout Claude has not worked in.
+      - name: Has Renovate stopped
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/agent-digest-renovate.sh "$RUNNER_TEMP/digest/digest.md"
+
       - name: Post
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
