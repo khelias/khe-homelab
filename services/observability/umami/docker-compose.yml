@@ -21,6 +21,10 @@ services:
       - DISABLE_TELEMETRY=1
       - DISABLE_UPDATES=1
       - PRIVATE_MODE=1
+    # The image's own command, told which address is the house's.
+    command: ["sh", "/khe/without-home.sh", "sh", "scripts/start-docker.sh"]
+    volumes:
+      - ./app:/khe:ro
     security_opt:
       - no-new-privileges:true
     networks:
