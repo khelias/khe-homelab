@@ -1359,7 +1359,8 @@ backup before merging an update of the image.
   guessed address can be checked against it, so it is not anonymous, and no
   text of ours says so.
 - **Not seen:** a page changed inside a one-page app, and any visit while the homelab is down. One person on two devices is two.
-- **When it breaks** no page shows it: the Loki alert `NoVisitsCounted` fires after
+- **When it breaks** no page shows it: Uptime Kuma asks for
+  `http://umami:3000/api/heartbeat`, the Loki alert `NoVisitsCounted` fires after
   three days without an opening, and the key runs out a year after it was made ([cloudflare.md](../infrastructure/cloudflare.md)).
 - **Trial:** `umami-trial.yml` runs this stack on a GitHub runner on every change
   or update of it: people counted right, no address in the database, old visits deleted.
@@ -1424,8 +1425,8 @@ monitor whose database row has no owner while its UI lists it to nobody: the
 comparison below catches the second, not the first.
 
 Most names are watched at the container behind them. `dash`, `vault`,
-`photos` and `stories` are Homepage, Vaultwarden, Immich and Unejänku request
-service, and `khe.ee` is Landing. `draft`, `makett`, `status` and `www` are
+`photos`, `stories` and `stats` are Homepage, Vaultwarden, Immich, Unejänku request
+service and Umami, and `khe.ee` is Landing. `draft`, `makett`, `status` and `www` are
 watched at the public address, for the redirect Cloudflare must answer there
 (for the first three, to the Access login).
 
@@ -1467,6 +1468,7 @@ changes this file deploys it to the VM.
 | Swipe | http |
 | TREK | http |
 | Trips | http |
+| Umami | http |
 | Unejänku request service | http |
 | Vaultwarden | http |
 | agent-vm: Claude login | push |
