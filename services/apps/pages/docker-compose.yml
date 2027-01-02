@@ -5,7 +5,7 @@ services:
   # cloudflare-tunnel: nothing on proxy can reach it. Runs as UID 1000 and
   # only sees /data (the published tree).
   draft:
-    image: sigoden/dufs:v0.48.0@sha256:edaa694b073a502b040d2c6cb5ba3aa2115c385ea42baf4f1a24c1c707ec082d
+    image: sigoden/dufs:v0.49.0@sha256:bfe3a7c89e8354598b0885f4159c6f8387f344034ed067e8390d13fe7e4b9ee1
     container_name: draft
     restart: unless-stopped
     user: "1000:1000"
