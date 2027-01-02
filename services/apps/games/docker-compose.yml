@@ -33,7 +33,7 @@ services:
   # ADR-008). Keep the two pins on the same commit; adventure's CI moves
   # them together in one pin PR.
   adventure-web:
-    image: ghcr.io/khelias/khe-ai-adventure-web:main@sha256:24f58def1683548f54a11bc4a6f32592a2f97b53a44d5e52d6e17be0c6073e35
+    image: ghcr.io/khelias/khe-ai-adventure-web:main@sha256:87773b092833581e118a7128b40f070a5842989417e30a04b451ac75d2af2eee
     container_name: adventure-web
     restart: unless-stopped
     environment:
@@ -53,7 +53,7 @@ services:
           cpus: '0.25'
 
   adventure-proxy:
-    image: ghcr.io/khelias/khe-ai-adventure-proxy:main@sha256:3b693542b9b2b9e7264ad73ea486fd094bbbbf76eeac116c58c63c2f052f6421
+    image: ghcr.io/khelias/khe-ai-adventure-proxy:main@sha256:ca2af92a392622d53aa8d8d243876a6e2dbe6fbf737e2ecbacf100ef5af53c98
     container_name: adventure-proxy
     restart: unless-stopped
     environment:
