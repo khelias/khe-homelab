@@ -162,7 +162,8 @@ this repo is bounded by the required `validate.yml` check:
   khe-geo's `found.yml`, by hand from `main` too, puts the chimneys measured on
   the homes beside them in `found/v1/` with the same token, and only from a run of
   `heights.yml` on `main`, which holds no key. `tiles.yml` does not undo those:
-  run `found.yml` again on a good run, whose artifacts are kept for 90 days.
+  run `found.yml` again on a good run, whose artifacts are kept for 90 days, or
+  upload what khe-geo's release `points-2027-01` keeps of the first one.
 - **The weekly digest** (`weekly-digest.yml`, Friday night) opens one issue
   labelled `agent-digest` and closes the previous one
   ([estate ADR-027](https://github.com/khelias/khe-architecture/blob/main/decisions/027-attended-and-unattended-agent-tiers.md)).
